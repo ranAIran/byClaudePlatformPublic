@@ -34,7 +34,7 @@ const en = {
   cantStart3d: "This device couldn't start the 3D view. Try updating your browser.", levelUp: "Level up!", reachedLevel: "You reached level {n}", questComplete: "Quest complete!",
   cityHome: "City · ", sep: " › ", language: "Language: {l}", wantNotifications: "Allow notifications so tasks can remind you on their day.",
   // static interface (index.html)
-  s_search: "Search", s_menu: "Menu", s_searchPh: "Search items, people, tasks…", s_closeSearch: "Close search", s_close: "Close",
+  s_search: "Search", s_sync: "Sync now", dv_notOn: "Sync isn't on yet: open Sync & devices", s_menu: "Menu", s_searchPh: "Search items, people, tasks…", s_closeSearch: "Close search", s_close: "Close",
   s_capturePh: "Drop anything into your bag…", s_capture: "Capture", s_speak: "Speak", s_photo: "Photo", s_scan: "Scan a document", s_openBag: "Open the bag",
   s_hint: "Tap a building to open it. Drag to move, twist to turn.", s_walk: "Walk in the city", s_turnL: "Turn the view left", s_turnR: "Turn the view right",
   m_feedback: "Send feedback…", m_share: "Share a summary…", m_autobackup: "Daily backup to a folder…", m_export: "Export backup (JSON)", m_exportmd: "Export notes (Markdown)", m_import: "Import backup…", m_examples: "Remove example items", m_about: "About this version", m_quality: "Graphics: {q}",
@@ -127,7 +127,7 @@ const he = {
   thanksGitHub: "תודה! לחץ Submit ב-GitHub כדי לשלוח", feedbackCopied: "המשוב הועתק: הדבק אותו במייל או בצ'אט",
   cantStart3d: "המכשיר לא הצליח להפעיל את התצוגה התלת-ממדית. נסה לעדכן את הדפדפן.", levelUp: "עלית רמה!", reachedLevel: "הגעת לרמה {n}", questComplete: "המשימה הושלמה!",
   cityHome: "עיר · ", sep: " ‹ ", language: "שפה: {l}", wantNotifications: "אשר התראות כדי שמשימות יזכירו לך ביום שלהן.",
-  s_search: "חיפוש", s_menu: "תפריט", s_searchPh: "חיפוש פריטים, אנשים, משימות…", s_closeSearch: "סגירת החיפוש", s_close: "סגירה",
+  s_search: "חיפוש", s_sync: "סנכרון עכשיו", dv_notOn: "הסנכרון עוד לא פעיל: פתח סנכרון ומכשירים", s_menu: "תפריט", s_searchPh: "חיפוש פריטים, אנשים, משימות…", s_closeSearch: "סגירת החיפוש", s_close: "סגירה",
   s_capturePh: "זרוק כל דבר לתיק…", s_capture: "קליטה", s_speak: "דיבור", s_photo: "צילום", s_scan: "סריקת מסמך", s_openBag: "פתיחת התיק",
   s_hint: "הקש על בניין כדי לפתוח. גרור כדי לזוז, סובב בשתי אצבעות.", s_walk: "הליכה בעיר", s_turnL: "סיבוב המבט שמאלה", s_turnR: "סיבוב המבט ימינה",
   m_feedback: "שליחת משוב…", m_share: "שיתוף סיכום…", m_autobackup: "גיבוי יומי לתיקייה…", m_export: "ייצוא גיבוי (JSON)", m_exportmd: "ייצוא הערות (Markdown)", m_import: "ייבוא גיבוי…", m_examples: "הסרת פריטי הדוגמה", m_about: "על הגרסה", m_quality: "גרפיקה: {q}",

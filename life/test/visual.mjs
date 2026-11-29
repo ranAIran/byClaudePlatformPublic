@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Visual and flow checks in a real browser (R4, R5 and the capture flow). Run: npm run test:visual
 // Serves the repository root, opens life/app/ at phone size, and fails on a blank frame.
 import { createServer } from "node:http";
@@ -339,8 +340,18 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const nctx = await b.newContext({ ...devices["Pixel 7"], viewport: { width: 360, height: 760 }, deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
   await nctx.addInitScript(() => { try { localStorage.setItem("life-lang", "he"); } catch (e) {} });
   const n = await nctx.newPage(); n.on("pageerror", (e) => errs.push("narrow: " + e.message));
-  await n.goto(base + "?notoday"); await n.waitForFunction(() => window.__life?.ready, null, { timeout: 180000 }); await n.waitForTimeout(500);
-  const box = await n.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { hud: [r("hudMain").left, r("hudMain").right], btn: [r("menuBtn").left, r("menuBtn").right], vw: innerWidth }; });
+  await n.goto(base + "?notoday");
+  const splashVer = await n.waitForFunction(() => document.getElementById("splashVer")?.textContent, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => "");
+  await n.waitForFunction(() => window.__life?.ready, null, { timeout: 180000 }); await n.waitForTimeout(500);
+  const box = await n.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { hud: [r("hudMain").left, r("hudMain").right], btn: [r("menuBtn").left, r("menuBtn").right], sync: [r("syncBtn").left, r("syncBtn").right, r("syncBtn").width], vw: innerWidth }; });
+  // R61 · the splash shows the version; the sync button sits in the top bar and, with sync off, opens Sync & devices.
+  const ver = (readFileSync(new URL("../app/app.js", import.meta.url), "utf8").match(/VERSION = "([^"]+)"/) || [])[1];
+  await n.click("#syncBtn"); await n.waitForTimeout(600);
+  const syncSheet = await n.evaluate(() => !document.getElementById("sheet").hidden && document.getElementById("sheetTitle")?.textContent);
+  await n.screenshot({ path: `${out}/v-sync-btn.png` });
+  await n.keyboard.press("Escape"); await n.evaluate(() => window.__life.closeSheet?.()); await n.waitForTimeout(400);
+  check(splashVer === "v" + ver && box.sync[2] > 20 && box.sync[0] >= 0 && box.sync[1] <= box.vw && !!syncSheet,
+    `R61 splash shows ${splashVer} (app ${ver}); sync button in the top bar ${Math.round(box.sync[0])}–${Math.round(box.sync[1])}, with sync off it opens "${syncSheet}"`);
   await n.click("#menuBtn"); await n.waitForTimeout(400);
   const opened = await n.isVisible("#menu");
   const menu = await n.evaluate(() => { const r = document.getElementById("menu").getBoundingClientRect(); return [r.left, r.right]; });

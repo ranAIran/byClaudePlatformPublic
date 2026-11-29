@@ -32,8 +32,9 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.1";
+export const VERSION = "0.12.2";
 const $ = (id) => document.getElementById(id);
+if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
 const saved = await openSavedBackend(); // R19: IndexedDB, moved over from localStorage on first start
 // R51 · one id per device, made on first start and kept; the log records which device did what.
@@ -539,14 +540,25 @@ async function openDevices() {
     + `<div class="sec">${t("dv_title")}</div>` + list.map((d) => `<div class="dvdev ${d.revoked_at ? "off" : ""}"><span class="dvic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${DVI[d.kind] || DVI.web}</svg></span><div><b>${esc(d.name)}${d.id === meId ? ` · ${t("dv_thisDevice")}` : ""}</b><small>${t("dv_role_" + d.role)}${d.revoked_at ? " · " + t("dv_revoked") : ""}${d.expires_at && !d.revoked_at ? " · " + t("dv_expires", { d: whenText(d.expires_at) }) : ""}</small></div>${d.id !== meId && !d.revoked_at ? `<button class="chip" data-act="dvrevoke" data-id="${d.id}" data-name="${esc(d.name)}">${t("dv_revoke")}</button>` : ""}</div>`).join("");
 }
 async function doSync(manual = false) {
+  syncIcon("busy");
   try {
     const r = await sync.syncNow();
     if (r.state === "on") lsSet("life-sync-at", new Date().toISOString());
     if (r.state === "revoked") lsSet("life-sync", "revoked");
-    if (manual) toast(t("dv_synced", { t: whenText(new Date().toISOString()) }));
-    return r;
-  } catch (e) { if (manual) toast(t("dv_noNet")); return null; }
+    if (manual) toast(r.state === "on" ? t("dv_synced", { t: whenText(new Date().toISOString()) }) : t("dv_notOn"));
+    syncIcon(); return r;
+  } catch (e) { if (manual) toast(t("dv_noNet")); syncIcon("bad"); return null; }
 }
+// R61 · the sync button in the top bar: tap syncs now (or opens Sync & devices while sync is off).
+function syncIcon(now) {
+  const b = $("syncBtn"); if (!b) return;
+  const f = syncFlag(), on = f === "on";
+  b.classList.toggle("busy", now === "busy"); b.classList.toggle("bad", now === "bad" || f === "revoked");
+  b.classList.toggle("off", !on && f !== "pending"); b.classList.toggle("wait", on && now !== "busy" && store.syncPending() > 0);
+  const at = lsGet("life-sync-at");
+  b.title = on ? (at ? t("dv_synced", { t: whenText(at) }) : t("dv_never")) : t("m_devices");
+}
+$("syncBtn").addEventListener("click", () => { const f = syncFlag(); if (f === "on" || f === "pending") doSync(true); else openDevices(); });
 $("sheetBody").addEventListener("click", async (e) => {
   if (sheetFor !== "devices") return;
   const b = e.target.closest("[data-act]"); if (!b) return;
@@ -1208,7 +1220,8 @@ renderer.setAnimationLoop(() => {
 {
   let soon = 0;
   const active = () => syncFlag() === "on" || syncFlag() === "pending";
-  store.on(() => { if (syncFlag() === "on") { clearTimeout(soon); soon = setTimeout(() => doSync(), 4000); } });
+  store.on(() => { syncIcon(); if (syncFlag() === "on") { clearTimeout(soon); soon = setTimeout(() => doSync(), 4000); } });
+  syncIcon();
   setInterval(() => { if (active() && document.visibilityState === "visible") doSync().then(() => { if (sheetFor === "devices" && syncFlag() === "on") openDevices(); }); }, 60000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && active()) doSync(); });
   if (active()) setTimeout(() => doSync(), 2500);
