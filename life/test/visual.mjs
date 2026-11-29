@@ -344,6 +344,9 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const splashVer = await n.waitForFunction(() => document.getElementById("splashVer")?.textContent, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => "");
   await n.waitForFunction(() => window.__life?.ready, null, { timeout: 180000 }); await n.waitForTimeout(500);
   const box = await n.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { hud: [r("hudMain").left, r("hudMain").right], btn: [r("menuBtn").left, r("menuBtn").right], sync: [r("syncBtn").left, r("syncBtn").right, r("syncBtn").width], vw: innerWidth }; });
+  // R63 · on a phone the level text has its own row above the buttons and is not cut.
+  const top = await n.evaluate(() => { const nm = document.getElementById("lvlName"), m = document.getElementById("menuBtn"); return { full: nm.scrollWidth <= nm.clientWidth + 1, above: nm.getBoundingClientRect().bottom <= m.getBoundingClientRect().top + 2, text: nm.textContent }; });
+  check(top.full && top.above, `R63 phone top row: "${top.text}" shown whole (${top.full}) above the buttons (${top.above})`);
   // R61 · the splash shows the version; the sync button sits in the top bar and, with sync off, opens Sync & devices.
   const ver = (readFileSync(new URL("../app/app.js", import.meta.url), "utf8").match(/VERSION = "([^"]+)"/) || [])[1];
   await n.click("#syncBtn"); await n.waitForTimeout(600);

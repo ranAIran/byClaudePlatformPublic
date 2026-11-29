@@ -23,6 +23,7 @@ import { LANGS, makeT, pickLang, placeTitle } from "./core/i18n.js";
 import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { parseDeepLink } from "./core/links.js";
+import { newerRelease, RELEASES_API, RELEASES_PAGE } from "./core/update.js";
 import { celebrationFor } from "./core/reward.js";
 import { goalBoard, timeLeft, progressView, stuckReason, STUCK_ANSWERS, STUCK_ACTION, STAKES, linkedTasks, linkSuggestions, goalsOfTask, allLinked } from "./core/goals.js";
 import { goalArt } from "./goalart.js";
@@ -32,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.2";
+export const VERSION = "0.12.3";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -86,6 +87,17 @@ renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15
 $("stage").append(renderer.domElement);
 try { await renderer.init(); } catch (e) { $("splashMsg").textContent = t("cantStart3d"); throw e; }
 const backendName = renderer.backend?.isWebGPUBackend ? "WebGPU" : "WebGL2";
+// R64 · Android may take the GPU away while the app is in the background; the city then stays black
+// behind its labels. Notice the loss and reload once the app is visible again (everything is saved).
+let gpuLost = false;
+function recoverGpu() {
+  if (!gpuLost || document.visibilityState !== "visible") return;
+  let last = 0; try { last = +sessionStorage.getItem("life-gpu-reload") || 0; sessionStorage.setItem("life-gpu-reload", Date.now()); } catch (e) { /* ignore */ }
+  if (Date.now() - last > 15000) location.reload(); // never loop
+}
+renderer.onDeviceLost = (info) => { console.warn("GPU device lost", info?.message || ""); gpuLost = true; recoverGpu(); };
+renderer.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gpuLost = true; recoverGpu(); });
+document.addEventListener("visibilitychange", recoverGpu);
 
 // Post-processing with its own screen quad per world. THREE.PostProcessing (r170) shares one quad and
 // material between all instances, so the second world overwrote the first: going back to the map kept
@@ -1077,6 +1089,7 @@ document.addEventListener("click", (e) => { if (swallowNextClick) { swallowNextC
 $("menu").addEventListener("click", async (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return; $("menu").hidden = true;
   const stamp = isoDate(new Date());
+  if (act === "update") checkUpdate(true);
   if (act === "feedback") openFeedback();
   if (act === "share") { const r = await bridge.shareText("Life Archipelago", exportDigest(store)); if (r === "copied") toast(t("summaryCopied")); }
   if (act === "export") { bridge.saveFile(`life-backup-${stamp}.json`, "application/json", exportJSON(store)); lsSet("life-backup-last", stamp); toast(t("backupExported")); }
@@ -1215,6 +1228,21 @@ renderer.setAnimationLoop(() => {
     moods: () => Object.fromEntries(map.isles.map((d) => [d.id, { state: districtMood(store, d.id).state, signs: map.moodSigns(d.id) }])),
     terrariums: () => { const out = []; home.scene.traverse((o) => { if (o.name === "terrarium") { const { w, h, d } = o.userData.size; const lz = o.getObjectByName("lizard"); out.push([w, h, d].map((v) => Math.round(v * 80)).concat(lz ? [`lizard ${Math.round(lz.userData.length * 80)}cm`] : [])); } }); return out; } }; }
 });
+
+// R62 · a newer APK: the phone app checks once a day (and from the menu) and offers to download it;
+// the website is always current, so there the menu links to the Releases page.
+async function checkUpdate(manual = false) {
+  if (!bridge.android || !bridge.version) { if (manual) toast(t("up_web"), () => bridge.openExternal(RELEASES_PAGE), t("up_open")); return; }
+  try {
+    const r = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) throw new Error(r.status);
+    const next = newerRelease(await r.json(), bridge.version);
+    lsSet("life-upd-at", new Date().toISOString());
+    if (next) toast(t("up_new", { v: next.version }), () => bridge.openExternal(next.url), t("up_get"));
+    else if (manual) toast(t("up_none", { v: bridge.version }));
+  } catch (e) { if (manual) toast(t("up_fail")); }
+}
+if (bridge.android && Date.now() - Date.parse(lsGet("life-upd-at") || 0) > 20 * 36e5) setTimeout(() => checkUpdate(), 8000);
 
 // R54 · keep devices in step: a few seconds after a change, every minute, and when the app comes back.
 {
