@@ -167,6 +167,21 @@ describe("R53/R54 · pairing and sync between the phone and the computer", () =>
     await phone.sync.start(); await phone.sync.syncNow(); await pc.sync.syncNow();
     expect(pc.store.get(b)?.title).toBe("Phone note from before");
   });
+  it("R54 after a restart, background sync works without opening Sync & devices", async () => {
+    const server = fakeServer(), remote = server.client(), keys = memKeys();
+    const store = createStore(memoryBackend(), { now: clock, device: "phone-1" });
+    await createSync({ store, remote, keys }).enable({ name: "phone", kind: "phone" });
+    const pc = device(server, "web-1"); await pc.sync.requestJoin({ name: "pc", kind: "web" });
+    const first = createSync({ store, remote, keys }); await first.start(); const [r] = await first.pending(); await first.approve(r);
+    await pc.sync.start(); await pc.sync.syncNow();
+    const id = pc.store.add({ type: "task", title: "Removed on the computer", parent: "home" }); await pc.sync.syncNow();
+    const again = createSync({ store, remote, keys }); // the app opened again: nothing has called start()
+    expect((await again.syncNow()).state).toBe("on");
+    expect(store.get(id)?.title).toBe("Removed on the computer");
+    pc.store.remove(id); await pc.sync.syncNow();
+    await createSync({ store, remote, keys }).syncNow();
+    expect(store.get(id)).toBeFalsy();
+  });
   it("a request that expired before anyone approved it is not stuck: the device can ask again", async () => {
     const server = fakeServer(), pc = device(server, "web-1"), phone = device(server, "phone-1");
     await pc.sync.start(); await pc.sync.enable({ name: "pc", kind: "web" });

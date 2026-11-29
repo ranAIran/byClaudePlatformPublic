@@ -2,6 +2,7 @@
 // and after the owner approves it on their phone or computer (24 h, read-only), reads and decrypts.
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs request   → prints the 6-digit code
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs read      → after approval: what is in the vault
+//   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs log       → the whole action log, per device
 // Its keys and sign-in live only in AGENT_DIR (default: a folder in the session's scratch space),
 // never in the repository. Nothing is ever written to the vault from here.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -60,6 +61,10 @@ if (cmd === "request") {
   const renamed = store.all().filter((n) => n.system && n.kind === "island");
   console.log("Places:", renamed.map((n) => n.title).join(", "));
   console.log("Profile:", JSON.stringify(store.profile().workWeek));
+  if (cmd === "log") { // the whole action log, for tracing a sync or saving problem
+    for (const e of store.journal()) console.log(`  ${e.at} ${e.device.padEnd(16)} ${e.op.padEnd(7)} ${(e.id || "").slice(0, 8)} ${e.after?.title ?? (e.fields || []).join(",")}`);
+    process.exit(0);
+  }
   for (const e of store.journal().slice(-10)) console.log(`  log ${e.at} ${e.op} ${e.id || e.key || ""} by ${e.by} on ${e.device}`);
   for (const e of store.inputs().slice(-10)) console.log(`  input ${e.at} [${e.kind}] ${e.text}`);
 }

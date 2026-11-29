@@ -33,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.3";
+export const VERSION = "0.12.4";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -1105,7 +1105,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "lang") { lang = lang === "he" ? "en" : "he"; lsSet("life-lang", lang); t = makeT(lang); applyLang(); }
   if (act === "examples") { for (const n of store.all().filter((x) => x.tags.includes("example"))) store.remove(n.id); toast(t("examplesRemoved")); }
   if (act === "sound") { sound = !sound; try { localStorage.setItem("life-sound", sound ? "on" : "off"); } catch (e) { /* ignore */ } renderSound(); if (sound) fx.chime([523.25, 783.99]); toast(t(sound ? "soundOn" : "soundOff")); }
-  if (act === "about") toast(t("about", { v: VERSION, r: backendName }) + (bridge.android ? ` · Android ${bridge.version || ""}` : ""));
+  if (act === "about") toast(t("about", { v: VERSION, r: backendName }) + (bridge.android ? ` · Android ${bridge.version || ""}` : "") + " · " + saveText());
 });
 const renderSound = () => { const b = $("menu").querySelector('[data-act="sound"]'); if (b) b.querySelector("span").textContent = t("soundState", { s: t(sound ? "on" : "off") }); };
 renderSound();
@@ -1138,6 +1138,7 @@ function diag() {
     view: view === "home" ? `home › ${room}` : "map",
     open: sheetFor ? title(sheetFor) : "",
     items: store.all().filter((n) => !n.system).length,
+    saving: saveText(),
     browser: navigator.userAgent.replace(/\s+/g, " ").slice(0, 160),
     time: new Date().toISOString(),
   };
@@ -1215,7 +1216,7 @@ renderer.setAnimationLoop(() => {
   }
   if (++frames === 20) { window.__life = { ready: true, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
-    today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated }), flush: () => saved.flush(),
+    today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },
     decor: () => map.decorCount(),
     lastFx: () => fx.last(), confetti: () => fx.confetti(),
@@ -1228,6 +1229,19 @@ renderer.setAnimationLoop(() => {
     moods: () => Object.fromEntries(map.isles.map((d) => [d.id, { state: districtMood(store, d.id).state, signs: map.moodSigns(d.id) }])),
     terrariums: () => { const out = []; home.scene.traverse((o) => { if (o.name === "terrarium") { const { w, h, d } = o.userData.size; const lz = o.getObjectByName("lizard"); out.push([w, h, d].map((v) => Math.round(v * 80)).concat(lz ? [`lizard ${Math.round(lz.userData.length * 80)}cm`] : [])); } }); return out; } }; }
 });
+
+// R66 · saving on this device must never fail quietly: a failed save, or a start that loaded an older
+// copy than the last save, is shown at once (and in About and Send feedback).
+function saveText() {
+  const st = saved.status?.(); if (!st) return saved.kind;
+  return `${t("sv_" + (st.kind === "indexeddb" ? "idb" : "ls"))} · ${st.ok ? (st.at ? t("sv_ok", { t: new Date(st.at).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" }) }) : t("sv_none")) : t("sv_fail", { e: st.error })}${st.stale ? " · " + t("sv_stale") : ""}${st.why && st.kind !== "indexeddb" ? " (" + st.why + ")" : ""}`;
+}
+{
+  let warned = false;
+  saved.onStatus?.((st) => { if (!st.ok && !warned) { warned = true; toast("⚠ " + t("sv_failToast", { e: st.error }), () => openFeedback(), t("sv_report")); } if (st.ok) warned = false; });
+  const st0 = saved.status?.();
+  if (st0?.stale || st0?.kind === "localStorage") setTimeout(() => toast("⚠ " + (st0.stale ? t("sv_staleToast") : t("sv_lsToast")), () => openFeedback(), t("sv_report")), 3500);
+}
 
 // R62 · a newer APK: the phone app checks once a day (and from the menu) and offers to download it;
 // the website is always current, so there the menu links to the Releases page.

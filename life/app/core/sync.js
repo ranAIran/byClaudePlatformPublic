@@ -7,7 +7,7 @@ export const SYNC_STATES = ["off", "join", "pending", "on", "revoked"];
 const maxOf = (rows, col, was) => rows.reduce((m, r) => (r[col] > (m || "") ? r[col] : m), was);
 
 export function createSync({ store, remote, keys }) {
-  let state = "off", vault = null, dataKey = null, me = null;
+  let state = "off", vault = null, dataKey = null, me = null, started = false;
 
   async function deviceKeys() {
     let k = await keys.get("deviceKeys");
@@ -17,7 +17,7 @@ export function createSync({ store, remote, keys }) {
 
   async function start() {
     await remote.signIn();
-    vault = await remote.theVault();
+    vault = await remote.theVault(); started = true; // offline: stays unstarted, the next sync tries again
     if (!vault) { state = "off"; return state; }
     me = await remote.myDevice();
     if (me && me.vault_id === vault && me.approved_at && !me.revoked_at && me.wrapped_key) {
@@ -89,7 +89,7 @@ export function createSync({ store, remote, keys }) {
   let busy = null;
   function syncNow() { if (!busy) busy = run().finally(() => { busy = null; }); return busy; }
   async function run() {
-    if (state === "pending") await start();
+    if (!started || state === "pending") await start(); // after a restart nothing else has started it
     if (state !== "on") return { pushed: 0, pulled: 0, state };
     const dev = store.device();
     // Pull first, so a newer version from another device is taken in before anything is sent.

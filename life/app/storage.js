@@ -1,34 +1,55 @@
 // Where the life graph is saved (R19): IndexedDB, which holds far more than localStorage and is
 // written in the background. On first start the old localStorage data (version 1) is moved over;
 // the old copy is left in place as a fallback. Without IndexedDB, localStorage is used as before.
-import { localStorageBackend } from "./core/store.js";
 
 const OLD_KEY = "life-archipelago-v1";
 const req = (r) => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 
 export async function openSavedBackend({ idb = globalThis.indexedDB, ls = globalThis.localStorage, name = "life-archipelago-data" } = {}) {
-  const fallback = () => ({ ...localStorageBackend(OLD_KEY), kind: "localStorage", migrated: false, flush: async () => {} });
-  if (!idb) return fallback();
+  // R66 · every save leaves a small mark (time and size) in localStorage. If the next start loads data
+  // older than the mark, a save was lost; if a save fails, the app is told at once. Both are shown.
+  const MARK = "life-saved-mark", status = { kind: "indexeddb", ok: true, at: null, bytes: 0, error: null, stale: false, why: null };
+  const listeners = new Set(), tell = () => listeners.forEach((f) => { try { f({ ...status }); } catch (e) { /* ignore */ } });
+  const mark = (at, bytes) => { try { ls?.setItem(MARK, JSON.stringify({ at, bytes })); } catch (e) { /* ignore */ } };
+  const readMark = () => { try { return JSON.parse(ls?.getItem(MARK) || "null"); } catch (e) { return null; } };
+  const checkStale = (d) => { status.at = d?.savedAt || null; const m = readMark(); if (m?.at && (!d?.savedAt || d.savedAt < m.at)) { status.stale = true; status.why = `loaded ${d?.savedAt || "an unmarked copy"}, last save ${m.at}`; } };
+  const fallback = (why) => {
+    status.kind = "localStorage"; status.why = why || null;
+    let d0 = null; try { d0 = JSON.parse(ls?.getItem(OLD_KEY) || "null"); } catch (e) { d0 = null; }
+    checkStale(d0);
+    return { kind: "localStorage", migrated: false, flush: async () => {}, status: () => ({ ...status }), onStatus: (f) => listeners.add(f), load: () => d0,
+      save: (d) => { const at = new Date().toISOString(), text = JSON.stringify({ ...d, savedAt: at });
+        try { ls.setItem(OLD_KEY, text); status.ok = true; status.at = at; status.bytes = text.length; status.error = null; mark(at, text.length); } catch (e) { status.ok = false; status.error = String(e?.name || e); console.warn("save failed", e); }
+        tell(); } };
+  };
+  if (!idb) return fallback("no IndexedDB");
   let db;
   try {
     const open = idb.open(name, 1);
     open.onupgradeneeded = () => open.result.createObjectStore("graph");
     db = await req(open);
-  } catch (e) { return fallback(); }
+  } catch (e) { return fallback("IndexedDB would not open: " + (e?.name || e)); }
   const get = async () => req(db.transaction("graph").objectStore("graph").get("main"));
   const put = (data) => new Promise((ok, fail) => { const tx = db.transaction("graph", "readwrite"); tx.objectStore("graph").put(data, "main"); tx.oncomplete = ok; tx.onerror = () => fail(tx.error); });
   let data = null, migrated = false;
-  try { data = (await get()) || null; } catch (e) { return fallback(); }
+  try { data = (await get()) || null; } catch (e) { return fallback("IndexedDB would not read: " + (e?.name || e)); }
   if (!data) {
     try { data = JSON.parse(ls?.getItem(OLD_KEY) || "null"); } catch (e) { data = null; }
     if (data) { migrated = true; await put(data); }
   }
+  if (!migrated) checkStale(data);
   // Write behind: the store calls save() on every change; the last version is written a moment later.
   let pending = null, timer = 0, writing = Promise.resolve();
-  const flush = () => { clearTimeout(timer); if (!pending) return writing; const d = pending; pending = null; writing = writing.then(() => put(d)).catch((e) => console.warn("save failed", e)); return writing; };
+  const flush = () => {
+    clearTimeout(timer); if (!pending) return writing;
+    const d = pending; pending = null; d.savedAt = new Date().toISOString();
+    writing = writing.then(() => put(d)).then(() => { status.ok = true; status.at = d.savedAt; status.error = null; status.bytes = JSON.stringify(d).length; mark(d.savedAt, status.bytes); tell(); })
+      .catch((e) => { status.ok = false; status.error = String(e?.name || e) + (e?.message ? ": " + e.message : ""); console.warn("save failed", e); tell(); });
+    return writing;
+  };
   if (typeof addEventListener === "function") { addEventListener("pagehide", flush); addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }); }
   return {
-    kind: "indexeddb", migrated, flush,
+    kind: "indexeddb", migrated, flush, status: () => ({ ...status }), onStatus: (f) => listeners.add(f),
     load: () => (data ? JSON.parse(JSON.stringify(data)) : null),
     save: (d) => { pending = JSON.parse(JSON.stringify(d)); clearTimeout(timer); timer = setTimeout(flush, 250); },
   };

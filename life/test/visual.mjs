@@ -429,6 +429,8 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const before = await p.evaluate(async () => { await window.__life.flush(); return { st: window.__life.storage(), n: window.__life.store.all().length, xp: window.__life.store.xp(), j: window.__life.store.journal().length }; });
   await p.reload(); await p.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
   const afterR = await p.evaluate(() => ({ n: window.__life.store.all().length, xp: window.__life.store.xp(), j: window.__life.store.journal().length }));
+  const st1 = await p.evaluate(() => window.__life.storage());
+  check(st1.status?.ok && st1.status?.at && !st1.status?.stale, `R66 save status after a reload: "${st1.text}"`);
   check(before.st.kind === "indexeddb" && afterR.n === before.n && afterR.xp === before.xp && afterR.j === before.j, `R19 data is in IndexedDB and survives a reload (${before.st.kind}, ${before.n} → ${afterR.n} items, log ${before.j} → ${afterR.j}, XP ${before.xp} → ${afterR.xp})`);
 }
 // R39 · a computer opens with enhanced graphics (not blank, state signs still work); a phone stays light.
