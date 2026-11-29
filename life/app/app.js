@@ -14,7 +14,7 @@ import { isoDate } from "./core/capture.js";
 import { initBridge } from "./bridge.js";
 import { buildFeedback } from "./core/feedback.js";
 import { districtMood } from "./core/mood.js";
-import { applyEdit, placeChoices } from "./core/edit.js";
+import { applyEdit, placeChoices, stampLine } from "./core/edit.js";
 import { todayList } from "./core/today.js";
 import { describeRepeat } from "./core/repeat.js";
 import { reminderList } from "./core/reminders.js";
@@ -33,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.4";
+export const VERSION = "0.12.5";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -763,6 +763,7 @@ function openEditor(id) {
   if (rv && ![...$("edRepeat").options].some((o) => o.value === rv)) $("edRepeat").add(new Option(repeatText(n.repeat), rv));
   $("edRepeat").value = rv;
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
+  const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
   $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged();
 }
 function setEffort(v) { $("edEffort").dataset.v = v; for (const b of $("edEffort").children) b.classList.toggle("on", +b.dataset.v === v); }

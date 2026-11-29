@@ -1009,3 +1009,15 @@ describe("R60 · connect goals and tasks (what serves what)", () => {
       { expect(DICTS.en[k], k).toBeTruthy(); expect(DICTS.he[k], k).toBeTruthy(); }
   });
 });
+
+import { stampLine } from "../app/core/edit.js";
+describe("R67 when an item was written down", () => {
+  it("shows the day, date and time it was created, and the last change only if it differs", () => {
+    process.env.TZ = "Asia/Jerusalem";
+    const a = stampLine({ created: "2026-11-29T06:19:05Z", updated: "2026-11-29T06:19:30Z" }, "en");
+    expect(a.created).toMatch(/29\/11\/2026/); expect(a.created).toMatch(/08:19$/); expect(a.updated).toBeNull();
+    const b = stampLine({ created: "2026-11-29T06:19:05Z", updated: "2026-11-30T10:00:00Z" }, "he");
+    expect(b.created).toMatch(/29\.11\.2026/); expect(b.updated).toMatch(/12:00$/);
+    expect(stampLine({}, "en")).toEqual({ created: null, updated: null });
+  });
+});

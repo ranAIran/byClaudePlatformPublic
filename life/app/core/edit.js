@@ -37,3 +37,12 @@ export function applyEdit(store, id, form) {
   store.update(id, patch);
   return { ok: true };
 }
+
+// R67 · when an item was written down (and last changed), shown quietly at the bottom of the editor.
+export function stampLine(n, lang = "en") {
+  const loc = lang === "he" ? "he-IL" : "en-GB", pad = (x) => String(x).padStart(2, "0");
+  const fmt = (iso) => { const d = new Date(iso); if (isNaN(d)) return null; return `${d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const created = n?.created ? fmt(n.created) : null, updated = n?.updated ? fmt(n.updated) : null;
+  const changed = updated && created && Math.abs(Date.parse(n.updated) - Date.parse(n.created)) > 60e3;
+  return { created, updated: changed ? updated : null };
+}
