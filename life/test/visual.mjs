@@ -413,6 +413,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.mouse.move(gx, gy); await q.mouse.down(); await q.mouse.move((gx + tx) / 2, (gy + ty) / 2, { steps: 6 }); await q.mouse.move(tx, ty, { steps: 6 }); await q.mouse.up();
   await q.waitForTimeout(500);
   const afterDrag = await q.evaluate((g) => window.__life.store.get(g).goal.links, ids.g);
+  await q.waitForFunction(() => document.querySelectorAll("#gmlines .gmhit[data-sug='0']").length >= 2, null, { timeout: 8000 }).catch(() => {}); // the redraw waits for a frame; the test renderer is slow
   const lines = await q.evaluate(() => document.querySelectorAll("#gmlines .gmhit[data-sug='0']").length);
   await q.screenshot({ path: `${out}/v-link-map.png` });
   await q.evaluate((c) => { const h = [...document.querySelectorAll("#gmlines .gmhit")].find((x) => x.dataset.t === c && x.dataset.sug === "0"); h.dispatchEvent(new MouseEvent("click", { bubbles: true })); }, ids.c); await q.waitForTimeout(400);
