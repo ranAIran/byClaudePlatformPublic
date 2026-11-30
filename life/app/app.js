@@ -33,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.5";
+export const VERSION = "0.12.6";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -1091,6 +1091,7 @@ $("menu").addEventListener("click", async (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return; $("menu").hidden = true;
   const stamp = isoDate(new Date());
   if (act === "update") checkUpdate(true);
+  if (act === "claude") bridge.openExternal(lsGet("life-claude-url") || CLAUDE_CHAT); // R71
   if (act === "feedback") openFeedback();
   if (act === "share") { const r = await bridge.shareText("Life Archipelago", exportDigest(store)); if (r === "copied") toast(t("summaryCopied")); }
   if (act === "export") { bridge.saveFile(`life-backup-${stamp}.json`, "application/json", exportJSON(store)); lsSet("life-backup-last", stamp); toast(t("backupExported")); }
@@ -1243,6 +1244,10 @@ function saveText() {
   const st0 = saved.status?.();
   if (st0?.stale || st0?.kind === "localStorage") setTimeout(() => toast("⚠ " + (st0.stale ? t("sv_staleToast") : t("sv_lsToast")), () => openFeedback(), t("sv_report")), 3500);
 }
+
+// R71 · the menu opens the Claude Code conversation that builds this app (only its owner can open it).
+// A newer conversation can replace it: localStorage "life-claude-url".
+const CLAUDE_CHAT = "https://claude.ai/code/session_01GKr3s1bJc9HBGEaemGLKSM";
 
 // R62 · a newer APK: the phone app checks once a day (and from the menu) and offers to download it;
 // the website is always current, so there the menu links to the Releases page.
