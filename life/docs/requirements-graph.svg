@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1050" width="1500" height="1050" font-family="Segoe UI, Arial, sans-serif">
+<style>.e{stroke:#9a93ab;stroke-width:1.6;opacity:.55}.n text{fill:#17141f;paint-order:stroke;stroke:#fbfaf7;stroke-width:4px;stroke-linejoin:round}.id{font-weight:800;font-size:13px}.lb{font-size:12.5px}.t{font-size:24px;font-weight:800;fill:#17141f}.s{font-size:13px;fill:#5c5668}</style>
+<rect width="1500" height="1050" fill="#fbfaf7"/>
+<text class="t" x="1470" y="44" text-anchor="start" direction="rtl">Life Archipelago: דרישות פתוחות</text>
+<text class="s" x="1470" y="68" text-anchor="start" direction="rtl">30.11.2026 · קו = קשר בין דרישות · עיגול גדול = משפיע יותר</text>
+<line class="e" x1="1258" y1="229" x2="1126" y2="259"><title>משך</title></line>
+<line class="e" x1="1258" y1="229" x2="1350" y2="180"><title>פעילות בחוץ</title></line>
+<line class="e" x1="1258" y1="229" x2="1212" y2="289"><title>חלון זמן</title></line>
+<line class="e" x1="1126" y1="259" x2="1011" y2="322"><title>זמן ביצוע</title></line>
+<line class="e" x1="150" y1="676" x2="298" y2="693"><title>פתקים</title></line>
+<line class="e" x1="1011" y1="322" x2="905" y2="399"><title>איחור</title></line>
+<line class="e" x1="905" y1="399" x2="1084" y2="348"><title>מה חשוב</title></line>
+<line class="e" x1="905" y1="399" x2="829" y2="328"><title>מחיר</title></line>
+<line class="e" x1="905" y1="399" x2="737" y2="372"><title>מרחק = חשיבות</title></line>
+<line class="e" x1="459" y1="714" x2="298" y2="693"><title>פתקים</title></line>
+<line class="e" x1="459" y1="714" x2="668" y2="653"><title>Claude</title></line>
+<line class="e" x1="459" y1="714" x2="359" y2="785"><title>Claude קורא</title></line>
+<line class="e" x1="844" y1="814" x2="900" y2="870"><title>אמינות</title></line>
+<line class="e" x1="844" y1="814" x2="767" y2="740"><title>מכשירים</title></line>
+<line class="e" x1="767" y1="740" x2="668" y2="653"><title>ניהול</title></line>
+<line class="e" x1="829" y1="328" x2="765" y2="272"><title>משימות עם מחיר</title></line>
+<line class="e" x1="298" y1="693" x2="156" y2="720"><title>מדפים</title></line>
+<line class="e" x1="298" y1="693" x2="468" y2="665"><title>קליטה מבחוץ</title></line>
+<line class="e" x1="607" y1="344" x2="737" y2="372"><title>בניין לכל קטגוריה</title></line>
+<line class="e" x1="668" y1="653" x2="468" y2="665"><title>כתיבה מבחוץ</title></line>
+<line class="e" x1="668" y1="653" x2="659" y2="696"><title>גישה</title></line>
+<line class="e" x1="668" y1="653" x2="780" y2="659"><title>מפתחות</title></line>
+<line class="e" x1="359" y1="785" x2="279" y2="838"><title>תמונות</title></line>
+<line class="e" x1="1212" y1="289" x2="1084" y2="348"><title>מטרות</title></line>
+<line class="e" x1="1054" y1="554" x2="1170" y2="588"><title>ענפים</title></line>
+<line class="e" x1="1054" y1="554" x2="1198" y2="546"><title>היסטוריה</title></line>
+<g class="n"><circle cx="1258" cy="229" r="26" fill="#fff3c4" stroke="#c99a06" stroke-width="2.4"/><text class="id" x="1258" y="233" text-anchor="middle" direction="ltr">R65</text><text class="lb" x="1258" y="271" text-anchor="middle" direction="rtl">פעילות עם משך</text></g>
+<g class="n"><circle cx="1126" cy="259" r="23" fill="#fff3c4" stroke="#c99a06" stroke-width="2.4"/><text class="id" x="1126" y="263" text-anchor="middle" direction="ltr">R72</text><text class="lb" x="1126" y="299" text-anchor="middle" direction="rtl">לוג זמנים: תכנון מול ביצוע</text></g>
+<g class="n"><circle cx="150" cy="676" r="20" fill="#fff3c4" stroke="#c99a06" stroke-width="2.4"/><text class="id" x="150" y="680" text-anchor="middle" direction="ltr">R73</text><text class="lb" x="150" y="712" text-anchor="middle" direction="rtl">סקצ'בוק: ציורים ופתקים</text></g>
+<g class="n"><circle cx="1350" cy="180" r="20" fill="#fff3c4" stroke="#c99a06" stroke-width="2.4"/><text class="id" x="1350" y="184" text-anchor="middle" direction="ltr">R69</text><text class="lb" x="1350" y="216" text-anchor="middle" direction="rtl">מזג אוויר: ענן גשם</text></g>
+<g class="n"><circle cx="1011" cy="322" r="23" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="1011" y="326" text-anchor="middle" direction="ltr">R68</text><text class="lb" x="1011" y="361" text-anchor="middle" direction="rtl">פחות נקודות על איחור</text></g>
+<g class="n"><circle cx="905" cy="399" r="30" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="905" y="403" text-anchor="middle" direction="ltr">R70</text><text class="lb" x="905" y="444" text-anchor="middle" direction="rtl">מצב מיקוד (תצוגה מקדימה)</text></g>
+<g class="n"><circle cx="459" cy="714" r="27" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="459" y="718" text-anchor="middle" direction="ltr">R78</text><text class="lb" x="459" y="757" text-anchor="middle" direction="rtl">קטע &quot;לקלוד&quot;</text></g>
+<g class="n"><circle cx="844" cy="814" r="22" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="844" y="818" text-anchor="middle" direction="ltr">R79</text><text class="lb" x="844" y="852" text-anchor="middle" direction="rtl">מתי כל מכשיר סונכרן</text></g>
+<g class="n"><circle cx="767" cy="740" r="23" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="767" y="744" text-anchor="middle" direction="ltr">R81</text><text class="lb" x="767" y="780" text-anchor="middle" direction="rtl">הטלפון כמנהל</text></g>
+<g class="n"><circle cx="829" cy="328" r="23" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="829" y="332" text-anchor="middle" direction="ltr">R82</text><text class="lb" x="829" y="367" text-anchor="middle" direction="rtl">תצוגת השלכות</text></g>
+<g class="n"><circle cx="765" cy="272" r="20" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2.4"/><text class="id" x="765" y="276" text-anchor="middle" direction="ltr">R83</text><text class="lb" x="765" y="308" text-anchor="middle" direction="rtl">הודעת וואטסאפ מהאפליקציה</text></g>
+<g class="n"><circle cx="298" cy="693" r="30" fill="#ffe1dc" stroke="#d1452f" stroke-width="2.4"/><text class="id" x="298" y="697" text-anchor="middle" direction="ltr">R74</text><text class="lb" x="298" y="738" text-anchor="middle" direction="rtl">פתקים לעיון מאוחר (מה-PC)</text></g>
+<g class="n"><circle cx="607" cy="344" r="20" fill="#ffe1dc" stroke="#d1452f" stroke-width="2.4"/><text class="id" x="607" y="348" text-anchor="middle" direction="ltr">R75</text><text class="lb" x="607" y="380" text-anchor="middle" direction="rtl">קטגוריות: לימודים, עסק</text></g>
+<g class="n"><circle cx="668" cy="653" r="34" fill="#ffe1dc" stroke="#d1452f" stroke-width="2.4"/><text class="id" x="668" y="657" text-anchor="middle" direction="ltr">R76</text><text class="lb" x="668" y="703" text-anchor="middle" direction="rtl">Claude כמנהל: הרשאות מדורגות</text></g>
+<g class="n"><circle cx="737" cy="372" r="24" fill="#ffe1dc" stroke="#d1452f" stroke-width="2.4"/><text class="id" x="737" y="376" text-anchor="middle" direction="ltr">R77</text><text class="lb" x="737" y="412" text-anchor="middle" direction="rtl">עיר גמישה: מרחקים וגשרים מפותלים</text></g>
+<g class="n"><circle cx="359" cy="785" r="22" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="359" y="789" text-anchor="middle" direction="ltr">R9</text><text class="lb" x="359" y="824" text-anchor="middle" direction="rtl">טקסט מסריקות (OCR)</text></g>
+<g class="n"><circle cx="279" cy="838" r="20" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="279" y="842" text-anchor="middle" direction="ltr">R80</text><text class="lb" x="279" y="874" text-anchor="middle" direction="rtl">סנכרון תמונות מוצפן</text></g>
+<g class="n"><circle cx="1212" cy="289" r="21" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="1212" y="293" text-anchor="middle" direction="ltr">R46</text><text class="lb" x="1212" y="327" text-anchor="middle" direction="rtl">חלונות זמן למטרות</text></g>
+<g class="n"><circle cx="1084" cy="348" r="22" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="1084" y="352" text-anchor="middle" direction="ltr">R47</text><text class="lb" x="1084" y="386" text-anchor="middle" direction="rtl">חשוב / דחוף</text></g>
+<g class="n"><circle cx="156" cy="720" r="19" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="156" y="724" text-anchor="middle" direction="ltr">R48</text><text class="lb" x="156" y="755" text-anchor="middle" direction="rtl">מדף משאלות</text></g>
+<g class="n"><circle cx="468" cy="665" r="21" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="468" y="669" text-anchor="middle" direction="ltr">IN</text><text class="lb" x="468" y="703" text-anchor="middle" direction="rtl">תיבת דואר REST</text></g>
+<g class="n"><circle cx="659" cy="696" r="19" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2.4"/><text class="id" x="659" y="700" text-anchor="middle" direction="ltr">MCP</text><text class="lb" x="659" y="731" text-anchor="middle" direction="rtl">שרת MCP (R23/R25)</text></g>
+<g class="n"><circle cx="900" cy="870" r="20" fill="#ece9f2" stroke="#6b6480" stroke-width="2.4"/><text class="id" x="900" y="874" text-anchor="middle" direction="ltr">PH</text><text class="lb" x="900" y="906" text-anchor="middle" direction="rtl">בדיקה בטלפון: תזכורות, שמירה, מסך שחור</text></g>
+<g class="n"><circle cx="780" cy="659" r="19" fill="#ece9f2" stroke="#6b6480" stroke-width="2.4"/><text class="id" x="780" y="663" text-anchor="middle" direction="ltr">ENV</text><text class="lb" x="780" y="694" text-anchor="middle" direction="rtl">סביבת ענן נפרדת + ביטול טוקן</text></g>
+<g class="n"><circle cx="1054" cy="554" r="21" fill="#ece9f2" stroke="#6b6480" stroke-width="2.4"/><text class="id" x="1054" y="558" text-anchor="middle" direction="ltr">MAIN</text><text class="lb" x="1054" y="591" text-anchor="middle" direction="rtl">מיזוג ל-main</text></g>
+<g class="n"><circle cx="1170" cy="588" r="18" fill="#ece9f2" stroke="#6b6480" stroke-width="2.4"/><text class="id" x="1170" y="592" text-anchor="middle" direction="ltr">LAT</text><text class="lb" x="1170" y="623" text-anchor="middle" direction="rtl">עדכון ענף latent</text></g>
+<g class="n"><circle cx="1198" cy="546" r="18" fill="#ece9f2" stroke="#6b6480" stroke-width="2.4"/><text class="id" x="1198" y="550" text-anchor="middle" direction="ltr">MAIL</text><text class="lb" x="1198" y="581" text-anchor="middle" direction="rtl">אימייל בקומיט הראשון</text></g>
+<rect x="26" y="902" width="240" height="128" rx="10" fill="#fff" stroke="#ddd8e6"/>
+<circle cx="240" cy="922" r="7" fill="#fff3c4" stroke="#c99a06" stroke-width="2"/><text class="s" x="226" y="926" text-anchor="start" direction="rtl">מחכה לתשובות שלך</text>
+<circle cx="240" cy="944" r="7" fill="#d9f7e3" stroke="#1f8f4e" stroke-width="2"/><text class="s" x="226" y="948" text-anchor="start" direction="rtl">מוגדר, מחכה ל"סע"</text>
+<circle cx="240" cy="966" r="7" fill="#ffe1dc" stroke="#d1452f" stroke-width="2"/><text class="s" x="226" y="970" text-anchor="start" direction="rtl">חדש היום</text>
+<circle cx="240" cy="988" r="7" fill="#dde9ff" stroke="#3b6fd4" stroke-width="2"/><text class="s" x="226" y="992" text-anchor="start" direction="rtl">בהמשך / רעיון שמור</text>
+<circle cx="240" cy="1010" r="7" fill="#ece9f2" stroke="#6b6480" stroke-width="2"/><text class="s" x="226" y="1014" text-anchor="start" direction="rtl">תחזוקה ובדיקות</text>
+</svg>
