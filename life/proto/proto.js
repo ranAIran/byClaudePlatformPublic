@@ -838,8 +838,60 @@ async function shotMoney() {
   };
 }
 
+
+// R85 · the Money tower, sharper: real letter outlines (DejaVu Sans Bold, life/proto/glyphs.json) extruded into
+// buildings with lit windows on their faces. Three to compare: $, ₪ and ש״ח.
+async function shotMoney2() {
+  const GL = await (await fetch("./glyphs.json")).json();
+  const cfg = { ...CONFIG, world: { ...CONFIG.world } };
+  scene.background = new THREE.Color(cfg.world.sky); scene.fog = new THREE.Fog(cfg.world.fog.color, 90, 200);
+  const target = new THREE.Vector3(0, 2, 0);
+  sky(cfg, target); lights({ target, size: 22, sunOff: [-12, 20, 10] });
+  const water = W.makeWater(cfg); scene.add(water); updaters.push((t) => water.userData.update(t));
+  const P = 6.6, B = 5.2, Y = 0.26;
+  const windows = (() => { // a façade texture: gold panels with warm lit windows, repeating every 0.3 units
+    const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+    x.fillStyle = "#d9a23a"; x.fillRect(0, 0, 64, 64); x.fillStyle = "#b98420"; x.fillRect(0, 0, 64, 6); x.fillRect(0, 0, 6, 64);
+    x.fillStyle = "#fff1c4"; x.fillRect(12, 14, 40, 34); x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(14, 16, 36, 6);
+    const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.repeat.set(1 / 0.3, 1 / 0.3); return tx; })();
+  const face = m("#ffffff", { map: windows, metalness: 0.35, roughness: 0.35, emissive: new THREE.Color("#5a3a00"), emissiveIntensity: 0.25 });
+  const side = m("#f2b632", { metalness: 0.6, roughness: 0.25, emissive: new THREE.Color("#6a4200"), emissiveIntensity: 0.3 });
+  function glyph(ch, size, depth = 0.9) {
+    const path = new THREE.ShapePath();
+    for (const [k, ...v] of GL[ch].cmds) { const q = v.map((n) => n * size);
+      if (k === "M") path.moveTo(q[0], q[1]); else if (k === "L") path.lineTo(q[0], q[1]);
+      else if (k === "Q") path.quadraticCurveTo(q[0], q[1], q[2], q[3]); else if (k === "C") path.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]); }
+    const geo = new THREE.ExtrudeGeometry(path.toShapes(), { depth, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2, curveSegments: 10 });
+    geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, ch === "״" ? 0 : -bb.min.y, -depth / 2); // ״ stays up at the letters' top
+    const mesh = new THREE.Mesh(geo, [face, side]); mesh.castShadow = mesh.receiveShadow = true; return { mesh, w: bb.max.x - bb.min.x };
+  }
+  const stone = m("#efe6d2");
+  const block = (cx) => {
+    put(bx(P, 1.6, P, "#c9b48a"), cx, -0.8, 0); const r = put(bx(P, 0.12, P, "#5f6673"), cx, 0.06, 0); r.castShadow = false;
+    put(bx(B, 0.14, B, "#d8d3c6"), cx, 0.19, 0); const g = new THREE.Group(); g.position.set(cx, Y, 0); scene.add(g);
+    const l = put(bx(B - 0.3, 0.06, B - 0.3, "#9fd98a"), 0, 0.03, 0, g); l.castShadow = false;
+    put(bx(3.6, 0.22, 1.7, stone), 0, 0.11, 0, g);
+    for (const [x, z] of [[-2.1, 2.0], [2.1, 2.0], [-2.1, -2.0], [2.1, -2.0]]) { put(cy(0.05, 0.06, 1.3, "#3b4250", 8), x, 0.65, z, g); put(sp(0.1, glow("#ffe6a8", 2), 10), x, 1.35, z, g); }
+    return g;
+  };
+  const spots = [];
+  // $ : one tall glyph
+  { const g = block(-P); const { mesh } = glyph("$", 4.4); mesh.position.y = 0.22; g.add(mesh); spots.push([-P, 6.0, "$"]); }
+  // ₪ : the shekel sign, wide, so a little lower
+  { const g = block(0); const { mesh } = glyph("₪", 3.3); mesh.position.y = 0.22; g.add(mesh); spots.push([0, 4.6, "₪"]); }
+  // ש״ח : three glyphs, right to left
+  { const g = block(P); const parts = ["ש", "״", "ח"].map((ch) => glyph(ch, ch === "״" ? 2.6 : 2.6)); const gap = 0.12;
+    const total = parts.reduce((a, p) => a + p.w, 0) + gap * 2; let x = total / 2;
+    for (const p of parts) { p.mesh.position.set(x - p.w / 2, 0.22, 0); g.add(p.mesh); x -= p.w + gap; }
+    spots.push([P, 4.0, "ש״ח"]); }
+  const tall = VH() > VW(), look = new THREE.Vector3(0, 1.8, 0);
+  cam = new THREE.PerspectiveCamera(tall ? 60 : 36, VW() / VH(), 0.3, 400);
+  cam.position.copy(look).add(new THREE.Vector3(0.18, 0.42, 1).normalize().multiplyScalar(tall ? 34 : 24)); cam.lookAt(look);
+  return () => { ui.innerHTML = spots.map(([x, y, n]) => { const [sx, sy] = toScreen(new THREE.Vector3(x, y, 0)); return `<div class="label" style="left:${sx}px;top:${sy}px"><div class="isl">כסף · ${n}</div></div>`; }).join(""); };
+}
+
 // ---------- run ----------
-const build = { map: shotMap, city: shotCity, money: shotMoney, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
+const build = { map: shotMap, city: shotCity, money: shotMoney, money2: shotMoney2, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
 const drawUI = await build();
 const post = new THREE.PostProcessing(renderer);
 const sp0 = pass(scene, cam), col = sp0.getTextureNode("output");
