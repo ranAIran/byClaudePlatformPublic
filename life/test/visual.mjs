@@ -449,6 +449,18 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(phoneQ === "light" && dq === "enhanced" && signs === "overdue" && many > 40 && menuItem, `R39 a computer gets enhanced graphics with a switch, a phone stays light (phone ${phoneQ}, desktop ${dq}, signs ${signs}, ${many} colours)`);
   await dctx.close();
 }
+// R86 · a web address in an item's name opens when tapped (and does not open the editor); the name box grows.
+{
+  const id = await p.evaluate(() => { window.__opened = []; window.__open0 = window.open; window.open = (u) => { window.__opened.push(u); };
+    return window.__life.store.add({ type: "task", title: "Fill the form at https://www.gov.il/he/service/a-very-long-form-address-for-testing before Thursday and send a copy to school", parent: "paperwork" }); });
+  await p.evaluate(() => window.__life.ui.openSheet("paperwork")); await p.waitForTimeout(500);
+  await p.locator(".item .t .ulink").first().click(); await p.waitForTimeout(250);
+  const opened = await p.evaluate(() => window.__opened), editorOpen = await p.evaluate(() => !document.getElementById("editor").hidden);
+  await p.evaluate((id) => window.__life.ui.openEditor(id), id); await p.waitForTimeout(300);
+  const h = await p.evaluate(() => document.getElementById("edTitle").offsetHeight);
+  await p.click("#edCancel"); await p.evaluate(() => { window.open = window.__open0; window.__life.ui.closeSheet(); });
+  check(opened[0] === "https://www.gov.il/he/service/a-very-long-form-address-for-testing" && !editorOpen && h > 60, `R86 a link in an item opens (${opened[0]}), the editor stays shut (${!editorOpen}), the name box grows to ${h}px`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);

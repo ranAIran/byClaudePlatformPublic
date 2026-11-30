@@ -1021,3 +1021,20 @@ describe("R67 when an item was written down", () => {
     expect(stampLine({}, "en")).toEqual({ created: null, updated: null });
   });
 });
+
+import { linkParts, urlsIn, shortUrl } from "../app/core/links.js";
+describe("R86 web addresses in an item's text can be tapped", () => {
+  it("splits the text into words and links, keeping punctuation outside", () => {
+    const p = linkParts("לבדוק את https://gov.il/forms/123, ואז www.example.com.");
+    expect(p.map((x) => x.url || null)).toEqual([null, "https://gov.il/forms/123", null, "https://www.example.com", null]);
+    expect(p[1].text).toBe("https://gov.il/forms/123"); expect(p[4].text).toBe(".");
+  });
+  it("no links: one plain part; only http(s) and www count", () => {
+    expect(linkParts("buy milk")).toEqual([{ text: "buy milk" }]);
+    expect(urlsIn("javascript:alert(1) ftp://x.com mailto:a@b.c")).toEqual([]);
+  });
+  it("shows a short form of a long address", () => {
+    expect(shortUrl("https://www.example.com/")).toBe("example.com");
+    expect(shortUrl("https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUv/edit").length).toBeLessThanOrEqual(34);
+  });
+});

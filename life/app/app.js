@@ -22,7 +22,7 @@ import { CATALOG, SLOTS, buy, decorationsFor } from "./core/shop.js";
 import { LANGS, makeT, pickLang, placeTitle } from "./core/i18n.js";
 import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
-import { parseDeepLink } from "./core/links.js";
+import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { newerRelease, RELEASES_API, RELEASES_PAGE } from "./core/update.js";
 import { celebrationFor } from "./core/reward.js";
 import { goalBoard, timeLeft, progressView, stuckReason, STUCK_ANSWERS, STUCK_ACTION, STAKES, linkedTasks, linkSuggestions, goalsOfTask, allLinked } from "./core/goals.js";
@@ -33,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.6";
+export const VERSION = "0.12.7";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -230,9 +230,12 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
     : n.thumb ? `<img class="thumb" src="${n.thumb}" alt="" data-act="photo" data-id="${n.id}">` : svgIcon(n.type);
   const meta = [n.type !== "task" ? t("type_" + n.type) : "", n.due ? `<span style="font-weight:700;color:${isLate(n.due) ? "var(--bad)" : "var(--soon)"}">${dueText(n.due)}${n.time ? " " + n.time : ""}${n.time && n.remind === "alarm" ? " ⏰" : ""}</span>` : "", n.repeat ? `↻ ${repeatText(n.repeat)}` : "", n.effort > 1 ? t("effortN", { n: n.effort }) : "", where ? esc(where) : "", n.tags.includes("example") ? t("example") : "", n.notes && !where ? esc(n.notes) : ""].filter(Boolean).join(" · ");
   const steps = n.steps ? `<div class="steps">${n.steps.map((s, i) => `<button class="step ${s.done ? "on" : ""}" data-act="step" data-id="${n.id}" data-i="${i}"><i></i><span>${esc(s.title)}</span></button>`).join("")}</div>` : "";
-  const link = n.url ? `<button class="chip" data-act="open" data-url="${esc(n.url)}">${esc(t("openLink", { u: n.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 32) }))}</button>` : "";
+  // R86 · addresses in the title are tappable in place; ones in the notes (and the item's own link) get a chip.
+  const inTitle = new Set(urlsIn(n.title)), chips = [...new Set([n.url, ...urlsIn(n.notes)].filter((u) => u && !inTitle.has(u)))];
+  const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("");
+  const titleHtml = linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
   const sug = bag ? `<div class="row" style="gap:6px;flex-wrap:wrap">${(n.suggest.length ? n.suggest : ["home", "paperwork", "work"]).slice(0, 3).map((p, i) => `<button class="chip ${i === 0 ? "on" : ""}" data-act="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}</div>` : "";
-  return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${esc(n.title)}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
+  return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
 }
 // R60 · a task that serves a goal says so; red when missing it has a price.
 function goalBadges(n, goals) {
@@ -764,8 +767,14 @@ function openEditor(id) {
   $("edRepeat").value = rv;
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
   const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
-  $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged();
+  $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged(); grow($("edTitle")); grow($("edNotes"));
 }
+// R86 · the name and notes boxes grow with their text (the name up to 5 lines, the notes up to 12), then scroll.
+function grow(el) { if (!el) return; el.style.height = "auto"; const line = parseFloat(getComputedStyle(el).lineHeight) || 20, max = line * (el.id === "edTitle" ? 5 : 12) + 22; el.style.height = Math.min(el.scrollHeight + 2, max) + "px"; el.style.overflowY = el.scrollHeight + 2 > max ? "auto" : "hidden"; }
+for (const id of ["edTitle", "edNotes"]) $(id).addEventListener("input", () => grow($(id)));
+// A name is one paragraph: Enter saves (as before), pasted line breaks become spaces.
+$("edTitle").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("editorForm").requestSubmit(); } });
+$("edTitle").addEventListener("input", () => { const v = $("edTitle").value; if (/[\r\n]/.test(v)) $("edTitle").value = v.replace(/\s*[\r\n]+\s*/g, " "); });
 function setEffort(v) { $("edEffort").dataset.v = v; for (const b of $("edEffort").children) b.classList.toggle("on", +b.dataset.v === v); }
 function renderSteps(list) {
   $("edSteps").innerHTML = list.map((st, i) => `<div class="edstep" data-from="${st.from ?? ""}"><i class="${st.done ? "on" : ""}"></i><input value="${esc(st.title)}" aria-label="${t("stepN", { n: i + 1 })}"><button type="button" class="x ghost" data-act="rmstep" aria-label="${t("removeStep")}">✕</button></div>`).join("");
