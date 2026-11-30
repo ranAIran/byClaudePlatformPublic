@@ -786,8 +786,60 @@ async function shotDusk() {
   };
 }
 
+
+// R85 · the Money district: two options side by side. A: a bank with a golden $ on the roof.
+// B: the building itself is a $ (a golden S around a glass tower).
+async function shotMoney() {
+  const cfg = { ...CONFIG, world: { ...CONFIG.world } };
+  scene.background = new THREE.Color(cfg.world.sky); scene.fog = new THREE.Fog(cfg.world.fog.color, 90, 200);
+  const target = new THREE.Vector3(0, 1.5, 0);
+  sky(cfg, target); lights({ target, size: 14, sunOff: [-12, 20, 10] });
+  const water = W.makeWater(cfg); scene.add(water); updaters.push((t) => water.userData.update(t));
+  const P = 6, B = 4.5, Y = 0.26;
+  const gold = m("#f2b632", { metalness: 0.55, roughness: 0.28, emissive: new THREE.Color("#7a4a00"), emissiveIntensity: 0.35 });
+  const block = (cx) => {
+    put(bx(P, 1.6, P, "#c9b48a"), cx, -0.8, 0); const r = put(bx(P, 0.12, P, "#5f6673"), cx, 0.06, 0); r.castShadow = false;
+    put(bx(B, 0.14, B, "#d8d3c6"), cx, 0.19, 0); const g = new THREE.Group(); g.position.set(cx, Y, 0); scene.add(g);
+    const l = put(bx(B - 0.3, 0.06, B - 0.3, "#9fd98a"), 0, 0.03, 0, g); l.castShadow = false; return g;
+  };
+  // The $ sign: an S drawn as a thick tube, and one straight stroke through it.
+  const dollar = (h, r, matS, matBar) => {
+    const g = new THREE.Group(), w = h * 0.32;
+    const pts = [[w, 0.82], [0.3 * w, 0.95], [-0.75 * w, 0.85], [-w, 0.68], [-0.6 * w, 0.53], [0.6 * w, 0.47], [w, 0.32], [0.75 * w, 0.15], [-0.3 * w, 0.05], [-w, 0.18]]
+      .map(([x, y]) => new THREE.Vector3(x, y * h, 0));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, r, 14, false), matS); put(tube, 0, 0, 0, g);
+    for (const end of [pts[0], pts[pts.length - 1]]) put(sp(r, matS, 14), end.x, end.y, 0, g);
+    put(cy(r * 0.8, r * 0.8, h * 1.12, matBar || matS, 16), 0, h * 0.5, 0, g);
+    return g;
+  };
+  // A · a bank: stone steps, columns, a pediment, and a golden $ turning on the roof; coin stacks by the door.
+  const a = block(-P / 2 - 0.6);
+  const stone = m("#efe6d2"), dark = m("#cdbf9f");
+  put(bx(3.4, 0.18, 2.6, dark), 0, 0.09, 0, a); put(bx(3.2, 0.18, 2.4, stone), 0, 0.27, 0, a);
+  put(bx(2.8, 1.7, 1.8, stone), 0, 1.2, -0.2, a);
+  for (let k = 0; k < 6; k++) put(cy(0.11, 0.13, 1.6, stone, 14), -1.25 + k * 0.5, 1.16, 0.95, a);
+  put(bx(3.1, 0.22, 2.4, dark), 0, 2.07, 0, a); put(prism(3.1, 0.6, 2.4, stone), 0, 2.18, 0, a);
+  put(bx(0.6, 0.95, 0.05, "#7a4a2a"), 0, 0.83, 0.72, a);
+  const sa = dollar(1.5, 0.11, gold); sa.position.set(0, 2.75, 0); a.add(sa); updaters.push((t) => { sa.rotation.y = Math.sin(t * 0.6) * 0.6; });
+  for (const [x, z, n] of [[-1.5, 1.6, 5], [-1.15, 1.75, 3], [1.4, 1.65, 4]]) for (let i = 0; i < n; i++) put(cy(0.15, 0.15, 0.06, gold, 18), x, 0.1 + i * 0.065, z, a);
+  // B · the building is a $: a tall glass core is the stroke, the golden S wraps round it with lit windows.
+  const b = block(P / 2 + 0.6);
+  const glass = m("#7fb3d9", { metalness: 0.3, roughness: 0.15, emissive: new THREE.Color("#244a6a"), emissiveIntensity: 0.4 });
+  const sb = dollar(5.0, 0.42, gold, glass); sb.position.set(0, 0.25, 0); b.add(sb);
+  for (let y = 0.7; y < 5.3; y += 0.45) { const ring = put(cy(0.4, 0.4, 0.07, glow("#bfe3ff", 0.9), 16), 0, y, 0, b); ring.castShadow = false; }
+  put(cy(1.0, 1.15, 0.3, stone, 24), 0, 0.15, 0, b);
+  for (const [x, z] of [[-1.5, 1.4], [1.5, 1.4], [-1.5, -1.4], [1.5, -1.4]]) put(cy(0.05, 0.06, 1.3, "#3b4250", 8), x, 0.65, z, b), put(sp(0.1, glow("#ffe6a8", 2), 10), x, 1.35, z, b);
+  const tall = VH() > VW(), look = new THREE.Vector3(0, 1.9, 0);
+  cam = new THREE.PerspectiveCamera(tall ? 52 : 34, VW() / VH(), 0.3, 400);
+  cam.position.copy(look).add(new THREE.Vector3(0.6, 0.62, 1).normalize().multiplyScalar(tall ? 24 : 17)); cam.lookAt(look);
+  return () => {
+    const [ax, ay] = toScreen(new THREE.Vector3(-P / 2 - 0.6, 4.8, 0)), [bx2, by] = toScreen(new THREE.Vector3(P / 2 + 0.6, 6.0, 0));
+    ui.innerHTML = `<div class="label" style="left:${ax}px;top:${ay}px"><div class="isl">A · בנק עם $</div></div><div class="label" style="left:${bx2}px;top:${by}px"><div class="isl">B · מגדל בצורת $</div></div>`;
+  };
+}
+
 // ---------- run ----------
-const build = { map: shotMap, city: shotCity, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
+const build = { map: shotMap, city: shotCity, money: shotMoney, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
 const drawUI = await build();
 const post = new THREE.PostProcessing(renderer);
 const sp0 = pass(scene, cam), col = sp0.getTextureNode("output");
