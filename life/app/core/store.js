@@ -22,6 +22,7 @@ export const SEED = [
   { id: "kitchen", type: "place", kind: "room", title: "Kitchen", parent: "home" },
   { id: "bedroom", type: "place", kind: "room", title: "Bedroom", parent: "home" },
   { id: "office", type: "place", kind: "room", title: "Office", parent: "home" },
+  { id: "garden", type: "place", kind: "room", title: "Garden", parent: "home" }, // R87: outside, but part of the home
 ];
 
 export function memoryBackend() {

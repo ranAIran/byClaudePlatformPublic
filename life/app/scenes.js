@@ -702,10 +702,34 @@ function buildHomeInto() {
     for (let k = 0; k < 40; k++) { const a = fr() * 6.283, d = 9 + fr() * 9; put(sp(0.13, cols[k % 5], 6), Math.cos(a) * d, 0.12, Math.sin(a) * d, gd); }
     bake(gd);
   }
+  { // R87 · the garden corner by the path: a vegetable bed, a watering can, a bench, the black bin, a tap and a hose.
+    const gc = new THREE.Group(); gc.position.set(-3.2, -0.5, 7.4); scene.add(gc);
+    const wood = m("#9a6b3f"), soil = m("#5b3f2a", { roughness: 1 });
+    put(bx(2.6, 0.42, 1.3, wood), 0, 0.21, -1.6, gc); put(bx(2.4, 0.06, 1.1, soil), 0, 0.42, -1.6, gc);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) { const x = -0.9 + i * 0.6, z = -1.85 + k * 0.5;
+      put(cy(0.02, 0.025, 0.22, "#4f8f3a", 6), x, 0.55, z, gc); put(sp(0.13, i % 2 ? "#6fbf4a" : "#4f9a3a", 8), x, 0.68, z, gc);
+      if (i === 1 || i === 3) put(sp(0.06, "#e8503a", 8), x + 0.08, 0.62, z + 0.05, gc); } // tomatoes
+    const can = new THREE.Group(); put(cy(0.16, 0.18, 0.32, "#3aa6a0", 14), 0, 0.16, 0, can);
+    const spout = cy(0.025, 0.04, 0.42, "#3aa6a0", 8); spout.rotation.z = -0.9; put(spout, 0.26, 0.26, 0, can);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 14, Math.PI), m("#2f8a85")); handle.rotation.y = Math.PI / 2; put(handle, -0.02, 0.32, 0, can);
+    can.position.set(1.55, 0, -0.7); can.rotation.y = -0.6; gc.add(can);
+    const bench = new THREE.Group(); put(bx(1.5, 0.08, 0.45, wood), 0, 0.45, 0, bench); put(bx(1.5, 0.35, 0.06, wood), 0, 0.66, -0.2, bench);
+    for (const x of [-0.65, 0.65]) put(bx(0.08, 0.45, 0.4, "#3b4250"), x, 0.22, 0, bench);
+    bench.position.set(0.2, 0, 1.4); bench.rotation.y = Math.PI; gc.add(bench);
+    const bin = new THREE.Group(); put(bx(0.62, 0.95, 0.66, "#2b2f36"), 0, 0.48, 0, bin); put(bx(0.68, 0.08, 0.72, "#1f2228"), 0, 0.98, 0.02, bin);
+    for (const z of [-0.26, 0.26]) { const w = cy(0.09, 0.09, 0.06, "#15171b", 10); w.rotation.z = Math.PI / 2; put(w, -0.33, 0.09, z, bin); }
+    put(sp(0.18, "#6a8a3a", 7), 0.05, 1.12, 0.05, bin); put(cy(0.015, 0.02, 0.5, "#7a5a3a", 5), 0.12, 1.2, -0.05, bin); // gazam sticking out
+    bin.position.set(2.0, 0, 0.9); bin.rotation.y = -0.3; gc.add(bin);
+    put(cy(0.04, 0.04, 0.7, "#8a8f99", 8), -1.6, 0.35, -0.4, gc); put(cy(0.06, 0.06, 0.08, "#c0392b", 10), -1.6, 0.7, -0.33, gc);
+    const hose = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 6, 20), m("#2e9e4f")); hose.rotation.x = Math.PI / 2; put(hose, -1.6, 0.05, 0.05, gc);
+    for (const [x, z] of [[-1.5, 2.2], [1.4, 2.4], [2.5, -1.8]]) put(sp(0.32, "#5aa252", 8), x, 0.25, z, gc);
+    bake(gc);
+  }
   cam = viewCam(target, { dist: 50, limits: { yaw: [ISO.yaw - 0.8, ISO.yaw + 0.8], pitch: [0.32, 1.3], zoom: [0.6, 2.6] } });
   const rooms = {
     living: new THREE.Vector3(-3, 1.4, 2.25), kitchen: new THREE.Vector3(3, 1.4, 2.25),
     bedroom: new THREE.Vector3(-2.4, 1.2, -1.1), office: new THREE.Vector3(3, 2.2, -2.25),
+    garden: new THREE.Vector3(-3.2, 0.9, 6.6), // R87
   };
   return { rooms, target };
 }

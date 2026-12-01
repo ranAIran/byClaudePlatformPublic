@@ -85,10 +85,10 @@ describe("R3 · places hold things", () => {
     expect(s.search("tv").map((n) => n.id)).toContain(id);
     expect(s.path(id)).toEqual(["home", "living"]);
   });
-  it("seeds the world with six islands (Shopping added, R41) and four home rooms", () => {
+  it("seeds the world with six islands (Shopping added, R41) and five home places (the garden, R87)", () => {
     const s = fresh();
     expect(s.children("world").map((n) => n.id).sort()).toEqual(["family", "health", "home", "paperwork", "shopping", "work"]);
-    expect(s.children("home").map((n) => n.id).sort()).toEqual(["bedroom", "kitchen", "living", "office"]);
+    expect(s.children("home").map((n) => n.id).sort()).toEqual(["bedroom", "garden", "kitchen", "living", "office"]);
   });
   it("placing a bag item moves it to the chosen place", () => {
     const s = fresh();
@@ -1036,5 +1036,17 @@ describe("R86 web addresses in an item's text can be tapped", () => {
   it("shows a short form of a long address", () => {
     expect(shortUrl("https://www.example.com/")).toBe("example.com");
     expect(shortUrl("https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUv/edit").length).toBeLessThanOrEqual(34);
+  });
+});
+
+describe("R87 the garden is a place of the home", () => {
+  it("garden words go to the garden, ahead of Home", () => {
+    for (const t of ["להשקות את הגינה", "לנקות את הגזם לפח השחור", "לכסח את הדשא", "water the garden", "mow the lawn", "prune the hedge"]) expect(suggestPlaces(t)[0]).toBe("garden");
+    expect(suggestPlaces("לתקן את הברז במטבח")[0]).not.toBe("garden");
+  });
+  it("an older save gets the garden too, and keeps everything else", () => {
+    const old = { version: 3, nodes: [{ id: "x1", type: "task", title: "keep me", parent: "living" }], state: { xp: 5, coins: 1 } };
+    const s = createStore({ load: () => old, save() {} });
+    expect(s.get("garden")?.parent).toBe("home"); expect(s.get("x1").title).toBe("keep me");
   });
 });

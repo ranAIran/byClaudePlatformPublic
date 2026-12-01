@@ -11,9 +11,10 @@ export const PLACE_WORDS = {
   living: { en: ["tv", "sofa", "couch", "lamp", "living room", "plants", "netflix", "router"], he: ["טלוויזיה", "ספה", "מנורה", "סלון", "עציצים", "צמחים", "ראוטר"] },
   bedroom: { en: ["bed", "sheets", "closet", "wardrobe", "bedroom", "mattress", "pillow"], he: ["מיטה", "סדינים", "ארון", "חדר שינה", "מזרן", "כרית"] },
   office: { en: ["laptop", "printer", "desk", "backup", "computer", "monitor", "wifi", "wi-fi"], he: ["מחשב", "מדפסת", "שולחן עבודה", "גיבוי", "מסך"] },
-  home: { en: ["repair", "clean", "plumber", "electrician", "rent", "paint", "laundry", "washing machine", "garden", "home", "house"], he: ["תיקון", "לנקות", "אינסטלטור", "חשמלאי", "שכירות", "צבע", "כביסה", "מכונת כביסה", "גינה", "בית"] },
+  garden: { en: ["garden", "gardening", "lawn", "mow", "grass", "hedge", "prune", "pruning", "weeds", "weeding", "water the plants", "sprinkler", "compost", "seedlings", "yard", "branches"], he: ["גינה", "בגינה", "גינון", "דשא", "לכסח", "כיסוח", "גזם", "לגזום", "גיזום", "עשבים", "עשבייה", "השקיה", "להשקות", "ממטרה", "טפטפות", "קומפוסט", "שתילים", "חצר", "ענפים", "גדר חיה"] },
+  home: { en: ["repair", "clean", "plumber", "electrician", "rent", "paint", "laundry", "washing machine", "home", "house"], he: ["תיקון", "לנקות", "אינסטלטור", "חשמלאי", "שכירות", "צבע", "כביסה", "מכונת כביסה", "בית"] },
 };
-const ORDER = ["paperwork", "shopping", "health", "family", "work", "kitchen", "living", "bedroom", "office", "home"];
+const ORDER = ["paperwork", "shopping", "health", "family", "work", "kitchen", "living", "bedroom", "office", "garden", "home"];
 const WEIGHT = { bill: 2, passport: 2, tax: 2, insurance: 2, "חשבון": 2, "דרכון": 2, "ביטוח": 2, buy: 2, supermarket: 2, "לקנות": 2, "סופר": 2, "סופר פארם": 2, "קניות": 2 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
