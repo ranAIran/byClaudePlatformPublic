@@ -33,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.8";
+export const VERSION = "0.12.9";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -205,13 +205,17 @@ let justDone = null; const pendingCoins = {};
 // Finish something through `act` (which returns the XP gained) and play the celebration it earned.
 function finish(id, from, act, { isStep = false } = {}) {
   const n = store.get(id), levelBefore = store.level().level, wasClear = districtMood(store, islandOf(id)).state === "clear";
+  const mark = store.mark(id); // R89: a "done" can be taken back for a few seconds (maybe the tap was meant to edit)
   justDone = id; const gained = act(); const after = store.get(id);
   const c = celebrationFor({ gained, isStep, questDone: isStep && !!after?.done, levelBefore, levelAfter: store.level().level });
   fx.play(c, from, { title: n.title });
-  if (c && after?.repeat && after.due) setTimeout(() => toast(t("backAgain", { d: dueText(after.due) })), 1300);
-  const place = islandOf(id);
-  if (c && map.walk.doors[place]) pendingCoins[place] = Math.min(40, (pendingCoins[place] || 0) + (c.levelUp ? 30 : c.kind === "quest" ? 20 : c.kind === "task" ? 9 : 4));
-  if (c && !wasClear && place && districtMood(store, place).state === "clear") setTimeout(() => toast(t("districtClear", { place: title(place) })), c.levelUp ? 3400 : 900);
+  const place = islandOf(id), coinsAdded = c && map.walk.doors[place] ? (c.levelUp ? 30 : c.kind === "quest" ? 20 : c.kind === "task" ? 9 : 4) : 0;
+  if (coinsAdded) pendingCoins[place] = Math.min(40, (pendingCoins[place] || 0) + coinsAdded);
+  const again = c && after?.repeat && after.due && !isStep ? " · " + t("backAgain", { d: dueText(after.due) }) : "";
+  toast(t(isStep ? "stepDoneT" : "doneT", { t: n.title }) + again, () => {
+    store.undoTo(mark); if (coinsAdded) pendingCoins[place] = Math.max(0, (pendingCoins[place] || 0) - coinsAdded); toast(t("undoneT"));
+  });
+  if (c && !wasClear && place && districtMood(store, place).state === "clear") setTimeout(() => { if (store.get(id)?.done || after?.repeat) toast(t("districtClear", { place: title(place) })); }, 4800);
   setTimeout(() => { if (justDone === id) justDone = null; }, 700);
 }
 
@@ -1177,7 +1181,7 @@ let toastT = 0;
 function toast(text, undo, label = t("undo")) {
   const el = $("toast"); el.innerHTML = esc(text) + (undo ? ` <button class="chip" style="margin-inline-start:8px">${esc(label)}</button>` : ""); el.hidden = false;
   if (undo) el.querySelector("button").onclick = () => { undo(); el.hidden = true; };
-  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, undo ? 4500 : 2600);
+  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, undo ? 6000 : 2600);
 }
 
 // ---------- loop ----------

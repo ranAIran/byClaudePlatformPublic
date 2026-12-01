@@ -461,6 +461,18 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await p.click("#edCancel"); await p.evaluate(() => { window.open = window.__open0; window.__life.ui.closeSheet(); });
   check(opened[0] === "https://www.gov.il/he/service/a-very-long-form-address-for-testing" && !editorOpen && h > 60, `R86 a link in an item opens (${opened[0]}), the editor stays shut (${!editorOpen}), the name box grows to ${h}px`);
 }
+// R89 · a task ticked by mistake comes back with "Undo", with its points.
+{
+  const id = await p.evaluate(() => window.__life.store.add({ type: "task", title: "Undo me please", parent: "work", due: "2026-12-05" }));
+  await p.evaluate(() => window.__life.ui.openSheet("work")); await p.waitForTimeout(500);
+  const xp0 = await p.evaluate(() => window.__life.store.xp());
+  await p.click(`.check[data-id="${id}"]`); await p.waitForTimeout(500);
+  const doneNow = await p.evaluate((id) => window.__life.store.get(id).done, id), toastTxt = await p.evaluate(() => document.getElementById("toast").textContent);
+  await p.click("#toast button"); await p.waitForTimeout(400);
+  const after = await p.evaluate((id) => ({ done: window.__life.store.get(id).done, xp: window.__life.store.xp() }), id);
+  await p.evaluate(() => window.__life.ui.closeSheet());
+  check(doneNow && /Undo me please/.test(toastTxt) && !after.done && after.xp === xp0, `R89 tick then Undo: done ${doneNow} → ${after.done}, XP ${xp0} → ${after.xp} ("${toastTxt.trim()}")`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);

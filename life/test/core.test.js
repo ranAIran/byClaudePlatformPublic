@@ -1050,3 +1050,24 @@ describe("R87 the garden is a place of the home", () => {
     expect(s.get("garden")?.parent).toBe("home"); expect(s.get("x1").title).toBe("keep me");
   });
 });
+
+describe("R89 undo marking a task done", () => {
+  it("puts the task, its points and coins back exactly as they were", () => {
+    const s = fresh(); const id = s.add({ type: "task", title: "Pay the bill", parent: "paperwork", due: "2026-12-01", effort: 2 });
+    const before = { n: JSON.stringify(s.get(id)), xp: s.xp(), coins: s.coins() };
+    const mark = s.mark(id); s.complete(id);
+    expect(s.get(id).done).toBe(true); expect(s.xp()).toBeGreaterThan(before.xp);
+    s.undoTo(mark);
+    expect(JSON.stringify(s.get(id))).toBe(before.n); expect(s.xp()).toBe(before.xp); expect(s.coins()).toBe(before.coins);
+  });
+  it("a repeating task goes back to its date (it had moved on to the next one)", () => {
+    const s = fresh(); const id = s.add({ type: "task", title: "Water the plants", parent: "garden", due: "2026-12-01", repeat: { every: 1, unit: "week" } });
+    const mark = s.mark(id); s.complete(id); expect(s.get(id).due).not.toBe("2026-12-01");
+    s.undoTo(mark); expect(s.get(id).due).toBe("2026-12-01"); expect(s.get(id).done).toBe(false);
+  });
+  it("undoing a step brings the step back too", () => {
+    const s = fresh(); const id = s.add({ type: "task", title: "Passport", parent: "paperwork", steps: [{ title: "Photo" }, { title: "Form" }] });
+    const mark = s.mark(id); s.completeStep(id, 0); expect(s.get(id).steps[0].done).toBe(true);
+    s.undoTo(mark); expect(s.get(id).steps[0].done).toBe(false);
+  });
+});

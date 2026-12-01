@@ -213,6 +213,15 @@ export function createStore(backend, { now = () => new Date(), device = "dev-" +
       emit();
       return gained;
     },
+    // R89 · undo a "done": remember the item and the score before, and put both back exactly.
+    // Unlike reopen(), this also takes back the points and coins that were just given.
+    mark(id) { const n = nodes.get(id); return { id, node: n ? JSON.parse(JSON.stringify(n)) : null, state: JSON.parse(JSON.stringify({ xp: state.xp, coins: state.coins, log: state.log })) }; },
+    undoTo(mark) {
+      if (!mark?.node) return false;
+      nodes.set(mark.id, normalize({ ...mark.node, updated: stamp() }));
+      state = { ...state, xp: mark.state.xp, coins: mark.state.coins, log: mark.state.log };
+      emit(); return true;
+    },
     reopen(id) { const n = nodes.get(id); if (!n) return; nodes.set(id, { ...n, done: false, updated: stamp() }); emit(); },
     completeStep(id, i) {
       const n = nodes.get(id); if (!n || !n.steps || !n.steps[i] || n.steps[i].done) return 0;
