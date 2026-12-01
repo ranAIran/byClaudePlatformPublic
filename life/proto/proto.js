@@ -902,12 +902,14 @@ async function shotMoney3() {
   const water = W.makeWater(cfg); scene.add(water); updaters.push((t) => water.userData.update(t));
   const P = 7.5, B = 5.4, Y = 0.26;
   const tex = (draw) => { const c = document.createElement("canvas"); c.width = c.height = 64; draw(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const win = tex((x) => { x.fillStyle = "#e3ad45"; x.fillRect(0, 0, 64, 64); x.fillStyle = "#c48d27"; x.fillRect(0, 0, 64, 5); x.fillRect(0, 0, 5, 64);
-    x.fillStyle = "#2e3e5c"; x.fillRect(11, 13, 42, 38); x.fillStyle = "#fff0c2"; x.fillRect(13, 15, 38, 34); x.fillStyle = "rgba(255,255,255,.45)"; x.fillRect(13, 15, 38, 7); });
-  win.repeat.set(1 / 0.34, 1 / 0.3);
-  const face = m("#ffffff", { map: win, metalness: 0.25, roughness: 0.4, emissive: new THREE.Color("#4a3000"), emissiveIntensity: 0.25 });
-  const side = m("#e9b043", { metalness: 0.55, roughness: 0.3, emissive: new THREE.Color("#5a3a00"), emissiveIntensity: 0.25 });
-  const fin = m("#ffd36b", { metalness: 0.4, roughness: 0.25, emissive: new THREE.Color("#ffb21a"), emissiveIntensity: 0.9 });
+  // Colourful: each letter its own colour, windows lit in warm and cool tones, gold edges.
+  const facade = (base, line, glowA, glowB) => { const t = tex((x) => { x.fillStyle = base; x.fillRect(0, 0, 64, 64); x.fillStyle = line; x.fillRect(0, 0, 64, 5); x.fillRect(0, 0, 5, 64);
+    x.fillStyle = "#24304a"; x.fillRect(11, 13, 42, 38); x.fillStyle = glowA; x.fillRect(13, 15, 18, 34); x.fillStyle = glowB; x.fillRect(33, 15, 18, 34); x.fillStyle = "rgba(255,255,255,.4)"; x.fillRect(13, 15, 38, 6); });
+    t.repeat.set(1 / 0.34, 1 / 0.3); return m("#ffffff", { map: t, metalness: 0.2, roughness: 0.4, emissive: new THREE.Color("#202020"), emissiveIntensity: 0.2 }); };
+  const shinFace = facade("#2bb3a3", "#1d8a7e", "#fff0c2", "#bff3ff"), hetFace = facade("#ef6f6c", "#c9504e", "#fff0c2", "#ffe0f0");
+  const side = m("#f2b632", { metalness: 0.55, roughness: 0.3, emissive: new THREE.Color("#6a4200"), emissiveIntensity: 0.3 });
+  const face = shinFace;
+  const fin = m("#ffc83d", { metalness: 0.5, roughness: 0.2, emissive: new THREE.Color("#ff9a00"), emissiveIntensity: 1.0 });
   function shape(key, sx, sy) {
     const path = new THREE.ShapePath();
     for (const [k, ...v] of GL[key].cmds) { const q = v.map((n, i) => n * (i % 2 ? sy : sx));
@@ -927,15 +929,18 @@ async function shotMoney3() {
   for (const [x, z, w, d] of [[-2.05, 0, 0.9, B - 0.4], [2.05, 0, 0.9, B - 0.4]]) { const l = put(bx(w, 0.07, d, "#93cf7d"), x, 0.04, z, g); l.castShadow = false; }
   // podium with a lit gold band
   put(bx(4.3, 0.36, 1.9, m("#3a3f4c", { roughness: 0.5 })), 0, 0.2, -0.75, g); put(bx(4.34, 0.07, 1.94, glow("#ffcf6a", 1.4)), 0, 0.33, -0.75, g);
+  const flowers = ["#ff8fb1", "#ffd166", "#c8a2ff", "#ff9f6b", "#7ad1ff"];
+  for (let k = 0; k < 22; k++) put(sp(0.08, flowers[k % 5], 6), (k % 2 ? 2.05 : -2.05) + Math.sin(k * 2.3) * 0.3, 0.12, -2.3 + (k >> 1) * 0.42, g);
   // the letters, right to left: ש on the right, the gershayim in the middle, ח on the left
   const H = 3.3, DEPTH = 1.35, sy = H, sx = H * 0.78;
-  const shin = letter("rubik:ש", sx, sy, DEPTH, [face, side]), het = letter("rubik:ח", sx, sy, DEPTH, [face, side]);
+  const sideOf = (c, e) => m(c, { metalness: 0.35, roughness: 0.35, emissive: new THREE.Color(e), emissiveIntensity: 0.35 });
+  const shin = letter("rubik:ש", sx, sy, DEPTH, [shinFace, sideOf("#1f9e90", "#0b4a44")]), het = letter("rubik:ח", sx, sy, DEPTH, [hetFace, sideOf("#e0524f", "#5a1414")]);
   const ger = letter("rubik:״", sx, sy, 0.45, fin), gap = 0.16, total = het.w + gap + ger.w + gap + shin.w, sc = Math.min(1, 4.1 / total);
   let x = -total * sc / 2;
   for (const p of [het, ger, shin]) { p.mesh.scale.setScalar(sc); p.mesh.position.set(x, 0.38, -0.75 + (p === ger ? 0 : 0)); g.add(p.mesh); x += (p.w + gap) * sc; }
   updaters.push((t) => { ger.mesh.material.emissiveIntensity = 0.75 + 0.25 * Math.sin(t * 2.2); });
   // rooftop gardens and lights on the tops of the strokes
-  for (let k = 0; k < 4; k++) put(sp(0.12, glow("#fff1c2", 2.2), 8), -1.6 + k * 1.05, 0.38 + H * sc + 0.12, -0.75, g);
+  for (let k = 0; k < 4; k++) put(sp(0.12, glow(["#ff8fb1", "#ffd166", "#7ad1ff", "#9cf0a0"][k], 2.4), 8), -1.6 + k * 1.05, 0.38 + H * sc + 0.12, -0.75, g);
   // plaza: a fountain with a turning gold coin, benches, lamps, little trees
   put(cy(0.75, 0.8, 0.22, "#d8cfbd", 28), 0, 0.12, 1.45, g); put(cy(0.62, 0.62, 0.05, m("#7fc4e6", { roughness: 0.1, metalness: 0.2 }), 28), 0, 0.22, 1.45, g);
   put(cy(0.08, 0.1, 0.5, "#d8cfbd", 10), 0, 0.45, 1.45, g);
