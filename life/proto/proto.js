@@ -955,8 +955,120 @@ async function shotMoney3() {
   return () => { const [lx2, ly2] = toScreen(new THREE.Vector3(0, 0.6 + H * sc + 0.9, -0.75)); ui.innerHTML = `<div class="label" style="left:${lx2}px;top:${ly2}px"><div class="isl">כסף</div></div>`; };
 }
 
+
+// R85 · ש״ח, styled after the owner's reference diorama (1.12): deep rounded bevels, lit window grids (emissive maps
+// with a glass highlight), coral ח and teal ש with darker painted sides, the gershayim as two floating amber yods,
+// pastel rooftop orbs, a stone stage with a warm LED band, a fountain with ripples and a coin stamped ₪,
+// layered trees, tall lamps, pastel pebbles and fireflies. Letter outlines: Rubik ExtraBold.
+async function shotMoney4() {
+  const GL = await (await fetch("./glyphs.json")).json();
+  const cfg = { ...CONFIG, world: { ...CONFIG.world } };
+  scene.background = new THREE.Color("#3b7e8e"); scene.fog = new THREE.Fog("#4b8f9e", 40, 140);
+  const target = new THREE.Vector3(0, 1.4, 0);
+  lights({ target, size: 9, sunOff: [-14, 19, 13], hemiSky: "#d7f3fa", hemiGround: "#3d4f52", hemi: 1.0, sunColor: "#fff6e5", sun: 2.6 });
+  const rim = new THREE.DirectionalLight("#8ce0f5", 0.7); rim.position.set(14, 10, -12); scene.add(rim);
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  const canvasTex = (w, h, draw, rep = 1) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return t; };
+  // façade: rounded windows, most lit warm, a diagonal glass highlight; a matching emissive map lights only the panes
+  function facade(wall) {
+    let seed = wall.charCodeAt(1) * 137; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const cells = [], N = 8, S = 512, cw = S / N;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push({ x: c * cw + cw * 0.22, y: r * cw + cw * 0.16, w: cw * 0.56, h: cw * 0.68, lit: rnd() > 0.08, b: 0.72 + rnd() * 0.28 });
+    const map = canvasTex(S, S, (x) => { x.fillStyle = wall; x.fillRect(0, 0, S, S);
+      for (let i = 0; i < 3000; i++) { x.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,.04)" : "rgba(0,0,0,.04)"; x.fillRect(rnd() * S, rnd() * S, 2, 2); }
+      for (const k of cells) { x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.roundRect(k.x - 2, k.y - 2, k.w + 4, k.h + 4, 4); x.fill();
+        if (k.lit) { const g = x.createLinearGradient(k.x, k.y, k.x + k.w, k.y + k.h); g.addColorStop(0, "#fffdf7"); g.addColorStop(0.6, "#fff5dc"); g.addColorStop(1, "#f3d9a4"); x.fillStyle = g; } else x.fillStyle = "#d9dfe6";
+        x.beginPath(); x.roundRect(k.x, k.y, k.w, k.h, 3); x.fill();
+        x.fillStyle = "rgba(255,255,255,.35)"; x.beginPath(); x.moveTo(k.x + 2, k.y + k.h * 0.45); x.lineTo(k.x + k.w * 0.55, k.y + 2); x.lineTo(k.x + k.w * 0.75, k.y + 2); x.lineTo(k.x + 2, k.y + k.h * 0.68); x.fill(); } }, 0.34);
+    const emissiveMap = canvasTex(S, S, (x) => { x.fillStyle = "#000"; x.fillRect(0, 0, S, S);
+      for (const k of cells) if (k.lit) { const l = Math.floor(185 * k.b); x.fillStyle = `rgb(${l + 55},${l + 42},${l + 10})`; x.beginPath(); x.roundRect(k.x, k.y, k.w, k.h, 3); x.fill(); } }, 0.34);
+    return std({ map, emissive: new THREE.Color("#ffdf9e"), emissiveMap, emissiveIntensity: 0.8, roughness: 0.45, metalness: 0.05 });
+  }
+  const rounded = (w, h, d, r = 0.12) => { const sh = new THREE.Shape(), x = -w / 2 + r, y = -d / 2 + r, W2 = w - 2 * r, D2 = d - 2 * r;
+    sh.moveTo(x - r, y); sh.lineTo(x - r, y + D2); sh.quadraticCurveTo(x - r, y + D2 + r, x, y + D2 + r); sh.lineTo(x + W2, y + D2 + r); sh.quadraticCurveTo(x + W2 + r, y + D2 + r, x + W2 + r, y + D2);
+    sh.lineTo(x + W2 + r, y); sh.quadraticCurveTo(x + W2 + r, y - r, x + W2, y - r); sh.lineTo(x, y - r); sh.quadraticCurveTo(x - r, y - r, x - r, y);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.04, bevelThickness: 0.04 }); g.rotateX(-Math.PI / 2); return g; };
+  const at = (o, x, y, z) => (o.position.set(x, y, z), o);
+  const mesh = (geo, mt) => { const o = new THREE.Mesh(geo, mt); o.castShadow = o.receiveShadow = true; return o; };
+  const D = new THREE.Group(); scene.add(D);
+  // plaza: a pedestal, a cream slab with a curb, a dark stage with a warm LED band
+  const stone = std({ color: "#e5dfd3", roughness: 0.72 }), trim = std({ color: "#d2cabd", roughness: 0.78 });
+  D.add(at(mesh(rounded(13.6, 0.42, 12.6, 0.35), std({ color: "#5a6368", roughness: 0.85 })), 0, -0.44, 0));
+  D.add(at(mesh(rounded(12.2, 0.36, 11.2, 0.25), stone), 0, -0.04, 0));
+  for (const [x, z, w, d] of [[0, 5.48, 12.25, 0.28], [0, -5.48, 12.25, 0.28], [-5.98, 0, 0.28, 11.25], [5.98, 0, 0.28, 11.25]]) D.add(at(mesh(rounded(w, 0.14, d, 0.06), trim), x, 0.32, z));
+  const stageZ = -2.35; D.add(at(mesh(rounded(9.2, 0.72, 4.3, 0.2), std({ color: "#46423f", roughness: 0.58, metalness: 0.15 })), 0, 0.32, stageZ));
+  D.add(at(new THREE.Mesh(rounded(9.34, 0.07, 4.44, 0.22), std({ color: "#fff6d6", emissive: new THREE.Color("#ffcf70"), emissiveIntensity: 2.1, roughness: 0.2 })), 0, 0.76, stageZ));
+  const pl = new THREE.PointLight("#ffca68", 6, 7.5, 1.6); pl.position.set(0, 0.85, stageZ + 2.25); D.add(pl);
+  // the letters (Rubik), right to left: ש, ״, ח
+  const L = new THREE.Group(); L.position.set(0, 1.08, stageZ - 0.15); D.add(L);
+  const outline = (key, size) => { const path = new THREE.ShapePath(); for (const [k, ...v] of GL[key].cmds) { const q = v.map((n) => n * size);
+    if (k === "M") path.moveTo(q[0], q[1]); else if (k === "L") path.lineTo(q[0], q[1]); else if (k === "Q") path.quadraticCurveTo(q[0], q[1], q[2], q[3]); else if (k === "C") path.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]); }
+    return path.toShapes(); };
+  const letter = (key, size, depth, mats, bevel = 0.14) => { const geo = new THREE.ExtrudeGeometry(outline(key, size), { depth, bevelEnabled: true, bevelSegments: 5, bevelSize: bevel, bevelThickness: bevel, curveSegments: 16 });
+    geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, key.endsWith("״") ? 0 : -bb.min.y, -depth / 2); geo.computeVertexNormals();
+    const o = mesh(geo, mats); o.userData.w = bb.max.x - bb.min.x; return o; };
+  const H = 4.3;
+  const het = letter("rubik:ח", H, 1.55, [facade("#c95b4b"), std({ color: "#b84b3c", roughness: 0.55 })]);
+  const shin = letter("rubik:ש", H, 1.55, [facade("#49927b"), std({ color: "#387a66", roughness: 0.54 })]);
+  const amber = std({ color: "#f2be72", emissive: new THREE.Color("#d4822a"), emissiveIntensity: 0.2, roughness: 0.38, metalness: 0.06 });
+  const ger = letter("rubik:״", H, 1.15, amber, 0.12);
+  const gap = 0.35, total = het.userData.w + ger.userData.w + shin.userData.w + 2 * gap, sc = Math.min(1, 9.0 / total);
+  let x = -total * sc / 2;
+  for (const o of [het, ger, shin]) { o.scale.setScalar(sc); o.position.x = x + o.userData.w * sc / 2; L.add(o); x += (o.userData.w + gap) * sc; }
+  const gerY = ger.position.y; updaters.push((t) => { ger.position.y = gerY + Math.sin(t * 2.1) * 0.09; });
+  // rooftop orbs: pink on ח, cream on ״, blue and mint on ש
+  const orbs = [];
+  const orb = (px, py, c, e) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), std({ color: c, emissive: new THREE.Color(e), emissiveIntensity: 2.3, roughness: 0.15 })); o.position.set(px, py, 0); L.add(o); orbs.push(o); };
+  const top = H * sc + 0.45;
+  orb(het.position.x - het.userData.w * sc * 0.3, top, "#fff5f7", "#ffc2d1"); orb(ger.position.x, gerY + 0.6 * H * sc, "#fffdf5", "#ffe5a3");
+  orb(shin.position.x - shin.userData.w * sc * 0.36, top, "#f2fbff", "#b8e8ff"); orb(shin.position.x + shin.userData.w * sc * 0.36, top, "#f4fff8", "#b8ffd6");
+  updaters.push((t) => orbs.forEach((o, i) => o.scale.setScalar(1 + Math.sin(t * 2.6 + i * 1.3) * 0.08)));
+  // fountain: stone rim, water, ripples, a column and a coin stamped ₪
+  const F = new THREE.Group(); F.position.set(-0.35, 0.32, 2.35); D.add(F);
+  F.add(mesh(new THREE.LatheGeometry([[0, 0], [1.65, 0], [1.65, 0.34], [1.6, 0.38], [1.37, 0.38], [1.32, 0.34], [1.32, 0.08], [0, 0.08]].map(([a, b]) => new THREE.Vector2(a, b)), 48), std({ color: "#dfd8cc", roughness: 0.65 })));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.33, 48), std({ color: "#6bb9d4", emissive: new THREE.Color("#1e5b73"), emissiveIntensity: 0.25, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = 0.27; F.add(water);
+  const ripples = [0, 1, 2].map((i) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.26, 40), new THREE.MeshBasicMaterial({ color: "#d8f6ff", transparent: true, opacity: 0.55, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.282; r.userData.p = i / 3; F.add(r); return r; });
+  updaters.push((t) => ripples.forEach((r) => { const k = (t * 0.45 + r.userData.p) % 1; r.scale.setScalar(1 + k * 4.2); r.material.opacity = (1 - k) * 0.55; }));
+  F.add(at(mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.15, 24), trim), 0, 0.62, 0));
+  const face = std({ map: canvasTex(256, 256, (x, w) => { const g = x.createLinearGradient(0, 0, w, w); g.addColorStop(0, "#f6d365"); g.addColorStop(0.5, "#d49b27"); g.addColorStop(1, "#aa7212"); x.fillStyle = g; x.fillRect(0, 0, w, w);
+    x.strokeStyle = "#ffe999"; x.lineWidth = 10; x.beginPath(); x.arc(w / 2, w / 2, w * 0.42, 0, 7); x.stroke(); x.strokeStyle = "rgba(110,68,5,.45)"; x.lineWidth = 4; x.beginPath(); x.arc(w / 2, w / 2, w * 0.36, 0, 7); x.stroke();
+    x.fillStyle = "rgba(255,240,175,.75)"; x.font = "bold 110px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("₪", w / 2, w / 2 + 4); }), color: "#ffd56b", emissive: new THREE.Color("#7a4b00"), emissiveIntensity: 0.2, roughness: 0.25, metalness: 0.8 });
+  const edge = std({ color: "#e5a928", roughness: 0.3, metalness: 0.85 });
+  const coin = new THREE.Group(); coin.position.set(0, 1.88, 0); F.add(coin);
+  const disc = mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.16, 40), [edge, face, face]); disc.rotation.x = Math.PI / 2; coin.add(disc);
+  for (const z of [0.075, -0.075]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.045, 14, 40), edge); r.position.z = z; coin.add(r); }
+  updaters.push((t) => { coin.rotation.y = 0.45 + t * 0.55; coin.position.y = 1.88 + Math.sin(t * 1.8) * 0.03; });
+  // grass, layered trees, tall lamps, benches, pastel pebbles, fireflies
+  const grass = std({ color: "#7da85b", roughness: 0.86 });
+  for (const gx of [-4.25, 4.25]) D.add(at(mesh(rounded(2.55, 0.08, 4.35, 0.14), grass), gx, 0.32, 2.25));
+  const trunk = std({ color: "#734d34", roughness: 0.85 }), leafA = std({ color: "#6b9449", roughness: 0.78 }), leafB = std({ color: "#7fa858", roughness: 0.75 });
+  for (const [tx, tz, s2] of [[-4.15, 0.85, 1.02], [3.75, 3.05, 1.05], [4.95, -1.65, 0.96]]) { const T = new THREE.Group(); T.position.set(tx, 0.36, tz); T.scale.setScalar(s2);
+    T.add(at(mesh(new THREE.CylinderGeometry(0.15, 0.21, 1.35, 16), trunk), 0, 0.67, 0));
+    for (const [r, px, py, pz, mt] of [[0.78, 0, 1.72, 0, leafA], [0.46, 0.36, 1.95, 0.24, leafB], [0.42, -0.34, 1.55, -0.25, leafA]]) T.add(at(mesh(new THREE.SphereGeometry(r, 24, 24), mt), px, py, pz));
+    D.add(T); }
+  const pole = std({ color: "#2b2c30", roughness: 0.42, metalness: 0.65 }), bulb = std({ color: "#fffdf2", emissive: new THREE.Color("#ffdf96"), emissiveIntensity: 2.5, roughness: 0.1 });
+  for (const [lx, lz] of [[-5.15, 3.85], [4.85, 4.15], [5.25, -3.55], [-5.15, -3.55]]) { const P2 = new THREE.Group(); P2.position.set(lx, 0.36, lz);
+    P2.add(at(mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.22, 16), pole), 0, 0.11, 0));
+    P2.add(at(mesh(new THREE.CylinderGeometry(0.065, 0.095, 2.35, 16), pole), 0, 1.28, 0));
+    P2.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), bulb), 0, 2.68, 0));
+    const pt = new THREE.PointLight("#ffd88a", 3, 5.5, 1.8); pt.position.set(0, 2.65, 0); P2.add(pt); D.add(P2); }
+  const wood = std({ color: "#a87144", roughness: 0.68 }), iron = std({ color: "#2e2e32", roughness: 0.5, metalness: 0.55 });
+  for (const [bx2, bz, ry] of [[-2.35, 1.55, 0.26], [1.95, 3.25, 0.26]]) { const Bn = new THREE.Group(); Bn.position.set(bx2, 0.36, bz); Bn.rotation.y = ry;
+    for (const oz of [-0.15, 0.15]) Bn.add(at(mesh(rounded(1.45, 0.08, 0.25, 0.03), wood), 0, 0.38, oz));
+    for (const ox of [-0.52, 0.52]) Bn.add(at(mesh(new THREE.BoxGeometry(0.1, 0.38, 0.52), iron), ox, 0.19, 0));
+    D.add(Bn); }
+  ["#e8969c", "#82b6d9", "#f2c179", "#b59ce0", "#96cfa6"].forEach((c, i, a) => { for (const [px, pz] of [[-4.45, 2.25], [-3.45, 2.45], [-3.25, 1.15], [-2.95, 0.25], [3.25, 3.85], [4.45, 3.35], [4.55, 1.85], [4.75, -0.55]].filter((_, k) => k % a.length === i)) {
+    const pb = mesh(new THREE.SphereGeometry(0.14, 16, 16), std({ color: c, roughness: 0.55 })); pb.scale.set(1.15, 0.85, 1.05); pb.position.set(px, 0.44, pz); D.add(pb); } });
+  const fl = []; for (let i = 0; i < 40; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), std({ color: "#fff2c2", emissive: new THREE.Color("#fff2c2"), emissiveIntensity: 3 })); f.position.set((Math.sin(i * 12.9) * 0.5) * 11.5, 0.8 + ((i * 0.37) % 1) * 5.2, (Math.cos(i * 7.3) * 0.5) * 10.5); f.userData.p = i; D.add(f); fl.push(f); }
+  updaters.push((t) => fl.forEach((f) => { f.position.y += Math.sin(t * 0.9 + f.userData.p) * 0.0025; }));
+  const tall = VH() > VW(); cam = new THREE.PerspectiveCamera(tall ? 46 : 34, VW() / VH(), 0.1, 200);
+  cam.position.set(-12.5, 11.2, 16.5).multiplyScalar(tall ? 1.35 : 1); cam.lookAt(new THREE.Vector3(0.1, 1.35, 0));
+  return () => { ui.innerHTML = ""; };
+}
+
 // ---------- run ----------
-const build = { map: shotMap, city: shotCity, money: shotMoney, money2: shotMoney2, money3: shotMoney3, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
+const build = { map: shotMap, city: shotCity, money: shotMoney, money2: shotMoney2, money3: shotMoney3, money4: shotMoney4, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
 const drawUI = await build();
 const post = new THREE.PostProcessing(renderer);
 const sp0 = pass(scene, cam), col = sp0.getTextureNode("output");
