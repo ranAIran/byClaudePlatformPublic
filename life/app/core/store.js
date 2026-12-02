@@ -18,6 +18,8 @@ export const SEED = [
   { id: "family", type: "place", kind: "island", title: "Family", parent: "world" },
   { id: "paperwork", type: "place", kind: "island", title: "Paperwork", parent: "world" },
   { id: "shopping", type: "place", kind: "island", title: "Shopping", parent: "world" },
+  { id: "money", type: "place", kind: "island", title: "Money", parent: "world" }, // R85
+  { id: "studies", type: "place", kind: "island", title: "Studies", parent: "world" }, // R75
   { id: "living", type: "place", kind: "room", title: "Living room", parent: "home" },
   { id: "kitchen", type: "place", kind: "room", title: "Kitchen", parent: "home" },
   { id: "bedroom", type: "place", kind: "room", title: "Bedroom", parent: "home" },
@@ -109,9 +111,16 @@ export function createStore(backend, { now = () => new Date(), device = "dev-" +
     state = { xp: loaded.state?.xp || 0, log: loaded.state?.log || [], coins: loaded.state?.coins || 0, decor: loaded.state?.decor || [] };
     keepGraves(loaded.deleted);
     for (const s of SEED) if (!nodes.has(s.id)) nodes.set(s.id, normalize({ ...s, system: true }));
+    const moved = []; // R85/R75 · a category the owner made earlier for money or studies becomes the built-in district: its things move
+    // in and the old category goes (the log records both, so it can be traced).
+    for (const [id, names] of [["money", ["כסף", "money", "finance", "פיננסים"]], ["studies", ["לימודים", "studies", "study", "school"]]])
+      for (const c of [...nodes.values()].filter((n) => n.custom && n.kind === "island" && names.includes(n.title.trim().toLowerCase()))) {
+        for (const k of [...nodes.values()].filter((n) => n.parent === c.id)) { nodes.set(k.id, { ...k, parent: id, updated: stamp() }); moved.push(k.id); }
+        nodes.delete(c.id); graves.set(c.id, stamp()); moved.push(c.id);
+      }
     profile = loaded.profile || {}; suggestions = loaded.suggestions || []; journal = loaded.journal || []; inputs = loaded.inputs || [];
     seq = Math.max(0, ...journal.filter((e) => e.device === device).map((e) => e.seq || 0), ...inputs.filter((e) => e.device === device).map((e) => e.seq || 0));
-    const sy = loaded.sync || {}; dirty = new Set(sy.dirty || []); metaDirty = new Set(sy.metaDirty || []); pushed = { journal: 0, inputs: 0, ...(sy.pushed || {}) }; cursor = { records: null, journal: null, inputs: null, ...(sy.cursor || {}) }; profileAt = sy.profileAt || null; stateAt = sy.stateAt || null;
+    const sy = loaded.sync || {}; dirty = new Set(sy.dirty || []); metaDirty = new Set(sy.metaDirty || []); pushed = { journal: 0, inputs: 0, ...(sy.pushed || {}) }; cursor = { records: null, journal: null, inputs: null, ...(sy.cursor || {}) }; profileAt = sy.profileAt || null; stateAt = sy.stateAt || null; for (const id of moved) dirty.add(id); // the move goes to the server too
     resetShadow();
     if ((loaded.version || 1) < 3) entry({ op: "migrate", from: loaded.version || 1 });
   } else { seed(); resetShadow(); persist(); }

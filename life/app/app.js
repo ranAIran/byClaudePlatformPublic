@@ -33,7 +33,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.12.9";
+export const VERSION = "0.13.0";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -47,7 +47,7 @@ const sync = createSync({ store, remote: createSupabaseRemote({ keys: keyStore }
 // R37 · language: follows the device unless chosen in the menu.
 let lang = pickLang((() => { try { return localStorage.getItem("life-lang"); } catch (e) { return null; } })(), navigator.language);
 let t = makeT(lang);
-const ISL_COLOR = { home: "#ffc94d", work: "#b48cff", health: "#4ee08a", family: "#ff8fb1", paperwork: "#7ad1ff", shopping: "#ff9f6b" };
+const ISL_COLOR = { home: "#ffc94d", work: "#b48cff", health: "#4ee08a", family: "#ff8fb1", paperwork: "#7ad1ff", shopping: "#ff9f6b", money: "#f2c14e", studies: "#6f9cf0" };
 const ROOMS = ["living", "kitchen", "bedroom", "office", "garden"];
 const title = (id) => { const n = store.get(id); return n ? placeTitle(id, n.title, lang) : id; };
 const islandOf = (id) => { const p = [id, ...store.path(id)].find((x) => ISL_COLOR[x]); return p || store.path(id)[0] || null; };
@@ -136,7 +136,7 @@ const PLACE_ICON = {
   home: "M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5", work: "M4 8h16v11H4zM9 8V5h6v3M4 13h16", health: "M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.400-7 10-7 10z",
   family: "M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 20c.6-3.4 2.9-5 6-5s5.400 1.600 6 5M16.500 11a2.500 2.500 0 1 0 0-5M17 15c2.200.4 3.600 1.900 4 5", paperwork: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
   bag: "M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2", living: "M5 12V9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2",
-  kitchen: "M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10", garden: "M12 21v-8M12 13c0-4 3-7 7-7c0 4-3 7-7 7zM12 15c0-3-2.500-5-6-5c0 3 2.500 5 6 5z",
+  kitchen: "M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10", money: "M12 3v18M16.500 7.500c-.8-1.400-2.500-2-4.500-2-2.500 0-4.500 1.200-4.500 3.200 0 4.600 9 2.400 9 7 0 2-2 3.300-4.500 3.300-2.200 0-4-.8-4.800-2.300", studies: "M3 6c3-1.500 6-1.500 9 0v13c-3-1.500-6-1.500-9 0zM21 6c-3-1.500-6-1.500-9 0v13c3-1.500 6-1.500 9 0z", garden: "M12 21v-8M12 13c0-4 3-7 7-7c0 4-3 7-7 7zM12 15c0-3-2.500-5-6-5c0 3 2.500 5 6 5z",
   shopping: "M4 5h2l2 10h10l2-7H7M10 19a1 1 0 1 0 0 .1M17 19a1 1 0 1 0 0 .1", custom: "M12 3l2.600 5.400 5.900.8-4.300 4.100 1 5.800L12 16.300 6.800 19.100l1-5.800L3.500 9.200l5.900-.8z", bedroom: "M3 18V7M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3", office: "M4 5h16v10H4zM9 19h6M12 15v4",
 };
 const pIcon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PLACE_ICON[id] || (store.get(id)?.custom ? PLACE_ICON.custom : PLACE_ICON.home)}"/></svg>`;

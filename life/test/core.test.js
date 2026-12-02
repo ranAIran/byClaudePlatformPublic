@@ -85,9 +85,9 @@ describe("R3 · places hold things", () => {
     expect(s.search("tv").map((n) => n.id)).toContain(id);
     expect(s.path(id)).toEqual(["home", "living"]);
   });
-  it("seeds the world with six islands (Shopping added, R41) and five home places (the garden, R87)", () => {
+  it("seeds the world with eight islands (Shopping R41, Money R85, Studies R75) and five home places (the garden, R87)", () => {
     const s = fresh();
-    expect(s.children("world").map((n) => n.id).sort()).toEqual(["family", "health", "home", "paperwork", "shopping", "work"]);
+    expect(s.children("world").map((n) => n.id).sort()).toEqual(["family", "health", "home", "money", "paperwork", "shopping", "studies", "work"]);
     expect(s.children("home").map((n) => n.id).sort()).toEqual(["bedroom", "garden", "kitchen", "living", "office"]);
   });
   it("placing a bag item moves it to the chosen place", () => {
@@ -1069,5 +1069,23 @@ describe("R89 undo marking a task done", () => {
     const s = fresh(); const id = s.add({ type: "task", title: "Passport", parent: "paperwork", steps: [{ title: "Photo" }, { title: "Form" }] });
     const mark = s.mark(id); s.completeStep(id, 0); expect(s.get(id).steps[0].done).toBe(true);
     s.undoTo(mark); expect(s.get(id).steps[0].done).toBe(false);
+  });
+});
+
+describe("R85/R75 Money and Studies districts", () => {
+  it("money and study words find their districts", () => {
+    for (const t of ["להעביר משכורת לחיסכון", "לבקש החזר מישראכרט", "pay the credit card", "transfer money to savings"]) expect(suggestPlaces(t)[0]).toBe("money");
+    for (const t of ["ללמוד למבחן באנגלית", "להגיש מטלה בקורס", "finish the homework", "study for the exam"]) expect(suggestPlaces(t)[0]).toBe("studies");
+  });
+  it("a category the owner made called כסף or לימודים moves into the new district, with everything in it", () => {
+    const old = { version: 3, nodes: [
+      { id: "c1", type: "place", kind: "island", title: "כסף", parent: "world", custom: true },
+      { id: "c2", type: "place", kind: "island", title: "לימודים", parent: "world", custom: true },
+      { id: "c3", type: "place", kind: "island", title: "עסק", parent: "world", custom: true },
+      { id: "t1", type: "task", title: "לבקש זיכוי", parent: "c1" }, { id: "t2", type: "note", title: "השלם קריאה", parent: "c2" }, { id: "t3", type: "task", title: "לוגו", parent: "c3" }] };
+    const s = createStore({ load: () => old, save() {} });
+    expect(s.get("t1").parent).toBe("money"); expect(s.get("t2").parent).toBe("studies");
+    expect(s.get("c1")).toBeFalsy(); expect(s.get("c2")).toBeFalsy();
+    expect(s.get("c3")?.title).toBe("עסק"); expect(s.get("t3").parent).toBe("c3");
   });
 });

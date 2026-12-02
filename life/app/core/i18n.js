@@ -185,8 +185,8 @@ const he = {
 };
 
 // Built-in places, translated while the owner hasn't renamed them.
-const PLACES = { he: { home: "בית", work: "עבודה", health: "בריאות", family: "משפחה", paperwork: "ניירת", shopping: "קניות", bag: "תיק", living: "סלון", kitchen: "מטבח", bedroom: "חדר שינה", office: "חדר עבודה", garden: "גינה" } };
-const PLACE_EN = { home: "Home", work: "Work", health: "Health", family: "Family", paperwork: "Paperwork", shopping: "Shopping", bag: "Bag", living: "Living room", kitchen: "Kitchen", bedroom: "Bedroom", office: "Office", garden: "Garden" };
+const PLACES = { he: { home: "בית", work: "עבודה", health: "בריאות", family: "משפחה", paperwork: "ניירת", shopping: "קניות", bag: "תיק", living: "סלון", kitchen: "מטבח", bedroom: "חדר שינה", office: "חדר עבודה", garden: "גינה", money: "כסף", studies: "לימודים" } };
+const PLACE_EN = { home: "Home", work: "Work", health: "Health", family: "Family", paperwork: "Paperwork", shopping: "Shopping", bag: "Bag", living: "Living room", kitchen: "Kitchen", bedroom: "Bedroom", office: "Office", garden: "Garden", money: "Money", studies: "Studies" };
 
 export const DICTS = { en, he };
 export function pickLang(saved, navLang) { if (saved && DICTS[saved]) return saved; return /^(he|iw)/i.test(navLang || "") ? "he" : "en"; }

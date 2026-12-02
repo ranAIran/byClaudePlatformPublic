@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { CONFIG } from "../../quest/content.js";
 import * as W from "../../quest/world.js";
 import { ISO, orbitOffset } from "./core/orbit.js";
+import { GLYPHS } from "./glyphs.js";
 
 const VW = () => window.innerWidth, VH = () => window.innerHeight;
 let scene = null, cam = null, updaters = [];
@@ -247,7 +248,7 @@ function buildMapInto() {
 
   // ----- ground: blocks on a street grid, roads between them, a quay around the outside -----
   const P = 7.5, B = 4.6, Y = 0.26, SW = B + 1.2; // street grid pitch, block, sidewalk (wider streets since 0.3.2)
-  const CELLS = [[2, 2, "home"], [0, 1, "family"], [1, 1, "paperwork"], [0, 0, "work"], [1, 0, "health"], [2, 1, "shopping"], [1, 2, "park"]];
+  const CELLS = [[2, 2, "home"], [0, 1, "family"], [1, 1, "paperwork"], [0, 0, "work"], [1, 0, "health"], [2, 1, "shopping"], [1, 2, "park"], [2, 0, "money"], [0, 2, "studies"]]; // R85, R75 fill the last two blocks
   const has = (i, j) => CELLS.some((c) => c[0] === i && c[1] === j);
   const at = (i, j) => [(i - 1) * P, (j - 1) * P];
   const ground = new THREE.Group(); scene.add(ground);
@@ -489,6 +490,78 @@ function buildMapInto() {
     door("shopping", 0.45, -0.2);
     dress("shopping", { scaf: { x: -1.45, z: -0.42, w: 1.3, h: 1.3 }, cones: [[-0.6, 0.3], [0.9, 0.2]], bar: [0.2, 0.6] });
   }
+  // ----- Money (R85): ש״ח as two buildings on a podium, the gershayim floating, a small fountain with a coin stamped ₪ -----
+  const cvs = (w, h, draw, rep = 1) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return t; };
+  const windows = (wall, rep) => { // painted wall with rounded lit windows; the emissive map lights only the panes
+    const N = 8, S = 256, cw = S / N, cells = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push([c * cw + cw * 0.3, r * cw + cw * 0.25, cw * 0.4, cw * 0.5, (r * 7 + c * 3) % 13 !== 0]);
+    const map = cvs(S, S, (x) => { x.fillStyle = wall; x.fillRect(0, 0, S, S); for (const [px, py, w, h, lit] of cells) { x.fillStyle = "rgba(0,0,0,.22)"; x.fillRect(px - 1, py - 1, w + 2, h + 2); x.fillStyle = lit ? "#fff5dc" : "#d9dfe6"; x.fillRect(px, py, w, h); x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(px, py, w, h * 0.22); } }, rep);
+    const em = cvs(S, S, (x) => { x.fillStyle = "#000"; x.fillRect(0, 0, S, S); for (const [px, py, w, h, lit] of cells) if (lit) { x.fillStyle = "#f2e2b0"; x.fillRect(px, py, w, h); } }, rep);
+    return new THREE.MeshStandardMaterial({ map, emissive: new THREE.Color("#ffdf9e"), emissiveMap: em, emissiveIntensity: 0.4, roughness: 0.45 });
+  };
+  const letter = (ch, size, depth, mats) => {
+    const path = new THREE.ShapePath(); for (const [k, ...v] of GLYPHS[ch]) { const q = v.map((n) => n * size);
+      if (k === "M") path.moveTo(q[0], q[1]); else if (k === "L") path.lineTo(q[0], q[1]); else if (k === "Q") path.quadraticCurveTo(q[0], q[1], q[2], q[3]); else if (k === "C") path.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]); }
+    const geo = new THREE.ExtrudeGeometry(path.toShapes(), { depth, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.06, bevelThickness: 0.06, curveSegments: 8 });
+    geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, ch === "״" ? 0 : -bb.min.y, -depth / 2);
+    const o = new THREE.Mesh(geo, mats); o.castShadow = o.receiveShadow = true; o.userData.w = bb.max.x - bb.min.x; return o;
+  };
+  {
+    const g0 = G.money; lawn(g0, "#e8e0cf");
+    const g = new THREE.Group(); g.position.set(0.25, 0, 0.1); g.rotation.y = 0.62; g0.add(g); // turned toward the usual view
+    put(bx(4.0, 0.24, 1.6, "#46423f"), 0, 0.18, -0.95, g); put(bx(4.06, 0.05, 1.66, glow("#ffcf70", 1.6)), 0, 0.32, -0.95, g);
+    const het = letter("ח", 2.5, 0.85, [windows("#d1483a", 0.4), m("#a8402f")]), shin = letter("ש", 2.5, 0.85, [windows("#1f9a80", 0.4), m("#25705e")]);
+    const ger = letter("״", 2.5, 0.6, m("#f2be72", { emissive: new THREE.Color("#d4822a"), emissiveIntensity: 0.25 }));
+    const gap = 0.18, total = het.userData.w + ger.userData.w + shin.userData.w + 2 * gap, k = Math.min(1, 3.8 / total); let x = -total * k / 2;
+    const fly = new THREE.Group(); fly.userData.live = true; g.add(fly);
+    for (const o of [het, ger, shin]) { o.scale.setScalar(k); o.position.set(x + o.userData.w * k / 2, 0.34, -0.95); (o === ger ? fly : g).add(o); x += (o.userData.w + gap) * k; }
+    const gy = ger.position.y; updaters.push((t) => { ger.position.y = gy + Math.sin(t * 2.1) * 0.06; });
+    const top = 0.34 + 2.5 * k + 0.2;
+    [[het.position.x - het.userData.w * k * 0.3, "#ffc2d1"], [shin.position.x - shin.userData.w * k * 0.36, "#b8e8ff"], [shin.position.x + shin.userData.w * k * 0.36, "#b8ffd6"]].forEach(([ox, c]) => put(sp(0.12, glow(c, 2.4), 10), ox, top, -0.95, g));
+    // the fountain and its coin
+    put(cy(0.62, 0.66, 0.2, "#dfd8cc", 20), 0.1, 0.16, 0.95, g); put(cy(0.52, 0.52, 0.03, glow("#8fd0e8", 0.5), 20), 0.1, 0.27, 0.95, g); put(cy(0.06, 0.08, 0.5, "#d2cabd", 10), 0.1, 0.5, 0.95, g);
+    const coinFace = new THREE.MeshStandardMaterial({ map: cvs(128, 128, (x2, w) => { x2.fillStyle = "#e9b63c"; x2.fillRect(0, 0, w, w); x2.strokeStyle = "#ffe999"; x2.lineWidth = 6; x2.beginPath(); x2.arc(w / 2, w / 2, w * 0.42, 0, 7); x2.stroke();
+      x2.fillStyle = "rgba(110,68,5,.7)"; x2.font = "bold 64px sans-serif"; x2.textAlign = "center"; x2.textBaseline = "middle"; x2.fillText("₪", w / 2, w / 2 + 3); }), metalness: 0.7, roughness: 0.3, emissive: new THREE.Color("#7a4b00"), emissiveIntensity: 0.25 });
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 24), [m("#e5a928", { metalness: 0.8, roughness: 0.3 }), coinFace, coinFace]); coin.rotation.x = Math.PI / 2;
+    const spin = new THREE.Group(); spin.userData.live = true; spin.position.set(0.1, 1.05, 0.95); spin.add(coin); g.add(spin); updaters.push((t) => { spin.rotation.y = t * 0.6; });
+    add(g0, bench(), -1.6, 1.4, 0.9); add(g0, tree(0.55, LEAVES[1]), 1.85, 1.75, 0, 0); add(g0, tree(0.5, LEAVES[0]), -1.95, -1.6, 0, 0);
+    solid("money", 0, -0.7, 3.6, 2.4, 2.6); solid("money", 0.1, 0.95, 1.3, 1.3, 0.4); door("money", -0.9, 0.2);
+    dress("money", { scaf: { x: -1.2, z: -0.1, w: 1.2, h: 1.2 }, cones: [[0.9, 0.2], [-0.5, 1.7]], bar: [1.2, 1.4] });
+  }
+  // ----- Studies (R75): an open notebook leaning back like a menu on its stand, a pencil tower, a globe, book benches -----
+  {
+    const g = G.studies; lawn(g, "#e8e0cf");
+    put(bx(2.9, 0.22, 1.5, "#46423f"), -0.4, 0.17, -0.9, g); put(bx(2.96, 0.05, 1.56, glow("#ffcf70", 1.6)), -0.4, 0.3, -0.9, g);
+    const NB = new THREE.Group(); NB.position.set(-0.4, 0.32, -0.95); NB.rotation.set(-0.2, 0.62, 0, "YXZ"); g.add(NB); // turned toward the usual view
+    const PW = 1.15, PH = 2.3, PT = 0.16;
+    const page = (left) => { const tex = cvs(256, 512, (x, w, h) => { x.fillStyle = "#fbf6ea"; x.fillRect(0, 0, w, h); x.strokeStyle = "#c9d6ea"; x.lineWidth = 2; for (let y = 30; y < h; y += 16) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      x.strokeStyle = "#f0a0a0"; x.beginPath(); x.moveTo(left ? w - 30 : 30, 0); x.lineTo(left ? w - 30 : 30, h); x.stroke();
+      if (left) { x.fillStyle = "#2a3550"; x.font = "bold 34px sans-serif"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("לימודים", w / 2 - 10, 70); x.fillStyle = "rgba(42,53,80,.5)"; for (let r = 0; r < 7; r++) x.fillRect(w - 60 - (130 + (r * 47) % 60), 110 + r * 32, 130 + (r * 47) % 60, 5); }
+      for (let r = 0; r < (left ? 2 : 5); r++) for (let c = 0; c < 3; c++) { const xx = 35 + c * 65, yy = (left ? 380 : 50) + r * 70; x.fillStyle = "#3a4a66"; x.fillRect(xx, yy, 48, 48); x.fillStyle = (r + c) % 4 ? "#fff0c2" : "#cfe7ff"; x.fillRect(xx + 3, yy + 3, 42, 42); } });
+      return new THREE.MeshStandardMaterial({ map: tex, emissive: new THREE.Color("#ffe7b0"), emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.7 }); };
+    const paper = m("#fbf6ea"), blue = m("#2f5fc0");
+    for (const side of [-1, 1]) { const h = new THREE.Group(); h.rotation.y = -side * 0.5; NB.add(h);
+      put(new THREE.Mesh(new THREE.BoxGeometry(PW, PH, PT), [paper, paper, paper, paper, page(side < 0), paper]), side * (PW / 2 + 0.03), PH / 2, 0, h);
+      put(bx(PW + 0.06, PH + 0.06, 0.05, blue), side * (PW / 2 + 0.05), PH / 2, -PT / 2 - 0.03, h); }
+    const metal = m("#c9ced6", { metalness: 0.8, roughness: 0.3 });
+    for (let k = 0; k < 9; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 6, 14), metal); r.rotation.x = Math.PI / 2; put(r, 0, 0.18 + k * (PH - 0.36) / 8, -0.01, NB); }
+    put(bx(0.07, 0.65, 0.01, "#e05a5a"), 0.18, PH - 0.25, PT / 2 + 0.03, NB);
+    const leg = bx(0.08, 1.7, 0.08, "#5a4632"); leg.rotation.x = 0.42; put(leg, 0, 0.75, -0.5, NB);
+    // the pencil tower
+    put(cy(0.22, 0.22, 0.28, "#f29bb3", 14), 1.55, 0.2, -1.2, g); put(cy(0.23, 0.23, 0.18, metal, 14), 1.55, 0.43, -1.2, g);
+    put(cy(0.24, 0.24, 1.9, m("#f6c343", { emissive: new THREE.Color("#5a3a00"), emissiveIntensity: 0.15 }), 6), 1.55, 1.47, -1.2, g);
+    for (let r = 0; r < 4; r++) put(bx(0.08, 0.12, 0.02, glow("#fff0c2", 1.0)), 1.55, 0.85 + r * 0.38, -0.97, g);
+    put(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.55, 6), m("#e8c39a")), 1.55, 2.7, -1.2, g); put(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 10), m("#2b2b30")), 1.55, 2.88, -1.2, g);
+    put(sp(0.05, glow("#b8e8ff", 2.5), 8), 1.55, 3.0, -1.2, g);
+    // a globe that turns, and benches made of book stacks
+    put(cy(0.18, 0.24, 0.14, "#d2cabd", 14), -1.4, 0.13, 1.0, g); put(cy(0.025, 0.025, 0.3, metal, 6), -1.4, 0.35, 1.0, g);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), new THREE.MeshStandardMaterial({ roughness: 0.5, map: cvs(256, 128, (x, w, h) => { x.fillStyle = "#5aa9dc"; x.fillRect(0, 0, w, h); x.fillStyle = "#8fcf72";
+      for (const [cx2, cy2, rx, ry] of [[45, 45, 28, 20], [75, 80, 15, 25], [135, 40, 35, 18], [150, 75, 18, 22], [210, 55, 25, 15]]) { x.beginPath(); x.ellipse(cx2, cy2, rx, ry, 0.3, 0, 7); x.fill(); } }) }));
+    globe.castShadow = true; const gl = new THREE.Group(); gl.userData.live = true; gl.position.set(-1.4, 0.82, 1.0); gl.rotation.z = 0.4; gl.add(globe); g.add(gl); updaters.push((t) => { globe.rotation.y = t * 0.35; });
+    [[0.35, 1.25, 0.3], [1.45, 0.65, -0.4]].forEach(([bxx, bz, ry], i) => { const st = new THREE.Group(); ["#e8969c", "#82b6d9", "#f2c179", "#96cfa6", "#b59ce0"].slice(i * 2, i * 2 + 3).forEach((c, k) => put(bx(0.75 - k * 0.07, 0.1, 0.3, c), (k % 2 ? 0.03 : -0.02), 0.05 + k * 0.1, 0, st)); add(g, st, bxx, bz, ry); });
+    add(g, tree(0.55, LEAVES[4]), -1.85, -1.8, 0, 0); add(g, tree(0.5, LEAVES[2]), 1.85, 1.7, 0, 0);
+    solid("studies", -0.4, -0.9, 2.9, 1.5, 2.4); solid("studies", 1.55, -1.2, 0.5, 0.5, 3.0); solid("studies", -1.4, 1.0, 0.7, 0.7, 1.1); door("studies", 0.2, 0.3);
+    dress("studies", { scaf: { x: 1.0, z: 0.1, w: 1.2, h: 1.2 }, cones: [[-0.4, 0.4], [0.7, 1.6]], bar: [-0.6, 1.5] });
+  }
   {
     const g = G.park; parkG = g; if (customId) { G[customId] = g; g.userData.district = customId; delete G.park; } else delete g.userData.district; lawn(g, "#8fcf72");
     const path = bx(0.5, 0.02, 5.6, "#e4d9c8"); path.rotation.y = Math.PI / 4; put(path, 0, 0.07, 0, g);
@@ -541,7 +614,7 @@ function buildMapInto() {
 
   // The two open corners: a lighthouse on a rock, and a small marina.
   {
-    const lh = new THREE.Group(); lh.position.set(7.6, 0, -7.6);
+    const lh = new THREE.Group(); lh.position.set(13.4, 0, -13.4); // out at sea since Money took the corner block (R85)
     const rock = sp(1.9, "#8d8a92", 9); rock.scale.y = 0.42; put(rock, 0, 0.1, 0, lh); const rock2 = sp(1.0, "#7d7a84", 7); rock2.scale.y = 0.5; put(rock2, 1.3, 0.1, 0.9, lh);
     put(cy(0.4, 0.55, 2.9, "#fff6e6", 14), 0, 2.2, 0, lh); for (const y of [1.4, 2.5]) put(cy(0.47 - (y - 1.4) * 0.045, 0.5 - (y - 1.4) * 0.045, 0.5, "#e0504b", 14), 0, y, 0, lh);
     put(cy(0.55, 0.55, 0.1, "#3b4250", 14), 0, 3.7, 0, lh); put(cy(0.05, 0.05, 0.5, "#3b4250", 6), 0.4, 3.95, 0, lh); put(cy(0.05, 0.05, 0.5, "#3b4250", 6), -0.4, 3.95, 0, lh);
@@ -549,7 +622,7 @@ function buildMapInto() {
     put(cy(0.3, 0.3, 0.45, lampMat, 12), 0, 3.98, 0, lh); put(new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.5, 12), W.mat("#e0504b")), 0, 4.47, 0, lh);
     updaters.push((t) => { lampMat.emissiveIntensity = 1.6 + 2.4 * Math.max(0, Math.sin(t * 1.6)) ** 3; });
     scene.add(lh); bake(lh);
-    const mar = new THREE.Group(); mar.position.set(-3.8, 0, 7.5);
+    const mar = new THREE.Group(); mar.position.set(-3.6, 0, 12.0); // past the quay since Studies took the corner block (R75)
     put(bx(3.6, 0.1, 0.8, "#b98a5a"), -1.9, 0.22, 0, mar); put(bx(0.8, 0.1, 2.2, "#b98a5a"), -3.3, 0.22, 1.2, mar);
     for (const [x, z] of [[-0.6, 0.35], [-0.6, -0.35], [-2.0, 0.35], [-2.0, -0.35], [-3.6, 0.3], [-3.6, 2.2], [-3.0, 2.2]]) put(cy(0.07, 0.07, 0.9, "#6b4a2e", 6), x, -0.05, z, mar);
     for (const [x, z, c] of [[-1.6, -0.95, "#ffd166"], [-2.5, 1.2, "#5fb7e6"]]) { put(bx(0.9, 0.2, 0.4, "#fff6e6"), x, 0.08, z, mar); put(bx(0.6, 0.06, 0.32, c), x, 0.2, z, mar); }
@@ -561,8 +634,8 @@ function buildMapInto() {
   bake(ground); bake(avenue);
 
   cam = viewCam(target, { dist: 76 });
-  const labelY = { home: 3.0, family: 2.3, paperwork: 4.1, work: 7.7, health: 2.5, shopping: 2.3 };
-  const isles = ["home", "family", "paperwork", "work", "health", "shopping", ...(customId ? [customId] : [])].map((id) => ({ id, name: id === customId ? customName : id[0].toUpperCase() + id.slice(1), labelY: labelY[id] ?? 2.4, pos: [G[id].position.x, G[id].position.z], radius: 3.1 }));
+  const labelY = { home: 3.0, family: 2.3, paperwork: 4.1, work: 7.7, health: 2.5, shopping: 2.3, money: 3.6, studies: 3.4 };
+  const isles = ["home", "family", "paperwork", "work", "health", "shopping", "money", "studies", ...(customId ? [customId] : [])].map((id) => ({ id, name: id === customId ? customName : id[0].toUpperCase() + id.slice(1), labelY: labelY[id] ?? 2.4, pos: [G[id].position.x, G[id].position.z], radius: 3.1 }));
   // ----- things that react physically (R32): two balls to kick, reward coins, splashes -----
   const toys = [[G.home.position.x + 1.0, G.home.position.z + 1.55, 0.2, "#ff6b6b", "#fff6e6"], [parkG.position.x - 0.9, parkG.position.z + 1.0, 0.18, "#fff6e6", "#3b4250"]].map(([x, z, r, c1, c2]) => {
     const ball = new THREE.Group(); put(sp(r, c1, 14), 0, 0, 0, ball); const band = sp(r * 1.01, c2, 14); band.scale.set(1, 0.34, 1); put(band, 0, 0, 0, ball); const band2 = sp(r * 1.01, c2, 14); band2.scale.set(0.34, 1, 1); put(band2, 0, 0, 0, ball);

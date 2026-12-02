@@ -242,11 +242,11 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const renamed = await p.evaluate(() => window.__life.store.get("work").title);
   await p.screenshot({ path: `${out}/v-categories.png` });
   await p.fill("#catAddForm input", "Hobbies"); await p.press("#catAddForm input", "Enter");
-  await p.waitForFunction(() => window.__life?.ready && window.__life.districts().length === 7, null, { timeout: 180000 }).catch(() => {});
+  await p.waitForFunction(() => window.__life?.ready && window.__life.districts().length === 9, null, { timeout: 180000 }).catch(() => {});
   await p.waitForTimeout(800);
   const ds = await p.evaluate(() => window.__life.districts().map((d) => d.id)), names = await p.evaluate(() => [...document.querySelectorAll(".lbl .nm")].map((x) => x.textContent));
   await p.screenshot({ path: `${out}/v-newcat.png` });
-  check(has && renamed === "Job" && ds.length === 7 && names.includes("Hobbies") && names.includes("Job"), `R41/R42 Shopping is on the map; renaming and adding a category work (${names.join(", ")})`);
+  check(has && renamed === "Job" && ds.length === 9 && names.includes("Hobbies") && names.includes("Job"), `R41/R42 Shopping is on the map; renaming and adding a category work (${names.join(", ")})`);
   await p.evaluate(() => window.__life.store.update("work", { title: "Work" }));
 }
 // R43 · the flag opens the Goals Board: a done-state sentence becomes a drawn card with a countdown and one first step.

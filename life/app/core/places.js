@@ -11,10 +11,12 @@ export const PLACE_WORDS = {
   living: { en: ["tv", "sofa", "couch", "lamp", "living room", "plants", "netflix", "router"], he: ["טלוויזיה", "ספה", "מנורה", "סלון", "עציצים", "צמחים", "ראוטר"] },
   bedroom: { en: ["bed", "sheets", "closet", "wardrobe", "bedroom", "mattress", "pillow"], he: ["מיטה", "סדינים", "ארון", "חדר שינה", "מזרן", "כרית"] },
   office: { en: ["laptop", "printer", "desk", "backup", "computer", "monitor", "wifi", "wi-fi"], he: ["מחשב", "מדפסת", "שולחן עבודה", "גיבוי", "מסך"] },
+  money: { en: ["money", "salary", "pay", "payment", "refund", "credit", "credit card", "savings", "save", "invest", "loan", "transfer", "budget", "cash", "debt"], he: ["כסף", "משכורת", "תשלום", "לשלם", "החזר", "זיכוי", "אשראי", "כרטיס אשראי", "חיסכון", "לחסוך", "השקעה", "הלוואה", "העברה", "להעביר", "תקציב", "מזומן", "חוב", "ישראכרט", "הוראת קבע"] },
+  studies: { en: ["study", "studies", "homework", "exam", "test", "course", "lecture", "class", "assignment", "lesson", "learn", "reading", "university", "degree"], he: ["לימודים", "ללמוד", "שיעורי בית", "מבחן", "בחינה", "קורס", "הרצאה", "שיעור", "מטלה", "להגיש", "הגשה", "קריאה", "אוניברסיטה", "תואר", "סמינריון", "מחברת"] },
   garden: { en: ["garden", "gardening", "lawn", "mow", "grass", "hedge", "prune", "pruning", "weeds", "weeding", "water the plants", "sprinkler", "compost", "seedlings", "yard", "branches"], he: ["גינה", "בגינה", "גינון", "דשא", "לכסח", "כיסוח", "גזם", "לגזום", "גיזום", "עשבים", "עשבייה", "השקיה", "להשקות", "ממטרה", "טפטפות", "קומפוסט", "שתילים", "חצר", "ענפים", "גדר חיה"] },
   home: { en: ["repair", "clean", "plumber", "electrician", "rent", "paint", "laundry", "washing machine", "home", "house"], he: ["תיקון", "לנקות", "אינסטלטור", "חשמלאי", "שכירות", "צבע", "כביסה", "מכונת כביסה", "בית"] },
 };
-const ORDER = ["paperwork", "shopping", "health", "family", "work", "kitchen", "living", "bedroom", "office", "garden", "home"];
+const ORDER = ["money", "studies", "paperwork", "shopping", "health", "family", "work", "kitchen", "living", "bedroom", "office", "garden", "home"];
 const WEIGHT = { bill: 2, passport: 2, tax: 2, insurance: 2, "חשבון": 2, "דרכון": 2, "ביטוח": 2, buy: 2, supermarket: 2, "לקנות": 2, "סופר": 2, "סופר פארם": 2, "קניות": 2 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
