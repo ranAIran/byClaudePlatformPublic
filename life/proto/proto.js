@@ -1092,25 +1092,29 @@ async function shotStudy() {
   // the notebook: cover (front), page block (side), spine with rings; it stands on a low dark plinth with a warm band
   D.add(at(mesh(rounded(5.2, 0.4, 3.0, 0.2), std({ color: "#46423f", roughness: 0.58, metalness: 0.15 })), -1.0, 0.32, -2.2));
   D.add(at(new THREE.Mesh(rounded(5.34, 0.06, 3.14, 0.22), std({ color: "#fff6d6", emissive: new THREE.Color("#ffcf70"), emissiveIntensity: 2.1 })), -1.0, 0.72, -2.2));
-  const NB = new THREE.Group(); NB.position.set(-1.0, 0.76, -2.2); NB.rotation.y = 0.18; D.add(NB);
-  const W0 = 3.6, H0 = 4.8, T0 = 1.5; // width (front), height, thickness
-  const cover = canvasTex(512, 640, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#4f86e8"); g.addColorStop(1, "#2f5fc0"); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2200; i++) { x.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.05)"; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    x.fillStyle = "#fffaf0"; x.beginPath(); x.roundRect(w * 0.18, h * 0.16, w * 0.64, h * 0.2, 18); x.fill(); x.strokeStyle = "#e05a5a"; x.lineWidth = 4; for (const yy of [0.22, 0.27, 0.32]) { x.beginPath(); x.moveTo(w * 0.24, h * yy); x.lineTo(w * 0.76, h * yy); x.stroke(); }
-    x.fillStyle = "#2a3550"; x.font = "bold 74px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "rtl"; x.fillText("מחברת", w / 2, h * 0.255);
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const xx = w * 0.16 + c * w * 0.18, yy = h * 0.46 + r * h * 0.12; x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.roundRect(xx - 3, yy - 3, w * 0.12 + 6, h * 0.08 + 6, 6); x.fill(); x.fillStyle = (r + c) % 5 ? "#fff3cf" : "#cfe7ff"; x.beginPath(); x.roundRect(xx, yy, w * 0.12, h * 0.08, 5); x.fill(); } });
-  const coverM = std({ map: cover, roughness: 0.5, emissive: new THREE.Color("#3a2a00"), emissiveIntensity: 0.15 }), plain = std({ color: "#2f5fc0", roughness: 0.55 });
-  const pages = canvasTex(256, 512, (x, w, h) => { x.fillStyle = "#fbf6ea"; x.fillRect(0, 0, w, h); x.strokeStyle = "#cfd8e8"; x.lineWidth = 2; for (let y = 6; y < h; y += 9) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
-    for (let r = 0; r < 7; r++) for (let c = 0; c < 2; c++) { x.fillStyle = "#3a4a66"; x.fillRect(w * 0.18 + c * w * 0.38, h * 0.08 + r * h * 0.125, w * 0.26, h * 0.075); x.fillStyle = "#fff0c2"; x.fillRect(w * 0.18 + c * w * 0.38 + 3, h * 0.08 + r * h * 0.125 + 3, w * 0.26 - 6, h * 0.075 - 6); } });
-  const pagesM = std({ map: pages, roughness: 0.7, emissive: new THREE.Color("#ffdf9e"), emissiveMap: pages, emissiveIntensity: 0.18 });
-  // cover boards (front and back) slightly larger than the page block, the page block between them
-  NB.add(at(mesh(new THREE.BoxGeometry(W0, H0, 0.14), [plain, plain, plain, plain, coverM, plain]), 0, H0 / 2, T0 / 2));
-  NB.add(at(mesh(new THREE.BoxGeometry(W0, H0, 0.14), plain), 0, H0 / 2, -T0 / 2));
-  NB.add(at(mesh(new THREE.BoxGeometry(W0 - 0.12, H0 - 0.14, T0 - 0.14), [pagesM, pagesM, std({ color: "#fbf6ea" }), std({ color: "#fbf6ea" }), pagesM, pagesM]), 0.06, H0 / 2, 0));
+  // Open and standing, leaning back a little, like a menu on its stand or a book held up to read: two halves in a V
+  // that opens toward you, the spiral at the spine, lined pages with lit windows facing out, the blue covers behind.
+  const NB = new THREE.Group(); NB.position.set(-1.0, 0.76, -2.45); NB.rotation.set(-0.2, 0.18, 0); D.add(NB);
+  const W0 = 2.6, H0 = 4.6, T0 = 0.32, OPEN = 0.5; // one page's width, height, page block thickness, half-opening angle
+  const pageTex = (left) => canvasTex(512, 900, (x, w, h) => { x.fillStyle = "#fbf6ea"; x.fillRect(0, 0, w, h);
+    x.strokeStyle = "#c9d6ea"; x.lineWidth = 3; for (let y = 60; y < h; y += 28) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+    x.strokeStyle = "#f0a0a0"; x.lineWidth = 3; x.beginPath(); x.moveTo(left ? w - 60 : 60, 0); x.lineTo(left ? w - 60 : 60, h); x.stroke(); // margin line
+    if (left) { x.fillStyle = "#2a3550"; x.font = "bold 64px sans-serif"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("לימודים", w / 2 - 20, 130);
+      x.fillStyle = "rgba(42,53,80,.55)"; for (let r = 0; r < 9; r++) { const y = 200 + r * 56, len = 260 + ((r * 97) % 120); x.fillRect(w - 110 - len, y - 12, len, 8); } }
+    for (let r = 0; r < (left ? 3 : 6); r++) for (let c = 0; c < 3; c++) { const xx = 70 + c * 130, yy = (left ? 700 : 110) + r * 125;
+      x.fillStyle = "#3a4a66"; x.beginPath(); x.roundRect(xx, yy, 96, 88, 8); x.fill(); x.fillStyle = (r + c) % 4 ? "#fff0c2" : "#cfe7ff"; x.beginPath(); x.roundRect(xx + 5, yy + 5, 86, 78, 6); x.fill(); } });
+  const blue = std({ color: "#2f5fc0", roughness: 0.55 }), paper = std({ color: "#fbf6ea", roughness: 0.7 });
+  for (const side of [-1, 1]) {
+    const hinge = new THREE.Group(); hinge.rotation.y = -side * OPEN; NB.add(hinge);
+    const pm = std({ map: pageTex(side < 0), roughness: 0.7, emissive: new THREE.Color("#ffe7b0"), emissiveMap: pageTex(side < 0), emissiveIntensity: 0.22 });
+    hinge.add(at(mesh(new THREE.BoxGeometry(W0, H0, T0), [paper, paper, paper, paper, pm, paper]), side * (W0 / 2 + 0.05), H0 / 2, 0));
+    hinge.add(at(mesh(new THREE.BoxGeometry(W0 + 0.1, H0 + 0.12, 0.1), blue), side * (W0 / 2 + 0.08), H0 / 2, -T0 / 2 - 0.05)); // the cover behind
+  }
   const metal = std({ color: "#c9ced6", metalness: 0.85, roughness: 0.25 });
-  for (let k = 0; k < 11; k++) { const ring = mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 24), metal); ring.rotation.x = Math.PI / 2; ring.position.set(-W0 / 2, 0.35 + k * (H0 - 0.6) / 10, 0); NB.add(ring); }
-  // a ribbon bookmark hanging from the top
-  NB.add(at(mesh(new THREE.BoxGeometry(0.16, 1.1, 0.02), std({ color: "#e05a5a", roughness: 0.6 })), 0.9, H0 - 0.3, T0 / 2 + 0.09));
+  for (let k = 0; k < 12; k++) { const ring = mesh(new THREE.TorusGeometry(0.2, 0.04, 10, 24), metal); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.3 + k * (H0 - 0.6) / 11, -0.02); NB.add(ring); }
+  NB.add(at(mesh(new THREE.BoxGeometry(0.14, 1.3, 0.02), std({ color: "#e05a5a", roughness: 0.6 })), 0.35, H0 - 0.45, T0 / 2 + 0.06)); // ribbon
+  // the stand behind it, like a menu easel
+  const leg = mesh(new THREE.BoxGeometry(0.16, 3.4, 0.16), std({ color: "#5a4632", roughness: 0.7 })); leg.position.set(0, 1.5, -1.0); leg.rotation.x = 0.42; NB.add(leg);
   // the pencil tower: hexagonal body, metal band, pink eraser at the bottom, sharpened wood tip and graphite at the top
   const PC = new THREE.Group(); PC.position.set(3.1, 0.36, -2.6); D.add(PC);
   PC.add(at(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 18), std({ color: "#f29bb3", roughness: 0.6 })), 0, 0.25, 0));
