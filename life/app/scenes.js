@@ -516,9 +516,9 @@ function buildMapInto() {
     for (const o of [het, ger, shin]) { o.scale.setScalar(k); o.position.set(x + o.userData.w * k / 2, 0.34, -0.95); (o === ger ? fly : g).add(o); x += (o.userData.w + gap) * k; }
     const gy = ger.position.y; updaters.push((t) => { ger.position.y = gy + Math.sin(t * 2.1) * 0.06; });
     const top = 0.34 + 2.5 * k + 0.2;
-    [[het.position.x - het.userData.w * k * 0.3, "#ffc2d1"], [shin.position.x - shin.userData.w * k * 0.36, "#b8e8ff"], [shin.position.x + shin.userData.w * k * 0.36, "#b8ffd6"]].forEach(([ox, c]) => put(sp(0.12, glow(c, 2.4), 10), ox, top, -0.95, g));
+    for (const ox of [het.position.x - het.userData.w * k * 0.3, shin.position.x - shin.userData.w * k * 0.36, shin.position.x + shin.userData.w * k * 0.36]) put(sp(0.12, glow("#ffcf70", 1.6), 10), ox, top, -0.95, g); // same material as the band: one draw call
     // the fountain and its coin
-    put(cy(0.62, 0.66, 0.2, "#dfd8cc", 20), 0.1, 0.16, 0.95, g); put(cy(0.52, 0.52, 0.03, glow("#8fd0e8", 0.5), 20), 0.1, 0.27, 0.95, g); put(cy(0.06, 0.08, 0.5, "#d2cabd", 10), 0.1, 0.5, 0.95, g);
+    put(cy(0.62, 0.66, 0.2, "#dfd8cc", 20), 0.1, 0.16, 0.95, g); put(cy(0.52, 0.52, 0.03, m("#8fd0e8", { roughness: 0.2 }), 20), 0.1, 0.27, 0.95, g); put(cy(0.06, 0.08, 0.5, "#d2cabd", 10), 0.1, 0.5, 0.95, g);
     const coinFace = new THREE.MeshStandardMaterial({ map: cvs(128, 128, (x2, w) => { x2.fillStyle = "#e9b63c"; x2.fillRect(0, 0, w, w); x2.strokeStyle = "#ffe999"; x2.lineWidth = 6; x2.beginPath(); x2.arc(w / 2, w / 2, w * 0.42, 0, 7); x2.stroke();
       x2.fillStyle = "rgba(110,68,5,.7)"; x2.font = "bold 64px sans-serif"; x2.textAlign = "center"; x2.textBaseline = "middle"; x2.fillText("₪", w / 2, w / 2 + 3); }), metalness: 0.7, roughness: 0.3, emissive: new THREE.Color("#7a4b00"), emissiveIntensity: 0.25 });
     const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 24), [m("#e5a928", { metalness: 0.8, roughness: 0.3 }), coinFace, coinFace]); coin.rotation.x = Math.PI / 2;
@@ -549,9 +549,9 @@ function buildMapInto() {
     // the pencil tower
     put(cy(0.22, 0.22, 0.28, "#f29bb3", 14), 1.55, 0.2, -1.2, g); put(cy(0.23, 0.23, 0.18, metal, 14), 1.55, 0.43, -1.2, g);
     put(cy(0.24, 0.24, 1.9, m("#f6c343", { emissive: new THREE.Color("#5a3a00"), emissiveIntensity: 0.15 }), 6), 1.55, 1.47, -1.2, g);
-    for (let r = 0; r < 4; r++) put(bx(0.08, 0.12, 0.02, glow("#fff0c2", 1.0)), 1.55, 0.85 + r * 0.38, -0.97, g);
+    for (let r = 0; r < 4; r++) put(bx(0.08, 0.12, 0.02, glow("#ffcf70", 1.6)), 1.55, 0.85 + r * 0.38, -0.97, g);
     put(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.55, 6), m("#e8c39a")), 1.55, 2.7, -1.2, g); put(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 10), m("#2b2b30")), 1.55, 2.88, -1.2, g);
-    put(sp(0.05, glow("#b8e8ff", 2.5), 8), 1.55, 3.0, -1.2, g);
+    put(sp(0.05, glow("#ffcf70", 1.6), 8), 1.55, 3.0, -1.2, g);
     // a globe that turns, and benches made of book stacks
     put(cy(0.18, 0.24, 0.14, "#d2cabd", 14), -1.4, 0.13, 1.0, g); put(cy(0.025, 0.025, 0.3, metal, 6), -1.4, 0.35, 1.0, g);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), new THREE.MeshStandardMaterial({ roughness: 0.5, map: cvs(256, 128, (x, w, h) => { x.fillStyle = "#5aa9dc"; x.fillRect(0, 0, w, h); x.fillStyle = "#8fcf72";

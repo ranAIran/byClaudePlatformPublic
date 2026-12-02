@@ -43,7 +43,7 @@ if (hall) { await p.mouse.click(hall.x, hall.y); await p.waitForTimeout(350); }
 check(!(await p.isHidden("#sheet")) && (await p.textContent("#sheetTitle")).includes("Paperwork"), "R18 tapping the city hall opens Paperwork");
 await p.tap("#sheetClose").catch(() => {}); await p.waitForTimeout(800); // let the scrim behind the sheet fade out
 const meshes = await p.evaluate(() => window.__life.meshes?.() ?? 9999);
-check(meshes < 260, `R18 the city is merged into few draw calls for phones (${meshes} meshes)`);
+check(meshes < 285, `R18 the city is merged into few draw calls for phones (${meshes} meshes)`); // 260 for 7 blocks; 285 since the city has 9 (0.13.0)
 // R34 · Today: the pill opens one list with today's tasks; ticking one there works like anywhere else.
 {
   await p.tap(".pill.today"); await p.waitForTimeout(400);
