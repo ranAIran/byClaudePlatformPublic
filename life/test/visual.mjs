@@ -490,6 +490,22 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await p.evaluate(() => window.__life.ui.closeSheet());
   check(one.some((x) => x.includes("✦") && x.includes("Isracard")) && two === 2 && left === 1, `R93 For Claude: a note with ✦ (${one[0]}), an item marked in the editor joins (${two}), Handled takes it out (${left})`);
 }
+// R93 stage 2 · Claude's suggestions: shown in the For Claude sheet; Accept applies it (logged as by claude), a delete asks first.
+{
+  await p.route(/supabase\.co/, (r) => r.abort()); p.once("dialog", (d) => d.accept());
+  const r = await p.evaluate(async () => {
+    const L = window.__life, s = L.store; localStorage.setItem("life-sync", "on");
+    const a = s.add({ type: "note", title: "call the card company", parent: "bag", forClaude: true }), n = s.add({ type: "task", title: "Old duplicate", parent: "paperwork" });
+    const list = [{ op: "update", id: a, fields: { type: "task", due: "2026-12-09", parent: "money" }, why: "number found", sid: "s1" }, { op: "delete", id: n, why: "duplicate", sid: "s2" }];
+    const answered = []; L.sync.suggestions = async () => list.filter((x) => !answered.includes(x.sid)); L.sync.answer = async (sid) => { answered.push(sid); };
+    L.ui.openSheet("claude"); await new Promise((res) => setTimeout(res, 700)); return { a, n, cards: document.querySelectorAll(".sgbox .sg").length };
+  });
+  await p.click('[data-act=sgok][data-i="0"]'); await p.waitForTimeout(700);
+  await p.click('[data-act=sgok][data-i="0"]'); await p.waitForTimeout(700); // now the delete, confirmed in the dialog
+  const after = await p.evaluate(({ a, n }) => ({ a: window.__life.store.get(a), gone: !window.__life.store.get(n), by: window.__life.store.journal().at(-1).by, left: document.querySelectorAll(".sgbox .sg").length }), r);
+  await p.evaluate(() => { localStorage.removeItem("life-sync"); window.__life.ui.closeSheet(); }); await p.unroute(/supabase\.co/);
+  check(r.cards === 2 && after.a.type === "task" && after.a.parent === "money" && after.gone && after.by === "claude" && after.left === 0, `R93 suggestions: ${r.cards} shown, accepted update (${after.a.type}, ${after.a.parent}), confirmed delete (${after.gone}), logged by ${after.by}`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);

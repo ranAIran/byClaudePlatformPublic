@@ -46,6 +46,9 @@ export function createSupabaseRemote({ url = SUPABASE.url, key = SUPABASE.key, k
     myRequest: async () => one(await rest(`pairing_requests?device_uid=eq.${q(session.uid)}&status=eq.pending&expires_at=gt.${q(new Date().toISOString())}&select=*`)), // an expired request no longer counts
     pairingRequests: (v) => rest(`pairing_requests?vault_id=eq.${q(v)}&status=eq.pending&select=*&order=created_at`),
     answerPairing: (id, status) => rest(`pairing_requests?id=eq.${q(id)}`, { method: "PATCH", body: { status }, prefer: "return=minimal" }),
+    addSuggestion: (row) => rest("suggestions", { method: "POST", body: row, prefer: "return=minimal" }), // R93
+    suggestions: (v) => rest(`suggestions?vault_id=eq.${q(v)}&status=eq.open&select=*&order=created_at`),
+    answerSuggestion: async (id, status) => { const r = await rest(`suggestions?id=eq.${q(id)}`, { method: "PATCH", body: { status, answered_at: new Date().toISOString() }, prefer: "return=representation" }); if (!r?.length) throw new Error("not allowed"); },
     recoveryBlob: async () => one(await rpc("recovery_blob")),
     recoverDevice: ({ proof, name, kind, public_key, wrapped_key }) => rpc("recover_device", { proof, device_name: name, device_kind: kind, device_public_key: public_key, device_wrapped_key: wrapped_key }),
     async upsert(table, rows) {

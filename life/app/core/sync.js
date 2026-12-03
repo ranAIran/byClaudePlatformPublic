@@ -125,5 +125,15 @@ export function createSync({ store, remote, keys }) {
     return { pushed: rec.length + jr.length + ir.length, pulled, state };
   }
 
-  return { start, enable, requestJoin, myCode, pending, approve, reject, devices, revoke, recover, syncNow, state: () => state, vault: () => vault };
+  // R93 stage 2 · suggestions: encrypted like everything else; any approved device (the agent too) may add one,
+  // only the owner's devices may answer (the server enforces both).
+  async function suggestions() {
+    if (state !== "on") return [];
+    const out = [];
+    for (const r of await remote.suggestions(vault)) { try { out.push({ ...(await decryptJSON(dataKey, r)), sid: r.id, at: r.created_at, from: r.device }); } catch (e) { /* not readable with this key: skip */ } }
+    return out;
+  }
+  async function suggest(sg) { if (state !== "on") throw new Error("not connected"); await remote.addSuggestion({ vault_id: vault, ...(await encryptJSON(dataKey, sg)) }); }
+  const answer = (sid, status) => remote.answerSuggestion(sid, status);
+  return { start, enable, requestJoin, myCode, pending, approve, reject, devices, revoke, recover, syncNow, suggestions, suggest, answer, state: () => state, vault: () => vault };
 }

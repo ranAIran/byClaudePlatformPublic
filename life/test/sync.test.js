@@ -6,7 +6,7 @@ import { createSync } from "../app/core/sync.js";
 import { newDataKey, encryptJSON, decryptJSON, newDeviceKeys, wrapFor, unwrapWith, fingerprint, newRecoveryCode, lockWithRecovery, openWithRecovery, sha256hex, normalizeCode } from "../app/core/crypto.js";
 
 function fakeServer() {
-  const t = { vaults: [], devices: [], pairing: [], records: new Map(), journal: [], inputs: [] };
+  const t = { vaults: [], devices: [], pairing: [], records: new Map(), journal: [], inputs: [], suggestions: [] };
   let clock = 0, users = 0;
   const now = () => new Date(Date.UTC(2026, 10, 28, 0, 0, 0, ++clock)).toISOString();
   const client = () => {
@@ -33,6 +33,9 @@ function fakeServer() {
         t.devices.push({ id: uid, vault_id: t.vaults[0].id, name, kind, role: "member", can_write: true, public_key, wrapped_key, approved_at: now(), revoked_at: null, expires_at: null });
         return t.vaults[0].id;
       },
+      addSuggestion: async (row) => { if (!member(row.vault_id)) deny(); t.suggestions.push({ id: "sg-" + t.suggestions.length, device: uid, status: "open", created_at: now(), ...row }); },
+      suggestions: async (v) => (member(v) ? t.suggestions.filter((x) => x.vault_id === v && x.status === "open").map((x) => ({ ...x })) : []),
+      answerSuggestion: async (id, status) => { const x = t.suggestions.find((y) => y.id === id); if (!manager(x.vault_id)) deny(); x.status = status; },
       upsert: async (table, rows) => {
         for (const r of rows) {
           if (!member(r.vault_id, true)) deny();
@@ -219,6 +222,17 @@ describe("R53/R54 · pairing and sync between the phone and the computer", () =>
     await expect(agent.sync.syncNow()).rejects.toThrow(/permission/);
     const ad = (await phone.sync.devices()).find((d) => d.name === "Claude");
     expect(ad).toMatchObject({ role: "agent", can_write: false }); expect(Date.parse(ad.expires_at) - Date.now()).toBeGreaterThan(23 * 36e5);
+  });
+  it("R93 the read-only agent can add a suggestion but not answer it; the owner's device reads, applies and answers it", async () => {
+    const server = fakeServer(), phone = device(server, "phone-1"); await phone.sync.start(); await phone.sync.enable({ name: "phone", kind: "phone" });
+    const id = phone.store.add({ type: "note", title: "call isracard", parent: "bag" }); await phone.sync.syncNow();
+    const agent = device(server, "claude"); await agent.sync.requestJoin({ name: "Claude", kind: "agent" });
+    const [r] = await phone.sync.pending(); await phone.sync.approve(r, { agent: true }); await agent.sync.start(); await agent.sync.syncNow();
+    await agent.sync.suggest({ op: "update", id, fields: { due: "2026-12-05" }, why: "Isracard *6272" });
+    expect(server.t.suggestions[0].ciphertext).not.toMatch(/isracard|6272/i); // encrypted on the server
+    const list = await phone.sync.suggestions(); expect(list).toHaveLength(1); expect(list[0]).toMatchObject({ op: "update", id, why: "Isracard *6272" });
+    await expect(agent.sync.answer(list[0].sid, "accepted")).rejects.toThrow(); // the agent cannot decide
+    await phone.sync.answer(list[0].sid, "accepted"); expect(await phone.sync.suggestions()).toHaveLength(0);
   });
   it("every device lost: the paper code brings everything back on a new one", async () => {
     const server = fakeServer(), phone = device(server, "phone-1");

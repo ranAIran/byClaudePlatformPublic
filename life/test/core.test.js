@@ -1107,3 +1107,30 @@ describe("R93 stage 1: notes for Claude", () => {
     s.complete(b); expect(claudeInbox(s).map((n) => n.id)).toEqual([a]);
   });
 });
+
+import { checkSuggestion, applySuggestion, describeSuggestion } from "../app/core/suggest.js";
+describe("R93 stage 2: Claude suggests, the owner decides", () => {
+  it("only known kinds with the fields they need are accepted", () => {
+    expect(checkSuggestion({ op: "update", id: "x", fields: { due: "2026-12-05" } }).ok).toBe(true);
+    expect(checkSuggestion({ op: "update", id: "x", fields: { system: true } }).ok).toBe(false); // only editable fields
+    expect(checkSuggestion({ op: "add", node: { title: "Call Isracard *6272", type: "task" } }).ok).toBe(true);
+    expect(checkSuggestion({ op: "delete", id: "x" }).ok).toBe(true);
+    expect(checkSuggestion({ op: "wipe" }).ok).toBe(false);
+  });
+  it("accepting an update or a note changes the item, logged as by claude; a delete needs confirm", () => {
+    const s = fresh(); const id = s.add({ type: "note", title: "call isracard", parent: "bag" });
+    expect(applySuggestion(s, { op: "update", id, fields: { type: "task", due: "2026-12-05", time: "09:30", parent: "money" }, why: "number found" }).ok).toBe(true);
+    expect(s.get(id)).toMatchObject({ type: "task", due: "2026-12-05", time: "09:30", parent: "money" });
+    expect(s.journal().at(-1)).toMatchObject({ by: "claude", id });
+    applySuggestion(s, { op: "note", id, text: "📞 *6272 · ask for the gift card line" });
+    expect(s.get(id).notes).toContain("*6272");
+    expect(applySuggestion(s, { op: "delete", id }).ok).toBe(false); // not without confirm
+    expect(applySuggestion(s, { op: "delete", id }, { confirmed: true }).ok).toBe(true); expect(s.get(id)).toBeFalsy();
+    expect(s.journal().at(-1).op === "remove" && s.journal().at(-1).by === "claude").toBe(true);
+  });
+  it("the app can say in words what a suggestion would do", () => {
+    const s = fresh(); const id = s.add({ type: "task", title: "Norton", parent: "paperwork" });
+    expect(describeSuggestion(s, { op: "update", id, fields: { due: "2026-12-05" } })).toMatch(/Norton/);
+    expect(describeSuggestion(s, { op: "add", node: { title: "Cancel auto-renewal" } })).toMatch(/Cancel auto-renewal/);
+  });
+});

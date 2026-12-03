@@ -3,6 +3,7 @@
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs request   → prints the 6-digit code
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs read      → after approval: what is in the vault
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs log       → the whole action log, per device
+//   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs suggest '<json>' → send a suggestion (the owner accepts or dismisses it)
 // Its keys and sign-in live only in AGENT_DIR (default: a folder in the session's scratch space),
 // never in the repository. Nothing is ever written to the vault from here.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -44,6 +45,12 @@ const store = createStore(memoryBackend(), { device: "claude" });
 const sync = createSync({ store, remote: createSupabaseRemote({ keys }), keys });
 const cmd = process.argv[2] || "read";
 
+if (cmd === "suggest") { // R93: node life/tools/claude-agent.mjs suggest '{"op":"update","id":"…","fields":{…},"why":"…"}'
+  const st = await sync.start(); if (st !== "on") { console.log("Not approved (state: " + st + ")."); process.exit(1); }
+  const { checkSuggestion } = await import("../app/core/suggest.js");
+  const sg = JSON.parse(process.argv[3] || "{}"), c = checkSuggestion(sg); if (!c.ok) { console.log("Not a valid suggestion:", c.error); process.exit(1); }
+  await sync.suggest(sg); console.log("Suggestion sent:", sg.op, sg.id || sg.node?.title || ""); process.exit(0);
+}
 if (cmd === "request") {
   const st = await sync.start();
   if (st === "on") console.log("Already approved. Run: read");
@@ -59,9 +66,9 @@ if (cmd === "request") {
   console.log(`Vault opened (read-only). ${mine.length} items, ${store.journal().length} log entries, ${store.inputs().length} raw inputs.`);
   const inbox = mine.filter((n) => n.forClaude && !n.done); // R93: what the owner marked for Claude comes first
   console.log(`\n✦ For Claude (${inbox.length}):`);
-  for (const n of inbox) console.log(`  ✦ [${n.type}] ${n.title}${n.due ? "  due " + n.due : ""}${n.notes ? "  · notes: " + n.notes.replace(/\s+/g, " ").slice(0, 200) : ""}  · in ${n.parent} · ${n.updated}`);
+  for (const n of inbox) console.log(`  ✦ [${n.type}] ${n.id} ${n.title}${n.due ? "  due " + n.due : ""}${n.notes ? "  · notes: " + n.notes.replace(/\s+/g, " ").slice(0, 200) : ""}  · in ${n.parent} · ${n.updated}`);
   console.log("\nEverything:");
-  for (const n of mine) console.log(`- [${n.type}] ${n.title}${n.due ? "  due " + n.due : ""}${n.done ? "  (done)" : ""}  · in ${n.parent ?? "—"} · updated ${n.updated}`);
+  for (const n of mine) console.log(`- [${n.type}] ${n.id} ${n.title}${n.due ? "  due " + n.due : ""}${n.done ? "  (done)" : ""}  · in ${n.parent ?? "—"} · updated ${n.updated}`);
   const renamed = store.all().filter((n) => n.system && n.kind === "island");
   console.log("Places:", renamed.map((n) => n.title).join(", "));
   console.log("Profile:", JSON.stringify(store.profile().workWeek));

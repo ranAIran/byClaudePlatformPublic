@@ -24,6 +24,7 @@ import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
+import { applySuggestion, describeSuggestion } from "./core/suggest.js";
 import { newerRelease, RELEASES_API, RELEASES_PAGE } from "./core/update.js";
 import { celebrationFor } from "./core/reward.js";
 import { goalBoard, timeLeft, progressView, stuckReason, STUCK_ANSWERS, STUCK_ACTION, STAKES, linkedTasks, linkSuggestions, goalsOfTask, allLinked } from "./core/goals.js";
@@ -34,7 +35,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.13.1";
+export const VERSION = "0.13.2";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -471,7 +472,37 @@ function openClaude() {
     + (list.length ? list.map((n) => itemHtml(n, { where: n.parent && n.parent !== "bag" ? title(islandOf(n.id) || n.parent) : "" }) + `<div class="row" style="justify-content:flex-end;margin:-4px 4px 8px"><button class="chip" data-act="unclaude" data-id="${n.id}">✓ ${esc(t("cl_handled"))}</button></div>`).join("")
       : `<div class="empty">${t("cl_empty")}</div>`)
     + `<button class="btn" data-act="claudechat" style="width:100%;margin-top:6px">${t("m_claude")}</button>`;
+  showSuggestions();
 }
+// R93 stage 2 · what Claude suggests: shown on top of the sheet; applied only on Accept (a delete asks again).
+let sgList = [];
+// In the owner's words: field names from the editor, place names, dates as "tomorrow" etc.
+function sgText(sg) {
+  if (sg.op !== "update") return describeSuggestion(store, sg);
+  const L = { title: "e_name", type: "e_kind", due: "e_due", time: "e_time", parent: "e_place", notes: "e_notes", url: "e_link", effort: "e_effort", repeat: "e_repeats", remind: "e_remind" };
+  const val = (k, v) => v == null || v === "" ? "—" : k === "parent" ? title(v) : k === "due" ? dueText(v) : k === "type" ? t("k_" + v) : k === "repeat" ? repeatText(v) : k === "remind" ? t("rm_" + v) : k === "forClaude" ? (v ? "✦" : "—") : String(v);
+  return `${store.get(sg.id)?.title || "?"}: ` + Object.entries(sg.fields).map(([k, v]) => `${L[k] ? t(L[k]) : k} ${val(k, v)}`).join(" · ");
+}
+async function showSuggestions() {
+  if (syncFlag() !== "on") return;
+  try { sgList = await sync.suggestions(); } catch (e) { return; }
+  if (sheetFor !== "claude" || !sgList.length) return;
+  const box = document.createElement("div"); box.className = "sgbox";
+  box.innerHTML = `<div class="sec">${t("sg_title", { n: sgList.length })}</div>` + sgList.map((sg, i) => `<div class="dvcard sg ${sg.op === "delete" ? "del" : ""}"><b dir="auto">${esc(sgText(sg))}</b>${sg.why ? `<small dir="auto">${esc(sg.why)}</small>` : ""}<div class="row" style="gap:6px;margin-top:6px"><button class="btn primary" data-act="sgok" data-i="${i}">${t(sg.op === "delete" ? "sg_delete" : "sg_ok")}</button><button class="chip" data-act="sgno" data-i="${i}">${t("sg_no")}</button></div></div>`).join("");
+  $("sheetBody").prepend(box);
+}
+$("sheetBody").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act=sgok],[data-act=sgno]"); if (!b || sheetFor !== "claude") return;
+  e.stopImmediatePropagation(); const sg = sgList[+b.dataset.i]; if (!sg) return;
+  if (b.dataset.act === "sgok") {
+    if (sg.op === "delete" && !confirm(t("sg_confirm", { t: store.get(sg.id)?.title || "" }))) return;
+    const r = applySuggestion(store, sg, { confirmed: sg.op === "delete" });
+    if (!r.ok) { toast(t("sg_fail")); return; }
+    try { await sync.answer(sg.sid, "accepted"); } catch (err) { /* applied here; the server hears later */ }
+    toast(t("sg_done"));
+  } else { try { await sync.answer(sg.sid, "dismissed"); } catch (err) { toast(t("dv_noNet")); return; } }
+  openClaude();
+}, true);
 const CLAUDE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg>';
 $("sheetBody").addEventListener("submit", (e) => {
   if (e.target.id !== "claudeForm") return;
@@ -1318,8 +1349,10 @@ if (bridge.android && Date.now() - Date.parse(lsGet("life-upd-at") || 0) > 20 * 
   // An approved device notices a new device asking to join (every minute, and every 10 s while the
   // Sync & devices sheet is open), so a request never waits unseen.
   const seenReq = new Set();
+  let sgSeen = 0;
   const lookForRequests = async () => {
     if (syncFlag() !== "on" || sync.state() !== "on") return;
+    try { const n = (await sync.suggestions()).length; if (n > sgSeen && sheetFor !== "claude") toast(t("sg_new", { n }), () => openClaude(), t("dv_open")); sgSeen = n; } catch (e) { /* offline */ }
     try {
       const reqs = await sync.pending();
       const fresh = reqs.filter((r) => !seenReq.has(r.id)); for (const r of reqs) seenReq.add(r.id);
