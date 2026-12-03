@@ -25,3 +25,7 @@ drop policy if exists sg_answer on public.suggestions;
 create policy sg_answer on public.suggestions for update to authenticated using (public.can_manage(vault_id)) with check (public.can_manage(vault_id));
 drop policy if exists sg_remove on public.suggestions;
 create policy sg_remove on public.suggestions for delete to authenticated using (public.can_manage(vault_id));
+
+-- Auto-grant is off in this project (see migration 1): every new table needs its grant, or every call gets
+-- "permission denied for table" before RLS is even asked.
+grant select, insert, update, delete on public.suggestions to authenticated;
