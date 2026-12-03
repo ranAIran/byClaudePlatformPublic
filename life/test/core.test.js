@@ -1089,3 +1089,21 @@ describe("R85/R75 Money and Studies districts", () => {
     expect(s.get("c3")?.title).toBe("עסק"); expect(s.get("t3").parent).toBe("c3");
   });
 });
+
+import { claudeInbox, markerOf } from "../app/core/claude.js";
+describe("R93 stage 1: notes for Claude", () => {
+  it("a capture that starts with @קלוד / לקלוד: / @claude is marked for Claude, and the marker is removed from the title", () => {
+    expect(markerOf("@קלוד תבדוק את הלינק של ביטוח לאומי")).toEqual({ forClaude: true, text: "תבדוק את הלינק של ביטוח לאומי" });
+    expect(markerOf("לקלוד: מה המספר של ישראכרט?")).toEqual({ forClaude: true, text: "מה המספר של ישראכרט?" });
+    expect(markerOf("@claude find the form")).toEqual({ forClaude: true, text: "find the form" });
+    expect(markerOf("לקנות חלב מחר")).toEqual({ forClaude: false, text: "לקנות חלב מחר" });
+    const s = fresh(); const id = s.capture("@קלוד מה המספר של ישראכרט מחר");
+    expect(s.get(id).forClaude).toBe(true); expect(s.get(id).title).not.toMatch(/קלוד/); expect(s.get(id).due).toBeTruthy();
+  });
+  it("the inbox lists open items marked for Claude, newest first; done ones drop out", () => {
+    const s = fresh(); const a = s.capture("@claude first"); const b = s.add({ type: "task", title: "second", parent: "work", forClaude: true });
+    s.add({ type: "task", title: "not for claude", parent: "work" });
+    expect(claudeInbox(s).map((n) => n.id)).toEqual([b, a]);
+    s.complete(b); expect(claudeInbox(s).map((n) => n.id)).toEqual([a]);
+  });
+});

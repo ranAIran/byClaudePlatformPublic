@@ -23,6 +23,7 @@ import { LANGS, makeT, pickLang, placeTitle } from "./core/i18n.js";
 import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
+import { claudeInbox } from "./core/claude.js";
 import { newerRelease, RELEASES_API, RELEASES_PAGE } from "./core/update.js";
 import { celebrationFor } from "./core/reward.js";
 import { goalBoard, timeLeft, progressView, stuckReason, STUCK_ANSWERS, STUCK_ACTION, STAKES, linkedTasks, linkSuggestions, goalsOfTask, allLinked } from "./core/goals.js";
@@ -33,7 +34,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.13.0";
+export const VERSION = "0.13.1";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -237,7 +238,8 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
   // R86 · addresses in the title are tappable in place; ones in the notes (and the item's own link) get a chip.
   const inTitle = new Set(urlsIn(n.title)), chips = [...new Set([n.url, ...urlsIn(n.notes)].filter((u) => u && !inTitle.has(u)))];
   const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("");
-  const titleHtml = linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
+  const claudeMark = n.forClaude && !n.done ? `<span class="clmark" title="${esc(t("cl_title"))}">✦</span>` : ""; // R93
+  const titleHtml = claudeMark + linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
   const sug = bag ? `<div class="row" style="gap:6px;flex-wrap:wrap">${(n.suggest.length ? n.suggest : ["home", "paperwork", "work"]).slice(0, 3).map((p, i) => `<button class="chip ${i === 0 ? "on" : ""}" data-act="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}</div>` : "";
   return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
 }
@@ -459,6 +461,30 @@ const dayChips = (on, name) => `<span class="pfdays" data-name="${name}">${DAYS.
 const daysText = (ds) => ds.map((d) => t("day" + d)).join(" ");
 const pickedDays = (el) => [...el.querySelectorAll('[data-act="pfday"].on')].map((b) => +b.dataset.d);
 const whenSet = (e) => e.source === "default" ? t("pf_default") : t(e.source === "learned" ? "pf_learned" : "pf_byMe", { d: new Date(e.at).toLocaleDateString(lang === "he" ? "he-IL" : undefined) });
+// R93 stage 1 · notes for Claude: everything marked for Claude in one place, and a box to write a new one.
+function openClaude() {
+  sheetFor = "claude"; $("sheet").hidden = false; $("menu").hidden = true; document.body.classList.add("sheet-open");
+  $("sheetTitle").textContent = t("cl_title"); $("sheetSub").textContent = t("cl_sub"); $("sheetDot").style.background = "#d9a6ff"; $("sheetDot").innerHTML = CLAUDE_ICON; $("sheetTabs").hidden = true;
+  const list = claudeInbox(store);
+  $("sheetBody").innerHTML = `<form class="addrow" id="claudeForm"><input dir="auto" maxlength="300" placeholder="${esc(t("cl_ph"))}" aria-label="${esc(t("cl_ph"))}"><button class="btn primary" style="padding:10px 14px">${t("cl_send")}</button></form>`
+    + `<p class="muted" style="font-size:12.5px;margin:4px 2px 10px">${t("cl_how")}</p>`
+    + (list.length ? list.map((n) => itemHtml(n, { where: n.parent && n.parent !== "bag" ? title(islandOf(n.id) || n.parent) : "" }) + `<div class="row" style="justify-content:flex-end;margin:-4px 4px 8px"><button class="chip" data-act="unclaude" data-id="${n.id}">✓ ${esc(t("cl_handled"))}</button></div>`).join("")
+      : `<div class="empty">${t("cl_empty")}</div>`)
+    + `<button class="btn" data-act="claudechat" style="width:100%;margin-top:6px">${t("m_claude")}</button>`;
+}
+const CLAUDE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg>';
+$("sheetBody").addEventListener("submit", (e) => {
+  if (e.target.id !== "claudeForm") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const inp = e.target.querySelector("input"), v = inp.value.trim(); if (!v) return;
+  const id = store.capture("@claude " + v); inp.value = ""; toast(t("cl_sent")); return id;
+}, true);
+$("sheetBody").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || sheetFor !== "claude") return;
+  if (b.dataset.act === "unclaude") { e.stopImmediatePropagation(); store.update(b.dataset.id, { forClaude: false }); }
+  if (b.dataset.act === "claudechat") { e.stopImmediatePropagation(); bridge.openExternal(lsGet("life-claude-url") || CLAUDE_CHAT); }
+}, true);
+
 function openProfile() {
   sheetFor = "profile"; $("sheet").hidden = false; $("menu").hidden = true; document.body.classList.add("sheet-open");
   $("sheetTitle").textContent = t("pf_title"); $("sheetSub").textContent = t("pf_sub"); $("sheetDot").style.background = "#6aa9ff"; $("sheetDot").innerHTML = pIcon("custom"); $("sheetTabs").hidden = true;
@@ -681,6 +707,7 @@ function openSheet(id) {
   if (String(id).startsWith("journal:")) return openJournal(id.slice(8));
   if (String(id).startsWith("goal:")) return openGoal(id.slice(5));
   if (id === "categories") return openCategories();
+  if (id === "claude") return openClaude();
   if (String(id).startsWith("shop:")) return openShop(id.slice(5));
   sheetFor = id; $("sheet").hidden = false; $("menu").hidden = true;
   const isBag = id === "bag";
@@ -770,6 +797,7 @@ function openEditor(id) {
   if (rv && ![...$("edRepeat").options].some((o) => o.value === rv)) $("edRepeat").add(new Option(repeatText(n.repeat), rv));
   $("edRepeat").value = rv;
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
+  $("edClaude").checked = !!n.forClaude; // R93
   const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
   $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged(); grow($("edTitle")); grow($("edNotes"));
 }
@@ -797,7 +825,7 @@ $("edClose").addEventListener("click", closeEditor);
 $("editorForm").addEventListener("submit", (e) => {
   e.preventDefault(); if (!editing) return;
   const task = $("edType").value === "task", rp = $("edRepeat").value;
-  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value };
+  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked };
   if (task) Object.assign(form, { time: $("edTime").value, remind: $("edRemind").value, due: $("edDue").value || ($("edTime").value ? isoIn(0) : ""), effort: +$("edEffort").dataset.v, steps: readSteps(), repeat: rp ? { every: +rp.split(":")[0], unit: rp.split(":")[1] } : null });
   const r = applyEdit(store, editing, form);
   if (!r.ok) { $("edError").textContent = t(r.field === "due" ? "errDate" : r.field === "parent" ? "errPlace" : "errTitle"); $(r.field === "due" ? "edDue" : r.field === "parent" ? "edPlace" : "edTitle")?.focus(); return; }
@@ -1115,6 +1143,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "profile") openProfile();
   if (act === "devices") openDevices();
   if (act === "journal") openJournal("actions");
+  if (act === "forclaude") openClaude();
   if (act === "quality") { lsSet("life-quality", quality === "enhanced" ? "light" : "enhanced"); location.reload(); }
   if (act === "theme") { const next = document.documentElement.dataset.theme === "faded" ? "contrast" : "faded"; document.documentElement.dataset.theme = next; lsSet("life-theme", next); applyLang(); }
   if (act === "lang") { lang = lang === "he" ? "en" : "he"; lsSet("life-lang", lang); t = makeT(lang); applyLang(); }

@@ -57,6 +57,10 @@ if (cmd === "request") {
   const items = store.all().filter((n) => !n.system || n.title !== n.id);
   const mine = items.filter((n) => !n.system);
   console.log(`Vault opened (read-only). ${mine.length} items, ${store.journal().length} log entries, ${store.inputs().length} raw inputs.`);
+  const inbox = mine.filter((n) => n.forClaude && !n.done); // R93: what the owner marked for Claude comes first
+  console.log(`\n✦ For Claude (${inbox.length}):`);
+  for (const n of inbox) console.log(`  ✦ [${n.type}] ${n.title}${n.due ? "  due " + n.due : ""}${n.notes ? "  · notes: " + n.notes.replace(/\s+/g, " ").slice(0, 200) : ""}  · in ${n.parent} · ${n.updated}`);
+  console.log("\nEverything:");
   for (const n of mine) console.log(`- [${n.type}] ${n.title}${n.due ? "  due " + n.due : ""}${n.done ? "  (done)" : ""}  · in ${n.parent ?? "—"} · updated ${n.updated}`);
   const renamed = store.all().filter((n) => n.system && n.kind === "island");
   console.log("Places:", renamed.map((n) => n.title).join(", "));

@@ -473,6 +473,23 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await p.evaluate(() => window.__life.ui.closeSheet());
   check(doneNow && /Undo me please/.test(toastTxt) && !after.done && after.xp === xp0, `R89 tick then Undo: done ${doneNow} → ${after.done}, XP ${xp0} → ${after.xp} ("${toastTxt.trim()}")`);
 }
+// R93 stage 1 · the "For Claude" sheet: write a note, it shows with ✦; an item marked in the editor joins it; "Handled" takes it out.
+{
+  await p.evaluate(() => window.__life.ui.closeSheet?.());
+  await p.tap("#menuBtn"); await p.waitForTimeout(300); await p.tap('#menu [data-act="forclaude"]'); await p.waitForTimeout(400);
+  await p.fill("#claudeForm input", "check the Isracard number"); await p.press("#claudeForm input", "Enter"); await p.waitForTimeout(400);
+  const one = await p.evaluate(() => [...document.querySelectorAll("#sheetBody .item .t")].map((x) => x.textContent));
+  const tid = await p.evaluate(() => window.__life.store.add({ type: "task", title: "Call the bank", parent: "money" }));
+  await p.evaluate((id) => window.__life.ui.openEditor(id), tid); await p.waitForTimeout(300);
+  await p.check("#edClaude"); await p.click("#edSave"); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__life.ui.openSheet("claude")); await p.waitForTimeout(400);
+  const two = await p.evaluate(() => document.querySelectorAll("#sheetBody .item").length);
+  await p.screenshot({ path: `${out}/v-forclaude.png` });
+  await p.click(`[data-act=unclaude][data-id="${tid}"]`); await p.waitForTimeout(300);
+  const left = await p.evaluate(() => document.querySelectorAll("#sheetBody .item").length);
+  await p.evaluate(() => window.__life.ui.closeSheet());
+  check(one.some((x) => x.includes("✦") && x.includes("Isracard")) && two === 2 && left === 1, `R93 For Claude: a note with ✦ (${one[0]}), an item marked in the editor joins (${two}), Handled takes it out (${left})`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);
