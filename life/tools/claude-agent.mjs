@@ -3,6 +3,7 @@
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs request   → prints the 6-digit code
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs read      → after approval: what is in the vault
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs log       → the whole action log, per device
+//   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs export <file.json> → everything decrypted (private: never commit)
 //   NODE_USE_ENV_PROXY=1 node life/tools/claude-agent.mjs suggest '<json>' → send a suggestion (the owner accepts or dismisses it)
 // Its keys and sign-in live only in AGENT_DIR (default: a folder in the session's scratch space),
 // never in the repository. Nothing is ever written to the vault from here.
@@ -72,6 +73,13 @@ if (cmd === "request") {
   const renamed = store.all().filter((n) => n.system && n.kind === "island");
   console.log("Places:", renamed.map((n) => n.title).join(", "));
   console.log("Profile:", JSON.stringify(store.profile().workWeek));
+  if (cmd === "export") { // everything decrypted, as one JSON file for the owner (never commit it: it is private data)
+    const { writeFileSync } = await import("node:fs");
+    let suggestions = []; try { suggestions = await sync.suggestions(); } catch (e) { /* none */ }
+    const out = process.argv[3] || "life-export.json";
+    writeFileSync(out, JSON.stringify({ exportedAt: new Date().toISOString(), ...store.snapshot(), journal: store.journal(), inputs: store.inputs(), profile: store.profile(), openSuggestions: suggestions }, null, 1));
+    console.log("Exported to", out); process.exit(0);
+  }
   if (cmd === "log") { // the whole action log, for tracing a sync or saving problem
     for (const e of store.journal()) console.log(`  ${e.at} ${e.device.padEnd(16)} ${e.op.padEnd(7)} ${(e.id || "").slice(0, 8)} ${e.after?.title ?? (e.fields || []).join(",")}`);
     process.exit(0);
