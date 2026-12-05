@@ -35,7 +35,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.14.0";
+export const VERSION = "0.14.1";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -1388,6 +1388,12 @@ function qcSave(source = "text") {
   navigator.vibrate?.(12);
 }
 $("qcSave").addEventListener("click", () => qcSave());
+// On a phone the keyboard takes half the screen: fold the buttons into one row while typing (CSS body.qc-typing).
+// A tap on a folded button keeps the box focused, so the keyboard stays up for the next line.
+const coarsePtr = window.matchMedia?.("(pointer: coarse)").matches;
+$("qcText").addEventListener("focus", () => { if (coarsePtr) document.body.classList.add("qc-typing"); });
+$("qcText").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("qcText")) document.body.classList.remove("qc-typing"); }, 150));
+$("qcPad").addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing") && !e.target.closest("#qcCam,#qcImgs,#qcScan")) e.preventDefault(); });
 // Text saved in the moment before the app had loaded (see index.html) is added now.
 try { const q = JSON.parse(localStorage.getItem("life-qc-queue") || "[]"); localStorage.removeItem("life-qc-queue"); for (const e of q) qcAdd(e.text.split("\n").map((l) => l.trim()).filter(Boolean), { claude: e.claude }); if (q.length) toast(t("inBag")); } catch (e) { /* nothing waiting */ }
 // Voice: tap = listen and write into the box; hold = talk, and letting go saves at once.

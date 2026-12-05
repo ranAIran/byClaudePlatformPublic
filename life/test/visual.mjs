@@ -515,6 +515,15 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.fill("#qcText", "call the dentist tomorrow\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const s1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => /^call the dentist/i.test(n.title)), b = L.find((n) => /^buy batteries$/i.test(n.title)); return { a: !!a?.forClaude && !!a?.due, b: !!b?.forClaude, empty: document.getElementById("qcText").value === "" }; });
   await q.screenshot({ path: `${out}/v-r95-capture.png` });
+  const s1b = await q.evaluate(() => { const t = document.getElementById("toast").getBoundingClientRect(), c = document.getElementById("qcCard").getBoundingClientRect(); return { toastBottom: Math.round(t.bottom), cardTop: Math.round(c.top), shown: !document.getElementById("toast").hidden }; });
+  await q.focus("#qcText"); await q.setViewportSize({ width: 412, height: 520 }); await q.waitForTimeout(200); // the keyboard takes the lower part of the screen
+  const s1c = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { typing: document.body.classList.contains("qc-typing"), nav: getComputedStyle(document.getElementById("qnav")).display, save: Math.round(r("qcSave").bottom), mic: Math.round(r("qcMic").bottom), h: innerHeight }; });
+  await q.screenshot({ path: `${out}/v-r95-typing.png` });
+  await q.fill("#qcText", "one more"); await q.click("#qcSave"); await q.waitForTimeout(200);
+  const s1d = await q.evaluate(() => ({ focused: document.activeElement?.id, saved: window.__life.store.all().some((n) => /^one more$/i.test(n.title)) }));
+  await q.evaluate(() => document.activeElement.blur()); await q.setViewportSize({ width: 412, height: 915 }); await q.waitForTimeout(300);
+  check(s1b.shown && s1b.toastBottom <= s1b.cardTop, `R95 the saved toast does not cover the box (${JSON.stringify(s1b)})`);
+  check(s1c.typing && s1c.nav === "none" && s1c.save <= s1c.h && s1c.mic <= s1c.h && s1d.saved && s1d.focused === "qcText", `R95 typing folds the buttons into a row above the keyboard; Save keeps the keyboard up (${JSON.stringify({ ...s1c, ...s1d })})`);
   await q.click('#qnav [data-nav="city"]'); await q.waitForFunction(() => window.__life.looping(), null, { timeout: 120000 });
   await q.click("#to2d"); await q.waitForTimeout(300);
   const s2 = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping(), cards: document.querySelectorAll(".c2d").length }));

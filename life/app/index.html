@@ -432,6 +432,15 @@ html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e
 #qcSave .ql{top:50%;left:auto;right:auto;inset-inline-start:auto;transform:translateY(-50%);margin:0;left:108%;color:#ffc94d;font-weight:700;font-size:15px;line-height:1.25;text-align:start}
 #qcSave .ql small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
 #qcSave:disabled{filter:saturate(.4) brightness(.8)}
+body.scr-qc #toast,body.scr-c2 #toast{top:calc(8px + var(--top));max-width:calc(100vw - 24px)}
+/* R95 · while typing on a phone the round buttons fold into one row above the keyboard; the nav steps aside */
+body.qc-typing #qnav{display:none}
+body.qc-typing #qc{padding-bottom:calc(8px + var(--bot))}
+body.qc-typing #qcPad{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;aspect-ratio:auto;margin-top:8px}
+body.qc-typing #qcPad .ring,body.qc-typing #qcPad .qb .ql{display:none}
+body.qc-typing #qcPad .qb{position:static;width:52px;flex:none;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+body.qc-typing #qcPad #qcMic{order:-1;width:60px;box-shadow:0 0 0 6px rgba(255,107,107,.14)}
+body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-width:170px;height:52px;border-radius:26px;box-shadow:0 0 0 5px rgba(255,201,77,.14)}
 #qnav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(10px + var(--bot));background:rgba(17,14,24,.94);border-top:1px solid var(--line)}
 #qnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 0}
 #qnav button.on{color:#ffc94d} #qnav svg{width:24px;height:24px}
