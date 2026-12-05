@@ -403,6 +403,51 @@ html[data-theme="faded"] .item .t .ulink{color:#1f6fb8}
 .lu-card b{font-size:30px;font-weight:800;margin-top:12px;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .lu-card span{color:#ffe7c2;font-weight:600;font-size:15px}
 @keyframes luIn{from{opacity:0}} @keyframes luPop{from{transform:translateY(-8vh) scale(.4);opacity:0}} @keyframes spin{to{transform:rotate(360deg)}}
+
+/* R95 · quick capture first, 2D city, 3D only on demand */
+body:not(.scr-c3) #viewCtl,body:not(.scr-c3) #dock,body:not(.scr-c3) #hint,body:not(.scr-c3) #labels,body:not(.scr-c3) #back,body.scr-qc #quests{display:none!important}
+body.scr-c3 #qnav,body.scr-c3 #qc,body.scr-c3 #city2d{display:none!important}
+.scr{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:calc(var(--hudH,84px) + 6px) 14px calc(84px + var(--bot));background:radial-gradient(120% 60% at 50% 0%,#2c2452,#14111c 62%)}
+html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e9e 55%,#b9839a 100%)}
+.scr[hidden]{display:none}
+#qcCard{flex:1 1 auto;min-height:110px;display:flex;flex-direction:column;background:var(--panel-solid);border:1px solid var(--line);border-radius:22px;padding:12px 14px 10px}
+#qcText{flex:1;width:100%;min-height:70px;background:none;border:0;outline:none;resize:none;color:var(--ink);font:inherit;font-size:19px;line-height:1.5}
+#qcText::placeholder{color:var(--faint)}
+.qcrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+#qcClaude{border:1px solid #d9a6ff66;color:#d9a6ff;background:none;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px}
+#qcClaude[aria-pressed="true"]{background:#d9a6ff;color:#2a1640;font-weight:700}
+#qcPad{position:relative;flex:none;align-self:center;width:min(390px,100%,calc(100dvh - var(--hudH,84px) - 300px));min-width:230px;aspect-ratio:390/420;margin-top:10px}
+#qcPad .ring{position:absolute;left:7.7%;top:4.8%;width:84.6%;aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(255,255,255,.12);pointer-events:none}
+.qb{position:absolute;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 26px rgba(0,0,0,.45);padding:0;color:#fff;transition:transform .12s}
+.qb:active{transform:scale(.94)} .qb svg{width:42%;height:42%}
+.qb .ql{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:5px;white-space:nowrap;font-size:13px;color:var(--muted);pointer-events:none}
+#qcMic{width:43.6%;left:38.5%;top:22.9%;border:0;background:radial-gradient(circle at 35% 30%,#ff9c8f,#e2445c 60%,#9e1f45);box-shadow:0 0 0 12px rgba(255,107,107,.13),0 0 0 26px rgba(255,107,107,.06),0 18px 40px rgba(226,68,92,.4)}
+#qcMic .ql{color:#fff;font-weight:700}
+#qcMic.live{animation:qpulse 1s ease-in-out infinite;background:radial-gradient(circle at 35% 30%,#ffb4a8,#ff3b5c 60%,#b0123c)}
+@keyframes qpulse{50%{box-shadow:0 0 0 20px rgba(255,107,107,.2),0 0 0 40px rgba(255,107,107,.08),0 18px 40px rgba(226,68,92,.4)}}
+#qcCam{width:31.3%;left:4.6%;top:1.9%;background:radial-gradient(circle at 35% 30%,#3a6a92,#1b2638);color:#7ad1ff}
+#qcImgs{width:26.7%;left:67.2%;top:0;background:radial-gradient(circle at 35% 30%,#357a5c,#182a24);color:#9ef0c2}
+#qcScan{width:23.6%;left:8.7%;top:42.4%;background:radial-gradient(circle at 35% 30%,#56407a,#231b33);color:#d9a6ff}
+#qcSave{width:32.8%;left:25.1%;top:67.1%;border:0;background:radial-gradient(circle at 35% 30%,#ffe9a6,#ffb22e 60%,#e0800c);color:#3b2500;box-shadow:0 0 0 10px rgba(255,201,77,.14),0 16px 36px rgba(255,159,28,.35)}
+#qcSave .ql{top:50%;left:auto;right:auto;inset-inline-start:auto;transform:translateY(-50%);margin:0;left:108%;color:#ffc94d;font-weight:700;font-size:15px;line-height:1.25;text-align:start}
+#qcSave .ql small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+#qcSave:disabled{filter:saturate(.4) brightness(.8)}
+#qnav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(10px + var(--bot));background:rgba(17,14,24,.94);border-top:1px solid var(--line)}
+#qnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 0}
+#qnav button.on{color:#ffc94d} #qnav svg{width:24px;height:24px}
+#qnav b{position:absolute;top:0;left:calc(50% + 8px);background:var(--bad);color:#fff;border-radius:99px;font-size:10.5px;padding:0 5px;min-width:16px}
+#qnav b.gold{background:#ffc94d;color:#3b2500}
+#c2seg{display:flex;gap:6px;flex:none}
+#c2seg button{flex:1;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--muted);font:inherit;font-size:13px}
+#c2seg button.on{background:#ffc94d;border-color:#ffc94d;color:#3b2500;font-weight:700}
+#c2grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;overflow:auto;padding:4px 2px 6px}
+.c2d{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:112px;padding:10px 9px 9px;border-radius:18px;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 0 rgba(0,0,0,.28);color:#fff;font:inherit;text-align:start;transition:transform .12s}
+.c2d:active{transform:scale(.96)} .c2d svg{width:26px;height:26px} .c2d b{font-size:14.5px;text-shadow:0 1px 2px rgba(0,0,0,.35)} .c2d small{font-size:11.5px;opacity:.9}
+.c2d .badge{border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;color:#10131c;background:rgba(255,255,255,.85)}
+.c2d[data-state="overdue"] .badge{background:#ff7a6b} .c2d[data-state="soon"] .badge{background:#ffd166} .c2d[data-state="clear"] .badge{background:#5fe09a}
+.c2d[data-state="overdue"]{outline:3px solid #fff;box-shadow:0 0 20px rgba(255,122,107,.55),0 6px 0 rgba(0,0,0,.28)}
+.c2d[data-state="clear"]{opacity:.6;filter:saturate(.6)}
+#c2bag{margin-top:10px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-radius:14px;background:var(--panel-solid);border:1px dashed rgba(255,201,77,.5);color:var(--ink);font:inherit;font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -432,8 +477,38 @@ html[data-theme="faded"] .item .t .ulink{color:#1f6fb8}
   <button id="back" class="pill" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> <span data-i18n="cityHome">City · </span><b>Home</b></button>
 </div>
 
+<!-- R95 · the first screen: quick capture. The 3D city starts only when the City is opened. -->
+<section id="qc" class="scr" aria-label="Capture" data-i18n-aria="s_capture">
+  <div id="qcCard">
+    <textarea id="qcText" rows="4" placeholder="What's on your mind? One line = one item." data-i18n-ph="qc_ph" aria-label="Capture" data-i18n-aria="s_capture"></textarea>
+    <div class="qcrow"><button type="button" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button><span id="qcCount"></span></div>
+  </div>
+  <div id="qcPad">
+    <div class="ring"></div>
+    <button type="button" class="qb" id="qcCam" aria-label="Photo" data-i18n-aria="s_photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="ql" data-i18n="qc_cam">Photo</span></button>
+    <button type="button" class="qb" id="qcImgs" aria-label="Images" data-i18n-aria="qc_imgs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="15" height="13" rx="2"/><path d="M6 21h15V8M5 16l4-4 3 3 2-2 4 4"/></svg><span class="ql" data-i18n="qc_imgs">Images</span></button>
+    <button type="button" class="qb" id="qcScan" aria-label="Scan a document" data-i18n-aria="s_scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10"/></svg><span class="ql" data-i18n="qc_scan">Scan</span></button>
+    <button type="button" class="qb" id="qcMic" aria-label="Speak" data-i18n-aria="s_speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="ql" data-i18n="qc_hold">Hold to talk</span></button>
+    <button type="button" class="qb" id="qcSave" aria-label="Save to the bag" data-i18n-aria="qc_save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="ql"><span data-i18n="qc_saveL">Save</span><small id="qcSaveN"></small></span></button>
+  </div>
+  <input type="file" id="qcImgInput" accept="image/*" multiple hidden>
+</section>
+<section id="city2d" class="scr" hidden aria-label="City">
+  <div id="c2seg"><button type="button" data-cm="2d" data-i18n="c2_2d">2D city · saver</button><button type="button" data-cm="3d" data-i18n="c2_3d">3D city</button></div>
+  <div id="c2grid"></div>
+  <button type="button" id="c2bag"><span id="c2bagT"></span><u data-i18n="c2_open">Open</u></button>
+</section>
+<nav id="qnav">
+  <button type="button" data-nav="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="nav_qc">Capture</span></button>
+  <button type="button" data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></svg><span data-i18n="today">Today</span><b id="qnToday" hidden></b></button>
+  <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span data-i18n="nav_bag">Bag</span><b id="qnBag" class="gold" hidden></b></button>
+  <button type="button" data-nav="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2.5 4L17 12H5"/></svg><span data-i18n="nav_goals">Goals</span></button>
+  <button type="button" data-nav="city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6-4v15M9 21V4l6 3v14M15 21V9l6 2v10"/></svg><span data-i18n="nav_city">City</span></button>
+</nav>
 <div id="hint" class="pill" hidden data-i18n="s_hint">Tap a building to open it. Drag to move, twist to turn.</div>
 <div id="viewCtl">
+  <button class="hudbtn float" id="toQc" aria-label="Capture" data-i18n-aria="nav_qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="hudbtn float" id="to2d" aria-label="2D city" data-i18n-aria="c2_2d"><b style="font-size:13px">2D</b></button>
   <button class="hudbtn float" id="walkBtn" aria-label="Walk in the city" data-i18n-aria="s_walk" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.500" r="1.800"/><path d="M9.500 21l2-5.500-2.500-2.500 1.500-5 3.500 1.500 2.500 3.500M10.500 8L7 10v3.500M14.500 21l-.5-4.500"/></svg></button>
   <button class="hudbtn float" id="rotL" aria-label="Turn the view left" data-i18n-aria="s_turnL"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/></svg></button>
   <button class="hudbtn float" id="rotR" aria-label="Turn the view right" data-i18n-aria="s_turnR"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 4v4.500h-4.500"/></svg></button>
@@ -542,6 +617,12 @@ html[data-theme="faded"] .item .t .ulink{color:#1f6fb8}
 <div id="toast" hidden></div>
 <div id="renderer"></div>
 <div id="splash"><div class="sun"></div><b>Life Archipelago</b><span id="splashMsg" data-i18n="splash">Lighting up your city…</span><small id="splashVer"></small></div>
+<script>
+// R95 · a Save tapped before the app has loaded is kept and added as soon as it is ready.
+(function(){var b=document.getElementById("qcSave"),x=document.getElementById("qcText");b.addEventListener("click",function(){if(window.__qcReady||!x.value.trim())return;try{var q=JSON.parse(localStorage.getItem("life-qc-queue")||"[]");q.push({text:x.value,claude:document.getElementById("qcClaude").getAttribute("aria-pressed")==="true"});localStorage.setItem("life-qc-queue",JSON.stringify(q));x.value="";}catch(e){}});
+document.getElementById("qcClaude").addEventListener("click",function(e){if(window.__qcReady)return;var t=e.currentTarget;t.setAttribute("aria-pressed",t.getAttribute("aria-pressed")==="true"?"false":"true");});
+if(!/[?&]city/.test(location.search)){document.body.classList.add("scr-qc");var s=document.getElementById("splash");if(s)s.hidden=true;}})();
+</script>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

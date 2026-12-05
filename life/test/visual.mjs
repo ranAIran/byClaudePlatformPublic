@@ -14,7 +14,7 @@ const server = createServer(async (req, res) => {
   try { const p = normalize(join(root, decodeURIComponent(req.url.split("?")[0]))); if (!p.startsWith(root)) throw 0; const f = p.endsWith("/") ? join(p, "index.html") : p; res.writeHead(200, { "content-type": types[extname(f)] || "application/octet-stream" }); res.end(await readFile(f)); }
   catch (e) { res.writeHead(404); res.end(); }
 }).listen(0);
-const base = `http://localhost:${server.address().port}/life/app/`;
+const base = `http://localhost:${server.address().port}/life/app/?city=3d`; // R95: the tests start in the 3D city
 const out = process.argv[2] || ".";
 const failures = [];
 const check = (ok, msg) => { console.log((ok ? "PASS " : "FAIL ") + msg); if (!ok) failures.push(msg); };
@@ -340,7 +340,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const nctx = await b.newContext({ ...devices["Pixel 7"], viewport: { width: 360, height: 760 }, deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
   await nctx.addInitScript(() => { try { localStorage.setItem("life-lang", "he"); } catch (e) {} });
   const n = await nctx.newPage(); n.on("pageerror", (e) => errs.push("narrow: " + e.message));
-  await n.goto(base + "?notoday");
+  await n.goto(base + "&notoday");
   const splashVer = await n.waitForFunction(() => document.getElementById("splashVer")?.textContent, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => "");
   await n.waitForFunction(() => window.__life?.ready, null, { timeout: 180000 }); await n.waitForTimeout(500);
   const box = await n.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { hud: [r("hudMain").left, r("hudMain").right], btn: [r("menuBtn").left, r("menuBtn").right], sync: [r("syncBtn").left, r("syncBtn").right, r("syncBtn").width], vw: innerWidth }; });
@@ -390,7 +390,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const lc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
   await lc.addInitScript(() => { try { localStorage.setItem("life-lang", "he"); } catch (e) {} });
   const q = await lc.newPage(); q.on("pageerror", (e) => errs.push("link: " + e.message));
-  await q.goto(base + "?notoday"); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 180000 }); await q.waitForTimeout(500);
+  await q.goto(base + "&notoday"); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 180000 }); await q.waitForTimeout(500);
   const ids = await q.evaluate(() => {
     const s = window.__life.store, day = new Date(Date.now() + 864e5), iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
     const g = s.addGoal("עד מחר בערב בחרתי פריט מהרשימה של הכיתה").id; s.setStakes(g, "hard");
@@ -505,6 +505,28 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const after = await p.evaluate(({ a, n }) => ({ a: window.__life.store.get(a), gone: !window.__life.store.get(n), by: window.__life.store.journal().at(-1).by, left: document.querySelectorAll(".sgbox .sg").length }), r);
   await p.evaluate(() => { localStorage.removeItem("life-sync"); window.__life.ui.closeSheet(); }); await p.unroute(/supabase\.co/);
   check(r.cards === 2 && after.a.type === "task" && after.a.parent === "money" && after.gone && after.by === "claude" && after.left === 0, `R93 suggestions: ${r.cards} shown, accepted update (${after.a.type}, ${after.a.parent}), confirmed delete (${after.gone}), logged by ${after.by}`);
+}
+// R95 · the app opens on quick capture with no GPU; lines become items; ✦ marks them for Claude; the 2D city never asks for the GPU.
+{
+  const plain = base.replace("?city=3d", "");
+  const q = await ctx.newPage(); q.on("pageerror", (e) => errs.push("R95 " + e.message));
+  await q.goto(plain + "?notoday"); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  const s0 = await q.evaluate(() => ({ screen: window.__life.screen(), gpu: window.__life.gpuStarted(), sheet: !document.getElementById("sheet").hidden, qc: !document.getElementById("qc").hidden }));
+  await q.fill("#qcText", "call the dentist tomorrow\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
+  const s1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => /^call the dentist/i.test(n.title)), b = L.find((n) => /^buy batteries$/i.test(n.title)); return { a: !!a?.forClaude && !!a?.due, b: !!b?.forClaude, empty: document.getElementById("qcText").value === "" }; });
+  await q.screenshot({ path: `${out}/v-r95-capture.png` });
+  await q.click('#qnav [data-nav="city"]'); await q.waitForFunction(() => window.__life.looping(), null, { timeout: 120000 });
+  await q.click("#to2d"); await q.waitForTimeout(300);
+  const s2 = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping(), cards: document.querySelectorAll(".c2d").length }));
+  await q.close();
+  const r = await ctx.newPage(); await r.goto(plain + "?city=2d&notoday"); await r.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await r.waitForTimeout(500);
+  const s3 = await r.evaluate(() => ({ screen: window.__life.screen(), gpu: window.__life.gpuStarted(), cards: document.querySelectorAll(".c2d").length, top: document.querySelector(".c2d").getBoundingClientRect().top, hud: document.getElementById("hud").getBoundingClientRect().bottom }));
+  await r.screenshot({ path: `${out}/v-r95-city2d.png` });
+  await r.evaluate(() => localStorage.removeItem("life-city")); await r.close();
+  check(s0.screen === "qc" && !s0.gpu && !s0.sheet && s0.qc, `R95 opens on quick capture, no GPU, no sheet (${JSON.stringify(s0)})`);
+  check(s1.a && s1.b && s1.empty, `R95 two lines → two items marked for Claude, date understood (${JSON.stringify(s1)})`);
+  check(s2.screen === "c2" && !s2.looping && s2.cards >= 8, `R95 3D → 2D stops the 3D loop (${JSON.stringify(s2)})`);
+  check(s3.screen === "c2" && !s3.gpu && s3.cards >= 8 && s3.top >= s3.hud, `R95 the 2D city starts without the GPU, cards below the bar (${JSON.stringify(s3)})`);
 }
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();

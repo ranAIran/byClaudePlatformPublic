@@ -4,6 +4,9 @@
 export const LANGS = { en: "English", he: "עברית" };
 
 const en = {
+  qc_ph: "What's on your mind? One line = one item. Dates and times are understood (\"tomorrow at 9\").", qc_claude: "✦ For Claude", qc_cam: "Photo", qc_imgs: "Images", qc_scan: "Scan", qc_hold: "Hold to talk", qc_save: "Save to the bag", qc_saveL: "Save",
+  qc_lines: "{n} lines = {n} items", qc_items: "{n} to the bag", qc_savedN: "{n} items in your bag", qc_imgsSaved: "{n} images in your bag",
+  nav_qc: "Capture", nav_bag: "Bag", nav_goals: "Goals", nav_city: "City", c2_2d: "2D city · saver", c2_3d: "3D city", c2_open: "Open", c2_bagN: "👜 {n} things wait in the bag", c2_bag0: "👜 The bag is empty",
   appName: "Life Archipelago", level: "Level {n} · Life explorer", levelAria: "Level {n}", today: "Today", openToday: "Open Today",
   overdueD: "overdue {n}d", dueToday: "today", tomorrow: "tomorrow", inDays: "in {n} days",
   nOverdue: "{n} overdue", nDueSoon: "{n} due soon", nOpen: "{n} open", allClear: "all clear", allClearCap: "All clear", nToday: "{n} today", nThisWeek: "{n} this week",
@@ -98,6 +101,9 @@ const en = {
 };
 
 const he = {
+  qc_ph: "מה עובר לך בראש? שורה = פריט. תאריכים ושעות יובנו לבד (״מחר ב-9״).", qc_claude: "✦ לClaude", qc_cam: "צילום", qc_imgs: "תמונות", qc_scan: "סריקה", qc_hold: "החזק לדבר", qc_save: "שמירה בתיק", qc_saveL: "שמירה",
+  qc_lines: "{n} שורות = {n} פריטים", qc_items: "{n} לתיק", qc_savedN: "{n} פריטים בתיק", qc_imgsSaved: "{n} תמונות בתיק",
+  nav_qc: "קלט", nav_bag: "תיק", nav_goals: "מטרות", nav_city: "עיר", c2_2d: "עיר 2D · חסכוני", c2_3d: "עיר 3D", c2_open: "פתיחה", c2_bagN: "👜 בתיק מחכים {n} פריטים למיון", c2_bag0: "👜 התיק ריק",
   appName: "Life Archipelago", level: "רמה {n} · חוקר/ת חיים", levelAria: "רמה {n}", today: "היום", openToday: "פתיחת היום",
   overdueD: "באיחור {n} ימים", dueToday: "היום", tomorrow: "מחר", inDays: "בעוד {n} ימים",
   nOverdue: "{n} באיחור", nDueSoon: "{n} בקרוב", nOpen: "{n} פתוחות", allClear: "הכול נעשה", allClearCap: "הכול נעשה", nToday: "{n} היום", nThisWeek: "{n} השבוע",

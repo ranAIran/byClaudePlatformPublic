@@ -35,10 +35,13 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.13.2";
+export const VERSION = "0.14.0";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
+// R95 · screens: "qc" quick capture (first), "c2" the 2D city, "c3" the 3D city. ?city opens the city at start.
+let screen = "qc";
+let cityMode = (() => { const q = params.get("city"); if (q === "2d" || q === "3d") return q; try { return localStorage.getItem("life-city") === "2d" ? "2d" : "3d"; } catch (e) { return "3d"; } })();
 const saved = await openSavedBackend(); // R19: IndexedDB, moved over from localStorage on first start
 // R51 · one id per device, made on first start and kept; the log records which device did what.
 const deviceId = (() => { try { let d = localStorage.getItem("life-device"); if (!d) { d = (/; wv\)|Android.*Version\//.test(navigator.userAgent) ? "phone-" : "web-") + Math.random().toString(36).slice(2, 8); localStorage.setItem("life-device", d); } return d; } catch (e) { return "web-unknown"; } })();
@@ -87,8 +90,16 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
 $("stage").append(renderer.domElement);
-try { await renderer.init(); } catch (e) { $("splashMsg").textContent = t("cantStart3d"); throw e; }
-const backendName = renderer.backend?.isWebGPUBackend ? "WebGPU" : "WebGL2";
+// R95 · the GPU is asked for only when the 3D city is opened, never at start-up and never in the 2D city.
+let backendName = "—", gpuReady = null, looping = false;
+function start3d() {
+  if (!gpuReady) gpuReady = renderer.init().then(() => {
+    backendName = renderer.backend?.isWebGPUBackend ? "WebGPU" : "WebGL2";
+    $("renderer").textContent = `v${VERSION} · ${backendName}`;
+  }).catch((e) => { gpuReady = null; toast(t("cantStart3d")); throw e; });
+  return gpuReady.then(() => { if (!looping && screen === "c3") { looping = true; last = performance.now(); renderer.setAnimationLoop(frame); } });
+}
+function stop3d() { if (looping) { renderer.setAnimationLoop(null); looping = false; } }
 // R64 · Android may take the GPU away while the app is in the background; the city then stays black
 // behind its labels. Notice the loss and reload once the app is visible again (everything is saved).
 let gpuLost = false;
@@ -1098,14 +1109,15 @@ async function onShare(p) {
   if (n.images?.length) Object.assign(n, await media.storeImages(n.images));
   const shid = store.add(n); store.input("share", [p?.title, p?.text, p?.url].filter(Boolean).join(" · ") || "(file)", shid); toast(t("sharedIn")); openSheet("bag");
 }
-function onVoice(text) { if (!text) return; viaVoice = true; $("capInput").value = text; $("capForm").requestSubmit(); }
+function onVoice(text) { if (!text) return; if (screen === "qc") return qcVoice(text, true); viaVoice = true; $("capInput").value = text; $("capForm").requestSubmit(); }
 function onBack() {
   if (!$("editor").hidden) { closeEditor(); return true; }
   if (!$("feedback").hidden) { $("feedback").hidden = true; return true; }
   if (!$("menu").hidden) { $("menu").hidden = true; return true; }
   if (!$("searchBox").hidden) { $("searchBox").hidden = true; return true; }
   if (!$("sheet").hidden) { closeSheet(); return true; }
-  if (view === "home") { fly("map"); return true; }
+  if (screen === "c3" && view === "home") { fly("map"); return true; }
+  if (screen !== "qc") { showScreen("qc"); return true; }
   return false;
 }
 // R21 · deep links from shortcuts, the widget, the tile, reminders, NFC tags and QR codes.
@@ -1247,9 +1259,9 @@ function toast(text, undo, label = t("undo")) {
 // ---------- loop ----------
 store.on(() => { renderHud(); refreshSheet(); syncReminders(); });
 renderHud();
-$("renderer").textContent = `v${VERSION} · ${backendName}`;
+$("renderer").textContent = `v${VERSION}`;
 let T = 0, last = performance.now(), frames = 0;
-renderer.setAnimationLoop(() => {
+function frame() {
   const now = performance.now(), real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; T += dt;
   const w = world(), v = w.v, ease = (k) => 1 - Math.exp(-k * Math.min(0.3, real)); // camera moves keep real time, even at low frame rates
   if (w.zoomGoal) { v.zoom += (w.zoomGoal - v.zoom) * ease(6); if (Math.abs(v.zoom - w.zoomGoal) < 0.002) { v.zoom = w.zoomGoal; w.zoomGoal = 0; } }
@@ -1285,11 +1297,12 @@ renderer.setAnimationLoop(() => {
   w.post.render();
   placeLabels();
   if (frames === 3) {
-    $("splash").classList.add("out"); setTimeout(() => $("splash")?.remove(), 700);
-    setTimeout(autoBackup, 4000);
-    try { const d = isoDate(new Date()); if (todayList(store).overdue.length && localStorage.getItem("life-today-shown") !== d && !params.has("notoday")) { localStorage.setItem("life-today-shown", d); setTimeout(openToday, 600); } } catch (e) { /* storage unavailable */ }
+    $("splash")?.classList.add("out"); setTimeout(() => $("splash")?.remove(), 700);
   }
-  if (++frames === 20) { window.__life = { ready: true, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
+  if (++frames === 20) exposeLife();
+}
+// R95 · Today no longer opens by itself at start: the first screen is for capturing. Its count shows on the nav.
+function exposeLife() { window.__life = { ready: true, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
     today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },
@@ -1303,7 +1316,119 @@ renderer.setAnimationLoop(() => {
     districts: () => map.isles.map((d) => { const [x, y] = projectTo(map.cam, new THREE.Vector3(d.pos[0], 1.0, d.pos[1])); return { id: d.id, x, y }; }),
     moods: () => Object.fromEntries(map.isles.map((d) => [d.id, { state: districtMood(store, d.id).state, signs: map.moodSigns(d.id) }])),
     terrariums: () => { const out = []; home.scene.traverse((o) => { if (o.name === "terrarium") { const { w, h, d } = o.userData.size; const lz = o.getObjectByName("lizard"); out.push([w, h, d].map((v) => Math.round(v * 80)).concat(lz ? [`lizard ${Math.round(lz.userData.length * 80)}cm`] : [])); } }); return out; } }; }
+
+// ---------- R95 · screens: quick capture first, the city in 2D or 3D ----------
+function showScreen(to) {
+  if (to === "city") to = cityMode === "2d" ? "c2" : "c3";
+  screen = to;
+  document.body.classList.remove("scr-qc", "scr-c2", "scr-c3"); document.body.classList.add("scr-" + to);
+  $("qc").hidden = to !== "qc"; $("city2d").hidden = to !== "c2";
+  for (const b of document.querySelectorAll("#qnav [data-nav]")) b.classList.toggle("on", (b.dataset.nav === "qc" && to === "qc") || (b.dataset.nav === "city" && to !== "qc"));
+  if (to === "c3") start3d(); else stop3d();
+  if (to === "c2") render2d();
+  if (to !== "c3") $("splash")?.remove();
+  measureHud();
+}
+function setCityMode(m) {
+  cityMode = m; try { localStorage.setItem("life-city", m); } catch (e) { /* ignore */ }
+  if (screen !== "qc") showScreen("city");
+}
+function measureHud() { const h = $(screen === "qc" ? "hudMain" : "hud").getBoundingClientRect().bottom; if (h > 0) document.documentElement.style.setProperty("--hudH", Math.round(h) + "px"); }
+window.addEventListener("resize", measureHud);
+// The 2D city: one card per district, from the same data as the 3D labels (districtMood). No GPU at all.
+function render2d() {
+  if (screen !== "c2") return;
+  const ids = [...map.isles].sort((a, b) => a.pos[1] - b.pos[1] || a.pos[0] - b.pos[0]).map((d) => d.id);
+  $("c2grid").innerHTML = ids.map((id) => {
+    const md = districtMood(store, id), state = md.overdue ? "overdue" : md.soon ? "soon" : md.open ? "open" : "clear";
+    const badge = md.overdue ? t("nOverdue", { n: md.overdue }) : md.soon ? t("nDueSoon", { n: md.soon }) : md.open ? t("nOpen", { n: md.open }) : t("allClear");
+    const sub = id === "home" ? ROOMS.map((r) => title(r)).join(" · ") : md.open ? t("nOpen", { n: md.open }) : "";
+    return `<button class="c2d" data-c2="${id}" data-state="${state}" style="background:linear-gradient(160deg,${ISL_COLOR[id] || "#5fd4c4"},color-mix(in srgb,${ISL_COLOR[id] || "#5fd4c4"} 55%,#1b1530))">${pIcon(id)}<b>${esc(title(id))}</b><span class="badge">${esc(badge)}</span><small>${esc(sub)}</small></button>`;
+  }).join("");
+  const bag = store.unplaced().length; $("c2bagT").textContent = bag ? t("c2_bagN", { n: bag }) : t("c2_bag0");
+  for (const b of document.querySelectorAll("#c2seg [data-cm]")) b.classList.toggle("on", b.dataset.cm === cityMode);
+}
+$("c2grid").addEventListener("click", (e) => { const b = e.target.closest("[data-c2]"); if (!b) return; const id = b.dataset.c2; if (id === "home") { cityMode = "3d"; showScreen("c3"); openIsland("home"); } else openSheet(id); });
+$("c2bag").addEventListener("click", () => openSheet("bag"));
+$("c2seg").addEventListener("click", (e) => { const b = e.target.closest("[data-cm]"); if (b) setCityMode(b.dataset.cm); });
+$("to2d").addEventListener("click", () => setCityMode("2d"));
+$("toQc").addEventListener("click", () => showScreen("qc"));
+$("qnav").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nav]"); if (!b) return; const n = b.dataset.nav;
+  if (n === "qc") showScreen("qc"); else if (n === "city") showScreen("city"); else if (n === "today") openToday(); else if (n === "bag") openSheet("bag"); else if (n === "goals") openGoals();
 });
+function renderNav() {
+  const td = todayList(store), due = td.overdue.length + td.today.length, bag = store.unplaced().length;
+  $("qnToday").textContent = due; $("qnToday").hidden = !due; $("qnBag").textContent = bag; $("qnBag").hidden = !bag;
+  render2d(); measureHud();
+}
+
+// Quick capture: every line is one item; ✦ marks them for Claude; voice, camera, several images, scan.
+const qcLines = () => $("qcText").value.split("\n").map((l) => l.trim()).filter(Boolean);
+function qcCount() {
+  const n = qcLines().length;
+  $("qcCount").textContent = n > 1 ? t("qc_lines", { n }) : "";
+  $("qcSaveN").textContent = n ? t("qc_items", { n }) : ""; $("qcSave").disabled = !n;
+}
+$("qcText").addEventListener("input", qcCount);
+$("qcText").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qcSave(); } });
+$("qcClaude").addEventListener("click", () => { const b = $("qcClaude"); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
+function qcAdd(lines, { claude = false, source = "text" } = {}) {
+  const ids = lines.map((l) => store.capture(claude ? "@claude " + l : l, { source }));
+  return ids;
+}
+function qcSave(source = "text") {
+  const lines = qcLines(); if (!lines.length) return;
+  const claude = $("qcClaude").getAttribute("aria-pressed") === "true";
+  const ids = qcAdd(lines, { claude, source });
+  $("qcText").value = ""; $("qcClaude").setAttribute("aria-pressed", "false"); qcCount();
+  const first = store.get(ids[0]);
+  const msg = ids.length > 1 ? t("qc_savedN", { n: ids.length }) : first?.due ? t("inBagDue", { d: dueText(first.due) }) : t("inBag");
+  toast(msg, () => { for (const id of ids) store.remove(id); toast(t("undoneT")); });
+  navigator.vibrate?.(12);
+}
+$("qcSave").addEventListener("click", () => qcSave());
+// Text saved in the moment before the app had loaded (see index.html) is added now.
+try { const q = JSON.parse(localStorage.getItem("life-qc-queue") || "[]"); localStorage.removeItem("life-qc-queue"); for (const e of q) qcAdd(e.text.split("\n").map((l) => l.trim()).filter(Boolean), { claude: e.claude }); if (q.length) toast(t("inBag")); } catch (e) { /* nothing waiting */ }
+// Voice: tap = listen and write into the box; hold = talk, and letting go saves at once.
+let qcRec = null, qcHeld = false, qcHoldT = 0;
+function qcVoice(text, save) {
+  const v = $("qcText"); v.value = (v.value.trim() ? v.value.replace(/\s*$/, "\n") : "") + text.trim(); qcCount();
+  if (save) qcSave("voice");
+}
+function qcListen(hold) {
+  if (bridge.canNativeVoice) { bridge.voice(speechLang()); return; }
+  if (!SR) { toast(t("noVoice")); return; }
+  if (qcRec) { qcRec.stop(); return; }
+  const before = $("qcText").value; let heard = "";
+  qcRec = new SR(); qcRec.lang = speechLang(); qcRec.interimResults = true; qcRec.continuous = true;
+  $("qcMic").classList.add("live"); navigator.vibrate?.(15);
+  qcRec.onresult = (ev) => { heard = [...ev.results].map((r) => r[0].transcript).join(" "); $("qcText").value = (before.trim() ? before.replace(/\s*$/, "\n") : "") + heard; qcCount(); };
+  qcRec.onend = () => { $("qcMic").classList.remove("live"); qcRec = null; if (hold && heard.trim()) qcSave("voice"); };
+  qcRec.onerror = () => { $("qcMic").classList.remove("live"); };
+  qcRec.start();
+}
+$("qcMic").addEventListener("pointerdown", () => { qcHeld = false; clearTimeout(qcHoldT); qcHoldT = setTimeout(() => { qcHeld = true; qcListen(true); }, 350); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("qcMic").addEventListener(ev, () => { clearTimeout(qcHoldT); if (qcHeld && qcRec) qcRec.stop(); });
+$("qcMic").addEventListener("click", () => { if (qcHeld) { qcHeld = false; return; } qcListen(false); });
+$("qcCam").addEventListener("click", () => $("photoInput").click());
+$("qcImgs").addEventListener("click", () => $("qcImgInput").click());
+$("qcScan").addEventListener("click", () => (bridge.canScan ? bridge.scan() : $("photoInput").click()));
+$("qcImgInput").addEventListener("change", async () => {
+  const files = [...$("qcImgInput").files]; $("qcImgInput").value = ""; if (!files.length) return;
+  const { images, thumb } = await media.storeImages(await Promise.all(files.map((f) => media.fileToDataURL(f))));
+  const note = qcLines().join(" · ");
+  const pid = store.add({ type: "photo", title: note || t("photoOf", { d: new Date().toLocaleDateString(lang === "he" ? "he-IL" : undefined) }), images, thumb, parent: "bag", suggest: ["home", "paperwork", "living"] });
+  if (note) { $("qcText").value = ""; qcCount(); }
+  store.input("photo", `${files.length} images`, pid);
+  toast(t("qc_imgsSaved", { n: files.length }), () => { store.remove(pid); toast(t("undoneT")); });
+});
+window.__qcReady = true;
+qcCount(); renderNav();
+store.on(renderNav);
+setTimeout(autoBackup, 4000);
+if (params.has("city")) showScreen("city"); else showScreen("qc");
+if (screen !== "c3") exposeLife();
 
 // R66 · saving on this device must never fail quietly: a failed save, or a start that loaded an older
 // copy than the last save, is shown at once (and in About and Send feedback).
