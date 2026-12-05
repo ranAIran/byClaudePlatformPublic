@@ -970,7 +970,7 @@ $("rotL").addEventListener("click", () => turnBy(-Math.PI / 4));
 $("rotR").addEventListener("click", () => turnBy(Math.PI / 4));
 let gPending = false;
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { document.activeElement?.blur?.(); onBack(); return; }
+  if (e.key === "Escape") { document.activeElement?.blur?.(); onBack(true); return; }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1110,14 +1110,14 @@ async function onShare(p) {
   const shid = store.add(n); store.input("share", [p?.title, p?.text, p?.url].filter(Boolean).join(" · ") || "(file)", shid); toast(t("sharedIn")); openSheet("bag");
 }
 function onVoice(text) { if (!text) return; if (screen === "qc") return qcVoice(text, true); viaVoice = true; $("capInput").value = text; $("capForm").requestSubmit(); }
-function onBack() {
+function onBack(key = false) {
   if (!$("editor").hidden) { closeEditor(); return true; }
   if (!$("feedback").hidden) { $("feedback").hidden = true; return true; }
   if (!$("menu").hidden) { $("menu").hidden = true; return true; }
   if (!$("searchBox").hidden) { $("searchBox").hidden = true; return true; }
   if (!$("sheet").hidden) { closeSheet(); return true; }
   if (screen === "c3" && view === "home") { fly("map"); return true; }
-  if (screen !== "qc") { showScreen("qc"); return true; }
+  if (screen !== "qc" && !key) { showScreen("qc"); return true; } // Android back leaves the city; Escape only closes things
   return false;
 }
 // R21 · deep links from shortcuts, the widget, the tile, reminders, NFC tags and QR codes.
