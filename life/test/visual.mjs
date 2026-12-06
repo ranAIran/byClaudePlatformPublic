@@ -30,7 +30,7 @@ const warmth = async (p, cx = 0.5, cy = 0.52) => p.evaluate(async ([b64, cx, cy]
 const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const ctx = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" }); // 1× keeps the software renderer quick; Israel time catches time-zone bugs (R40)
 const p = await ctx.newPage(); const errs = [];
-p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/net::ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 200)); }); // ERR_FAILED = a request the R93 check aborts on purpose (the sync poll can fire then)
 await p.goto(base); await p.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await p.waitForTimeout(800);
 await p.screenshot({ path: `${out}/v-map.png` });
 check((await colours(p)) > 40, "R5 map frame is not blank");
