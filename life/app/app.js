@@ -16,6 +16,7 @@ import { buildFeedback } from "./core/feedback.js";
 import { districtMood } from "./core/mood.js";
 import { applyEdit, placeChoices, stampLine } from "./core/edit.js";
 import { todayList } from "./core/today.js";
+import { focusNow, suggestHere, morningDue, planFor, PLACES, ENERGY, DEFAULT_PLAN } from "./core/dayplan.js";
 import { describeRepeat } from "./core/repeat.js";
 import { reminderList } from "./core/reminders.js";
 import { CATALOG, SLOTS, buy, decorationsFor } from "./core/shop.js";
@@ -35,7 +36,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.14.1";
+export const VERSION = "0.15.0";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -308,7 +309,7 @@ $("sheetBody").addEventListener("submit", (e) => {
 // R34 · Today: overdue, today and this week in one list.
 function openToday() {
   sheetFor = "today"; $("sheet").hidden = false; $("menu").hidden = true; document.body.classList.add("sheet-open");
-  const L = todayList(store), n = L.overdue.length + L.today.length + L.week.length;
+  const L = todayList(store, new Date(), { energy: hereNow().energy }), n = L.overdue.length + L.today.length + L.week.length; // R94: tired → small first
   $("sheetTitle").textContent = t("today"); $("sheetDot").style.background = "#ffc94d";
   $("sheetDot").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></svg>`;
   $("sheetSub").textContent = n ? [L.overdue.length ? t("nOverdue", { n: L.overdue.length }) : "", L.today.length ? t("nToday", { n: L.today.length }) : "", L.week.length ? t("nThisWeek", { n: L.week.length }) : ""].filter(Boolean).join(" · ") : t("nothingDue");
@@ -1184,6 +1185,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "import") $("importInput").click();
   if (act === "categories") openCategories();
   if (act === "profile") openProfile();
+  if (act === "dayplan") openPlan();
   if (act === "devices") openDevices();
   if (act === "journal") openJournal("actions");
   if (act === "forclaude") openClaude();
@@ -1302,7 +1304,7 @@ function frame() {
   if (++frames === 20) exposeLife();
 }
 // R95 · Today no longer opens by itself at start: the first screen is for capturing. Its count shows on the nav.
-function exposeLife() { window.__life = { ready: true, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
+function exposeLife() { window.__life = { ready: true, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
     today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },
@@ -1316,6 +1318,113 @@ function exposeLife() { window.__life = { ready: true, screen: () => screen, cit
     districts: () => map.isles.map((d) => { const [x, y] = projectTo(map.cam, new THREE.Vector3(d.pos[0], 1.0, d.pos[1])); return { id: d.id, x, y }; }),
     moods: () => Object.fromEntries(map.isles.map((d) => [d.id, { state: districtMood(store, d.id).state, signs: map.moodSigns(d.id) }])),
     terrariums: () => { const out = []; home.scene.traverse((o) => { if (o.name === "terrarium") { const { w, h, d } = o.userData.size; const lz = o.getObjectByName("lizard"); out.push([w, h, d].map((v) => Math.round(v * 80)).concat(lz ? [`lizard ${Math.round(lz.userData.length * 80)}cm`] : [])); } }); return out; } }; }
+
+// ---------- R94 · where I am and today's focus ----------
+const PLACE_ICO = { home: "🏠", work: "💼", road: "🚗", other: "📍" }, ENERGY_ICO = { alert: "⚡", ok: "🙂", tired: "😴" };
+function hereSaved() { try { return JSON.parse(localStorage.getItem("life-here") || "null"); } catch (e) { return null; } }
+const hereNow = () => suggestHere(store.profile(), new Date(), hereSaved());
+const dayFocus = () => focusNow(store.profile().dayPlan, store.profile().dayToday, new Date());
+const blockName = (b) => b.label || (b.key ? t("dp_k_" + b.key) : b.districts.map((d) => title(d)).join(" · "));
+const blockColor = (b) => ISL_COLOR[b.districts[0]] || "#9aa3b5";
+function renderHere() {
+  const h = hereNow();
+  $("hereChip").textContent = `${PLACE_ICO[h.place]} ${t("pl_" + h.place)} · ${ENERGY_ICO[h.energy]} ${t("en_" + h.energy)} ▾`;
+  $("hereChip").classList.toggle("guess", h.guessed);
+  const f = dayFocus(), day = t("wd_" + new Date().getDay());
+  if (!f.blocks.length) { $("dayBar").innerHTML = `<div class="t"><span>${esc(day)} · ${esc(f.off ? t("dp_offToday") : t("dp_none"))}</span><span>${f.now}</span></div>`; return; }
+  const mins = (x) => +x.slice(0, 2) * 60 + +x.slice(3), s0 = mins(f.span.from), len = Math.max(1, mins(f.span.to) - s0);
+  let cur = s0, parts = "";
+  for (const b of f.blocks) {
+    if (mins(b.from) > cur) parts += `<span class="gap" style="flex:${mins(b.from) - cur}"></span>`;
+    parts += `<span class="${b.dull ? "dull" : ""}" style="flex:${mins(b.to) - mins(b.from)};background:${blockColor(b)}" title="${b.from}–${b.to}">${esc(blockName(b))}</span>`; cur = mins(b.to);
+  }
+  const side = document.documentElement.dir === "rtl" ? "right" : "left";
+  const marker = f.at != null && f.at > 0 && f.at < 1 ? `<i class="nowm" style="${side}:calc(${(f.at * 100).toFixed(1)}% - 1.5px)"></i>` : "";
+  $("dayBar").innerHTML = `<div class="t"><span>${esc(day)}${f.block ? " · " + esc(t("dp_now", { b: blockName(f.block) })) : ""}</span><span>${f.now}</span></div><div class="dbar">${parts}${marker}</div><div class="dscale"><span>${f.span.from}</span><span>${f.span.to}</span></div>`;
+}
+// The focus districts stand out, the others sink a little (2D cards, 3D labels), the 2D background takes the block's colour.
+function applyFocus() {
+  const f = dayFocus(), set = new Set(f.districts), on = set.size > 0;
+  for (const el of document.querySelectorAll(".c2d")) { const id = el.dataset.c2; el.classList.toggle("focus", on && set.has(id)); el.classList.toggle("sink", on && !set.has(id)); }
+  for (const [id, el] of Object.entries(labelEls)) { el.classList.toggle("focus", on && set.has(id)); el.classList.toggle("sink", on && !set.has(id)); }
+  $("city2d").classList.toggle("tinted", on); if (on) $("city2d").style.setProperty("--tint", blockColor(f.block));
+}
+function openHere() {
+  const h = hereNow(), g = suggestHere(store.profile(), new Date());
+  const btn = (kind, v, ico) => `<button data-${kind}="${v}" class="${h[kind] === v ? "on" : ""} ${g[kind] === v ? "sug" : ""}"><big>${ico}</big>${esc(t((kind === "place" ? "pl_" : "en_") + v))}</button>`;
+  $("hereIn").innerHTML = `<div class="grab"></div><h3>${esc(t("here_q"))}</h3><p class="sub">${esc(t("here_sub"))}</p><div class="opts">${PLACES.map((p) => btn("place", p, PLACE_ICO[p])).join("")}</div>
+    <p class="sub" style="margin-bottom:7px">${esc(t("here_e"))}</p><div class="opts e">${ENERGY.map((e) => btn("energy", e, ENERGY_ICO[e])).join("")}</div>
+    <p class="sub">${esc(t("here_tired"))}</p><button class="popbtn" data-close="1">✓ ${esc(t("s_close"))}</button>`;
+  $("herePop").hidden = false;
+}
+$("herePop").addEventListener("click", (e) => {
+  if (e.target === $("herePop") || e.target.closest("[data-close]")) { $("herePop").hidden = true; return; }
+  const b = e.target.closest("[data-place],[data-energy]"); if (!b) return;
+  const h = hereNow(), next = { place: b.dataset.place || h.place, energy: b.dataset.energy || h.energy, at: new Date().toISOString() };
+  try { localStorage.setItem("life-here", JSON.stringify(next)); } catch (err) { /* ignore */ }
+  openHere(); renderHere(); renderNav();
+});
+$("hereChip").addEventListener("click", openHere);
+$("planOpen").addEventListener("click", () => openPlan());
+// The morning card: once a day, from the template; Fits / Change for today / Day off.
+function renderMorning() {
+  let ans = null; try { ans = localStorage.getItem("life-morning"); } catch (e) { /* ignore */ }
+  const el = $("morning"); if (!morningDue(ans) || params.has("nomorning")) { el.hidden = true; return; }
+  const today = planFor(store.profile().dayPlan, null, new Date()), late = todayList(store).overdue;
+  const plan = today.length ? today.map((b) => `<b style="color:${blockColor(b)}">${b.from.slice(0, 2)}–${b.to.slice(0, 2)} ${esc(blockName(b))}</b>`).join(", ") : esc(t("dp_none"));
+  el.innerHTML = `<b>☀️ ${esc(t("mo_hi", { d: t("wd_" + new Date().getDay()) }))}</b><p>${plan}${late.length ? " · " + esc(t("nOverdue", { n: late.length })) : ""}</p>
+    <div class="mrow"><button class="pri" data-mo="ok">✓ ${esc(t("mo_ok"))}</button><button data-mo="change">${esc(t("mo_change"))}</button><button data-mo="off">${esc(t("mo_off"))}</button></div>`;
+  el.hidden = false;
+}
+$("morning").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mo]"); if (!b) return; const d = isoDate(new Date());
+  try { localStorage.setItem("life-morning", d); } catch (err) { /* ignore */ }
+  if (b.dataset.mo === "off") { store.setProfile("dayToday", { date: d, off: true }); toast(t("dp_offToday")); }
+  if (b.dataset.mo === "change") openPlan(true);
+  renderMorning(); renderHere(); applyFocus();
+});
+// The week template editor (menu → My days…), or today only.
+let planDay = new Date().getDay(), planToday = false, planDraft = null;
+const PLAN_DISTRICTS = () => map.isles.map((d) => d.id);
+function openPlan(todayOnly = false) {
+  $("menu").hidden = true; planToday = todayOnly; planDay = new Date().getDay();
+  const P = store.profile();
+  planDraft = todayOnly ? planFor(P.dayPlan, P.dayToday, new Date()).map((b) => ({ ...b, districts: [...b.districts] })) : JSON.parse(JSON.stringify(P.dayPlan || DEFAULT_PLAN));
+  renderPlan(); $("planPop").hidden = false;
+}
+const draftBlocks = () => (planToday ? planDraft : (planDraft.days[planDay] = planDraft.days[planDay] || []));
+function renderPlan() {
+  const list = draftBlocks();
+  const days = planToday ? "" : `<div class="days">${[0, 1, 2, 3, 4, 5, 6].map((d) => `<button data-pd="${d}" class="${d === planDay ? "on" : ""}">${esc(t("wd1_" + d))}</button>`).join("")}</div>`;
+  $("planIn").innerHTML = `<div class="grab"></div><h3>${esc(t(planToday ? "dp_todayT" : "dp_title"))}</h3><p class="sub">${esc(t(planToday ? "dp_todaySub" : "dp_sub"))}</p>${days}
+    ${list.map((b, i) => `<div class="blk" style="--c:${blockColor(b)}"><div class="r"><input type="text" data-bi="${i}" data-f="label" value="${esc(blockName(b))}"><input type="time" data-bi="${i}" data-f="from" value="${b.from}"><span>–</span><input type="time" data-bi="${i}" data-f="to" value="${b.to}"><button class="x" data-brm="${i}" aria-label="${esc(t("e_delete"))}">✕</button></div>
+      <div class="ds">${PLAN_DISTRICTS().map((id) => `<button data-bi="${i}" data-bd="${id}" class="${b.districts.includes(id) ? "on" : ""}" style="${b.districts.includes(id) ? "background:" + ISL_COLOR[id] : ""}">${esc(title(id))}</button>`).join("")}</div>
+      <label><input type="checkbox" data-bi="${i}" data-f="dull" ${b.dull ? "checked" : ""}> ${esc(t("dp_dull"))}</label></div>`).join("")}
+    <button class="popbtn2" data-padd="1">+ ${esc(t("dp_add"))}</button>
+    ${planToday ? "" : `<button class="popbtn2" data-pcopy="1">${esc(t("dp_copy", { d: t("wd1_" + planDay) }))}</button>`}
+    <div id="planErr" class="sub" style="color:var(--bad);margin:8px 0 0"></div>
+    <button class="popbtn" style="margin-top:10px" data-psave="1">✓ ${esc(t("e_save"))}</button><button class="popbtn2" data-close="1">${esc(t("e_cancel"))}</button>`;
+}
+$("planPop").addEventListener("input", (e) => {
+  const el = e.target, i = el.dataset.bi; if (i == null) return; const b = draftBlocks()[+i];
+  if (el.dataset.f === "label") { b.label = el.value; delete b.key; } else if (el.dataset.f === "dull") b.dull = el.checked; else if (el.dataset.f) b[el.dataset.f] = el.value;
+});
+$("planPop").addEventListener("click", (e) => {
+  if (e.target === $("planPop") || e.target.closest("[data-close]")) { $("planPop").hidden = true; return; }
+  const q = (k) => e.target.closest(`[data-${k}]`), list = draftBlocks();
+  if (q("pd")) { planDay = +q("pd").dataset.pd; return renderPlan(); }
+  if (q("bd")) { const b = list[+q("bd").dataset.bi], id = q("bd").dataset.bd; b.districts = b.districts.includes(id) ? b.districts.filter((x) => x !== id) : [...b.districts, id]; return renderPlan(); }
+  if (q("brm")) { list.splice(+q("brm").dataset.brm, 1); return renderPlan(); }
+  if (q("padd")) { const last = list.at(-1)?.to || "09:00", h = Math.min(23, +last.slice(0, 2) + 2); list.push({ label: "", from: last, to: `${String(h).padStart(2, "0")}:${last.slice(3)}`, districts: [] }); if (list.at(-1).to <= last) list.at(-1).to = "23:59"; return renderPlan(); }
+  if (q("pcopy")) { for (const d of [0, 1, 2, 3, 4]) if (d !== planDay) planDraft.days[d] = JSON.parse(JSON.stringify(list)); toast(t("dp_copied")); return; }
+  if (q("psave")) {
+    list.sort((a, b) => a.from.localeCompare(b.from));
+    const r = planToday ? store.setProfile("dayToday", { date: isoDate(new Date()), blocks: list }) : store.setProfile("dayPlan", planDraft);
+    if (!r.ok) { $("planErr").textContent = t("dp_bad"); return; }
+    $("planPop").hidden = true; toast(t("pf_saved")); renderHere(); applyFocus(); renderMorning();
+  }
+});
+setInterval(() => { renderHere(); applyFocus(); }, 60000);
 
 // ---------- R95 · screens: quick capture first, the city in 2D or 3D ----------
 function showScreen(to) {
@@ -1347,6 +1456,7 @@ function render2d() {
   }).join("");
   const bag = store.unplaced().length; $("c2bagT").textContent = bag ? t("c2_bagN", { n: bag }) : t("c2_bag0");
   for (const b of document.querySelectorAll("#c2seg [data-cm]")) b.classList.toggle("on", b.dataset.cm === cityMode);
+  renderHere(); applyFocus();
 }
 $("c2grid").addEventListener("click", (e) => { const b = e.target.closest("[data-c2]"); if (!b) return; const id = b.dataset.c2; if (id === "home") { cityMode = "3d"; showScreen("c3"); openIsland("home"); } else openSheet(id); });
 $("c2bag").addEventListener("click", () => openSheet("bag"));
@@ -1430,7 +1540,7 @@ $("qcImgInput").addEventListener("change", async () => {
   toast(t("qc_imgsSaved", { n: files.length }), () => { store.remove(pid); toast(t("undoneT")); });
 });
 window.__qcReady = true;
-qcCount(); renderNav();
+qcCount(); renderNav(); renderMorning(); applyFocus();
 store.on(renderNav);
 setTimeout(autoBackup, 4000);
 if (params.has("city")) showScreen("city"); else showScreen("qc");

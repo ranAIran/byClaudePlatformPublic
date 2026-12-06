@@ -4,6 +4,14 @@
 export const LANGS = { en: "English", he: "עברית" };
 
 const en = {
+  dp_edit: "My days…", dp_menu: "My days…", dp_k_work: "Work", dp_k_evening: "Evening", dp_k_errands: "Errands", dp_k_rest: "Health & rest", dp_k_family: "Family & rest",
+  dp_offToday: "Day off: no focus today", dp_none: "No plan for today", dp_now: "now: {b}", dp_title: "My days", dp_sub: "Each day is made of blocks. Every morning you get the day from this template, and can change it for that day.",
+  dp_todayT: "Today only", dp_todaySub: "Changes here hold for today; the template stays as it is.", dp_dull: "Not interesting: the city doesn't focus on it (e.g. work)", dp_add: "Add a block", dp_copy: "Use {d} for Sun–Thu", dp_copied: "Copied to Sun–Thu (save to keep)", dp_bad: "Blocks must not overlap, and each must end after it starts",
+  pl_home: "At home", pl_work: "At work", pl_road: "On the road", pl_other: "Elsewhere", en_alert: "Alert", en_ok: "OK", en_tired: "Tired",
+  here_q: "Where are you now?", here_sub: "Dashed: what the time and your profile suggest", here_e: "And your energy?", here_tired: "Tired? Today shows short, easy things first.",
+  mo_hi: "Good morning · {d}", mo_ok: "Fits", mo_change: "Change for today", mo_off: "Day off",
+  wd_0: "Sunday", wd_1: "Monday", wd_2: "Tuesday", wd_3: "Wednesday", wd_4: "Thursday", wd_5: "Friday", wd_6: "Saturday",
+  wd1_0: "Su", wd1_1: "Mo", wd1_2: "Tu", wd1_3: "We", wd1_4: "Th", wd1_5: "Fr", wd1_6: "Sa",
   qc_ph: "What's on your mind? One line = one item. Dates and times are understood (\"tomorrow at 9\").", qc_claude: "✦ For Claude", qc_cam: "Photo", qc_imgs: "Images", qc_scan: "Scan", qc_hold: "Hold to talk", qc_save: "Save to the bag", qc_saveL: "Save",
   qc_lines: "{n} lines = {n} items", qc_items: "{n} to the bag", qc_savedN: "{n} items in your bag", qc_imgsSaved: "{n} images in your bag",
   nav_qc: "Capture", nav_bag: "Bag", nav_goals: "Goals", nav_city: "City", c2_2d: "2D city · saver", c2_3d: "3D city", c2_open: "Open", c2_bagN: "👜 {n} things wait in the bag", c2_bag0: "👜 The bag is empty",
@@ -101,6 +109,14 @@ const en = {
 };
 
 const he = {
+  dp_edit: "הימים שלי…", dp_menu: "הימים שלי…", dp_k_work: "עבודה", dp_k_evening: "ערב", dp_k_errands: "סידורים", dp_k_rest: "בריאות ומנוחה", dp_k_family: "משפחה ומנוחה",
+  dp_offToday: "יום חופש: אין מוקד היום", dp_none: "אין תוכנית להיום", dp_now: "עכשיו: {b}", dp_title: "הימים שלי", dp_sub: "כל יום בנוי מבלוקים. כל בוקר תקבל את היום מהתבנית, ואפשר לשנות אותו לאותו יום.",
+  dp_todayT: "רק להיום", dp_todaySub: "שינויים כאן תקפים להיום בלבד; התבנית נשארת כמו שהיא.", dp_dull: "לא מעניין: העיר לא תתמקד בו (למשל עבודה)", dp_add: "הוספת בלוק", dp_copy: "להחיל את יום {d} על א׳–ה׳", dp_copied: "הועתק לא׳–ה׳ (לשמור כדי לקבע)", dp_bad: "בלוקים לא יכולים לחפוף, וכל בלוק חייב להסתיים אחרי שהוא מתחיל",
+  pl_home: "בבית", pl_work: "בעבודה", pl_road: "בדרך", pl_other: "אחר", en_alert: "ערני", en_ok: "רגיל", en_tired: "עייף",
+  here_q: "איפה אתה עכשיו?", here_sub: "מקווקו: מה שמוצע לפי השעה והפרופיל", here_e: "והאנרגיה?", here_tired: "עייף? \"היום\" יציג קודם משימות קצרות וקלות.",
+  mo_hi: "בוקר טוב · יום {d}", mo_ok: "מתאים", mo_change: "לשנות להיום", mo_off: "יום חופש",
+  wd_0: "ראשון", wd_1: "שני", wd_2: "שלישי", wd_3: "רביעי", wd_4: "חמישי", wd_5: "שישי", wd_6: "שבת",
+  wd1_0: "א", wd1_1: "ב", wd1_2: "ג", wd1_3: "ד", wd1_4: "ה", wd1_5: "ו", wd1_6: "ש",
   qc_ph: "מה עובר לך בראש? שורה = פריט. תאריכים ושעות יובנו לבד (״מחר ב-9״).", qc_claude: "✦ לClaude", qc_cam: "צילום", qc_imgs: "תמונות", qc_scan: "סריקה", qc_hold: "החזק לדבר", qc_save: "שמירה בתיק", qc_saveL: "שמירה",
   qc_lines: "{n} שורות = {n} פריטים", qc_items: "{n} לתיק", qc_savedN: "{n} פריטים בתיק", qc_imgsSaved: "{n} תמונות בתיק",
   nav_qc: "קלט", nav_bag: "תיק", nav_goals: "מטרות", nav_city: "עיר", c2_2d: "עיר 2D · חסכוני", c2_3d: "עיר 3D", c2_open: "פתיחה", c2_bagN: "👜 בתיק מחכים {n} פריטים למיון", c2_bag0: "👜 התיק ריק",

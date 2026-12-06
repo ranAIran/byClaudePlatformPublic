@@ -506,6 +506,33 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await p.evaluate(() => { localStorage.removeItem("life-sync"); window.__life.ui.closeSheet(); }); await p.unroute(/supabase\.co/);
   check(r.cards === 2 && after.a.type === "task" && after.a.parent === "money" && after.gone && after.by === "claude" && after.left === 0, `R93 suggestions: ${r.cards} shown, accepted update (${after.a.type}, ${after.a.parent}), confirmed delete (${after.gone}), logged by ${after.by}`);
 }
+// R94 · where I am and today's focus (clock fixed to Friday 09:40 in Israel): morning card, focus in the 2D city, place/energy, template editor, day off.
+{
+  const fc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
+  await fc.clock.setFixedTime(new Date("2026-12-11T09:40:00+02:00")); await fc.addInitScript(() => { if (!sessionStorage.getItem("r94")) { sessionStorage.setItem("r94", "1"); localStorage.setItem("life-city", "2d"); } });
+  const q = await fc.newPage(); q.on("pageerror", (e) => errs.push("R94 " + e.message));
+  await q.goto(base.replace("?city=3d", "")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
+  const m = await q.evaluate(() => ({ shown: !document.getElementById("morning").hidden, text: document.getElementById("morning").textContent }));
+  await q.screenshot({ path: `${out}/v-r94-morning.png` });
+  await q.click('#qnav [data-nav="city"]'); await q.waitForTimeout(300);
+  const cards = () => q.evaluate(() => Object.fromEntries([...document.querySelectorAll(".c2d")].map((e) => [e.dataset.c2, e.classList.contains("focus") ? "focus" : e.classList.contains("sink") ? "sink" : ""])));
+  const c1 = await cards(); await q.screenshot({ path: `${out}/v-r94-city.png` });
+  await q.click("#hereChip"); await q.click('#herePop [data-energy="tired"]'); await q.click("#herePop [data-close]");
+  const here = await q.evaluate(() => window.__life.here());
+  await q.click("#planOpen"); await q.waitForTimeout(200);
+  await q.locator('#planIn input[data-bi="0"][data-f="to"]').fill("09:30"); await q.locator('#planIn input[data-bi="1"][data-f="from"]').fill("09:30");
+  await q.click("#planIn [data-psave]"); await q.waitForTimeout(200);
+  const c2 = await cards(), saved = await q.evaluate(() => window.__life.store.profile().dayPlan.days[5][1].from);
+  await q.evaluate(() => { localStorage.removeItem("life-morning"); window.__life.showScreen("qc"); }); await q.reload(); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  await q.click('#morning [data-mo="off"]'); await q.waitForTimeout(200);
+  const off = await q.evaluate(() => ({ f: window.__life.focus(), card: !document.getElementById("morning").hidden }));
+  await fc.close();
+  check(m.shown && /סידורים/.test(m.text), `R94 the morning card shows Friday's plan from the template (${m.shown})`);
+  check(["paperwork", "money", "shopping"].every((id) => c1[id] === "focus") && ["work", "health", "family", "studies", "home"].every((id) => c1[id] === "sink"), `R94 09:40 Friday: errands districts in focus, the others sink (${JSON.stringify(c1)})`);
+  check(here.energy === "tired" && !here.guessed, `R94 place and energy picked in two taps (${JSON.stringify(here)})`);
+  check(saved === "09:30" && c2.health === "focus" && c2.paperwork === "sink", `R94 the template editor moves the block: at 09:40 it is rest time now (${JSON.stringify(c2)})`);
+  check(off.f.off && off.f.districts.length === 0 && !off.card, `R94 "Day off" from the morning card clears the focus for today (${JSON.stringify(off.f.districts)})`);
+}
 // R95 · the app opens on quick capture with no GPU; lines become items; ✦ marks them for Claude; the 2D city never asks for the GPU.
 {
   const plain = base.replace("?city=3d", "");

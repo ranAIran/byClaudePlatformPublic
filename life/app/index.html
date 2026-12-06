@@ -441,6 +441,41 @@ body.qc-typing #qcPad .ring,body.qc-typing #qcPad .qb .ql{display:none}
 body.qc-typing #qcPad .qb{position:static;width:52px;flex:none;box-shadow:0 6px 14px rgba(0,0,0,.4)}
 body.qc-typing #qcPad #qcMic{order:-1;width:60px;box-shadow:0 0 0 6px rgba(255,107,107,.14)}
 body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-width:170px;height:52px;border-radius:26px;box-shadow:0 0 0 5px rgba(255,201,77,.14)}
+/* R94 · where I am and today's focus */
+.hererow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex:none}
+#hereChip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+#hereChip.guess{border-style:dashed}
+.dayplan{margin-top:8px;padding:8px 10px 6px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.12);flex:none}
+.dayplan .t{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+.dbar{position:relative;display:flex;height:24px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06)}
+.dbar span{display:grid;place-items:center;color:#10131c;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;padding:0 4px;min-width:0}
+.dbar span.dull{opacity:.45} .dbar span.gap{background:transparent}
+.dbar .nowm{position:absolute;top:0;bottom:0;width:3px;background:#fff;border-radius:2px;box-shadow:0 0 8px #fff;transform:translateX(50%)}
+.dscale{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px}
+#c2grid .c2d.focus{outline:3px solid #fff;box-shadow:0 0 24px rgba(122,209,255,.6),0 6px 0 rgba(0,0,0,.28);transform:scale(1.03);opacity:1;filter:none}
+#c2grid .c2d.sink{opacity:.42;filter:grayscale(.75) brightness(.8);transform:translateY(6px) scale(.93);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.c2d .ftag{font-size:10.5px;background:rgba(255,255,255,.88);color:#10131c;border-radius:6px;padding:1px 6px;font-weight:700}
+#city2d.tinted{background:radial-gradient(130% 70% at 50% 0%,color-mix(in srgb,var(--tint) 45%,#14111c),#12101c 50%,#0f0d16 85%)}
+.lbl.sink{opacity:.45;filter:grayscale(.7)} .lbl.focus{transform:translate(-50%,-100%) scale(1.22);z-index:2;filter:drop-shadow(0 0 10px rgba(255,255,255,.75))}
+#morning{flex:none;margin-bottom:10px;padding:11px 13px;border-radius:18px;background:linear-gradient(160deg,rgba(255,217,138,.14),rgba(255,159,28,.09));border:1px solid rgba(255,201,77,.45)}
+#morning b{font-size:15px} #morning p{margin:5px 0 9px;color:var(--muted);font-size:13px}
+.mrow{display:flex;gap:7px} .mrow button{flex:1;padding:9px 4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:700}
+.mrow button.pri{background:#ffc94d;border-color:#ffc94d;color:#3b2500}
+.pop{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55)}
+.pop[hidden]{display:none}
+.popin{margin:8px;max-height:calc(100% - 16px - var(--top));overflow:auto;border-radius:24px;background:var(--panel-solid);border:1px solid var(--line);padding:12px 16px calc(16px + var(--bot));box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+.popin h3{margin:4px 0;font-size:17px} .popin .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px} .opts.e{grid-template-columns:repeat(3,1fr)}
+.opts button{border-radius:16px;border:1px solid var(--line);background:var(--well);color:var(--ink);padding:11px 4px;font:inherit;font-size:13.5px}
+.opts button big{display:block;font-size:24px;margin-bottom:3px} .opts button.on{background:#ffc94d;color:#3b2500;border-color:#ffc94d;font-weight:700} .opts button.sug{border:1.5px dashed #ffc94d}
+.popbtn{display:block;width:100%;padding:13px;border-radius:16px;border:0;background:linear-gradient(160deg,#ffe08a,#ff9f1c);color:#3b2500;font:inherit;font-weight:800;font-size:16px}
+.popbtn2{display:block;width:100%;padding:11px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;margin-top:8px}
+.days{display:flex;gap:5px;margin:4px 0 12px} .days button{flex:1;padding:8px 0;border-radius:10px;background:var(--well);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px} .days button.on{background:#ffc94d;color:#3b2500;font-weight:700;border-color:#ffc94d}
+.blk{border-radius:14px;background:var(--well);border:1px solid var(--line);margin-bottom:9px;padding:9px 10px;border-inline-start:6px solid var(--c,#888)}
+.blk .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .blk input[type=time]{background:var(--well-2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:5px;font:inherit;font-size:14px;direction:ltr}
+.blk input[type=text]{flex:1;min-width:110px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:4px 2px;outline:none}
+.blk .ds{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} .blk .ds button{border-radius:999px;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:12px} .blk .ds button.on{color:#10131c;font-weight:700;border-color:transparent}
+.blk label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:7px} .blk .x{margin-inline-start:auto;background:none;border:0;color:var(--muted);font-size:18px}
 #qnav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(10px + var(--bot));background:rgba(17,14,24,.94);border-top:1px solid var(--line)}
 #qnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 0}
 #qnav button.on{color:#ffc94d} #qnav svg{width:24px;height:24px}
@@ -449,7 +484,7 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 #c2seg{display:flex;gap:6px;flex:none}
 #c2seg button{flex:1;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--muted);font:inherit;font-size:13px}
 #c2seg button.on{background:#ffc94d;border-color:#ffc94d;color:#3b2500;font-weight:700}
-#c2grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;overflow:auto;padding:4px 2px 6px}
+#c2grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;overflow:auto;padding:6px 6px 8px}
 .c2d{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:112px;padding:10px 9px 9px;border-radius:18px;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 0 rgba(0,0,0,.28);color:#fff;font:inherit;text-align:start;transition:transform .12s}
 .c2d:active{transform:scale(.96)} .c2d svg{width:26px;height:26px} .c2d b{font-size:14.5px;text-shadow:0 1px 2px rgba(0,0,0,.35)} .c2d small{font-size:11.5px;opacity:.9}
 .c2d .badge{border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;color:#10131c;background:rgba(255,255,255,.85)}
@@ -488,6 +523,7 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 
 <!-- R95 · the first screen: quick capture. The 3D city starts only when the City is opened. -->
 <section id="qc" class="scr" aria-label="Capture" data-i18n-aria="s_capture">
+  <div id="morning" hidden></div>
   <div id="qcCard">
     <textarea id="qcText" rows="4" placeholder="What's on your mind? One line = one item." data-i18n-ph="qc_ph" aria-label="Capture" data-i18n-aria="s_capture"></textarea>
     <div class="qcrow"><button type="button" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button><span id="qcCount"></span></div>
@@ -504,9 +540,13 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 </section>
 <section id="city2d" class="scr" hidden aria-label="City">
   <div id="c2seg"><button type="button" data-cm="2d" data-i18n="c2_2d">2D city · saver</button><button type="button" data-cm="3d" data-i18n="c2_3d">3D city</button></div>
+  <div class="hererow"><button type="button" id="hereChip"></button><button type="button" class="chip" id="planOpen" data-i18n="dp_edit">My days…</button></div>
+  <div class="dayplan" id="dayBar"></div>
   <div id="c2grid"></div>
   <button type="button" id="c2bag"><span id="c2bagT"></span><u data-i18n="c2_open">Open</u></button>
 </section>
+<div id="herePop" class="pop" hidden><div class="popin" id="hereIn"></div></div>
+<div id="planPop" class="pop" hidden><div class="popin" id="planIn"></div></div>
 <nav id="qnav">
   <button type="button" data-nav="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="nav_qc">Capture</span></button>
   <button type="button" data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></svg><span data-i18n="today">Today</span><b id="qnToday" hidden></b></button>
@@ -573,6 +613,7 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
   <button data-act="categories"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/></svg><span data-i18n="m_categories">Categories…</span></button>
   <button data-act="quality" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 4 3-3 6 5M3 5h18v14H3z"/></svg><span>Graphics</span></button>
   <button data-act="devices"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="11" height="8" rx="1.5"/><rect x="15" y="8" width="6" height="12" rx="1.5"/><path d="M6 16h6M9 12v4"/></svg><span data-i18n="m_devices">Sync & devices…</span></button>
+  <button data-act="dayplan"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span data-i18n="dp_menu">My days…</span></button>
   <button data-act="profile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span data-i18n="m_profile">My week & memory…</span></button>
   <button data-act="forclaude"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg><span data-i18n="m_forclaude">For Claude…</span></button>
   <button data-act="journal"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg><span data-i18n="m_journal">Activity log…</span></button>
