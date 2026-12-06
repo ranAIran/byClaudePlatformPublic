@@ -406,7 +406,7 @@ html[data-theme="faded"] .item .t .ulink{color:#1f6fb8}
 
 /* R95 · quick capture first, 2D city, 3D only on demand */
 body:not(.scr-c3) #viewCtl,body:not(.scr-c3) #dock,body:not(.scr-c3) #hint,body:not(.scr-c3) #labels,body:not(.scr-c3) #back,body.scr-qc #quests{display:none!important}
-body.scr-c3 #qnav,body.scr-c3 #qc,body.scr-c3 #city2d{display:none!important}
+body.scr-c3 #qc,body.scr-c3 #city2d{display:none!important}
 .scr{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:calc(var(--hudH,84px) + 6px) 14px calc(84px + var(--bot));background:radial-gradient(120% 60% at 50% 0%,#2c2452,#14111c 62%)}
 html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e9e 55%,#b9839a 100%)}
 .scr[hidden]{display:none}
@@ -416,7 +416,7 @@ html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e
 .qcrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
 #qcClaude{border:1px solid #d9a6ff66;color:#d9a6ff;background:none;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px}
 #qcClaude[aria-pressed="true"]{background:#d9a6ff;color:#2a1640;font-weight:700}
-#qcPad{position:relative;flex:none;align-self:center;width:min(390px,100%,calc(100dvh - var(--hudH,84px) - 300px));min-width:230px;aspect-ratio:390/420;margin-top:10px}
+#qcPad{position:relative;flex:none;align-self:center;width:min(390px,100%,calc(100dvh - var(--top) - 372px));min-width:230px;aspect-ratio:390/420;margin-top:10px}
 #qcPad .ring{position:absolute;left:7.7%;top:4.8%;width:84.6%;aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(255,255,255,.12);pointer-events:none}
 .qb{position:absolute;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 26px rgba(0,0,0,.45);padding:0;color:#fff;transition:transform .12s}
 .qb:active{transform:scale(.94)} .qb svg{width:42%;height:42%}
@@ -433,8 +433,27 @@ html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e
 #qcSave .ql small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
 #qcSave:disabled{filter:saturate(.4) brightness(.8)}
 body.scr-qc #toast,body.scr-c2 #toast{top:calc(8px + var(--top));max-width:calc(100vw - 24px)}
+/* R96 · capture stands alone: no HUD, no bottom bar; one big way to the city, one big way back */
+body.scr-qc #hud{display:none}
+#qc{padding-top:calc(10px + var(--top));padding-bottom:calc(58px + var(--bot))}
+body.scr-qc:not(.qc-typing) #toast{top:auto;bottom:calc(12px + var(--bot))}
+#qcTop{flex:none;display:flex;gap:10px;align-items:stretch;margin-bottom:10px}
+#toCity{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:16px;border:1px solid rgba(95,212,196,.55);background:linear-gradient(160deg,#1f5f5a,#173a44);color:#dffcf6;font:inherit;font-size:17px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#toCity svg{width:26px;height:26px;flex:none;color:#7ff0dc}
+#toCity span{flex:1;text-align:start}
+#toCity b{background:var(--bad);color:#fff;border-radius:99px;font-size:12.5px;padding:1px 8px}
+#toCity i{font-style:normal;font-size:24px;line-height:1;opacity:.8}
+[dir="rtl"] #toCity i{transform:scaleX(-1)}
+#toCity:active{transform:scale(.98)}
+#qcMenu{flex:none;width:52px;height:auto}
+#backQc{display:none;position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--bot));align-items:center;gap:9px;padding:13px 24px 13px 18px;border-radius:999px;border:0;background:radial-gradient(circle at 35% 30%,#ffe9a6,#ffb22e 60%,#e0800c);color:#3b2500;font:inherit;font-size:17px;font-weight:800;white-space:nowrap;box-shadow:0 0 0 8px rgba(255,201,77,.14),0 12px 30px rgba(0,0,0,.45)}
+#backQc svg{width:24px;height:24px}
+#backQc:active{transform:translateX(-50%) scale(.96)}
+body.scr-c2 #backQc,body.scr-c3 #backQc{display:flex}
+body.scr-c3 #backQc{left:var(--side);transform:none;bottom:calc(132px + var(--bot))}
+body.scr-c3 #backQc:active{transform:scale(.96)}
+body.qc-typing #qcTop{display:none}
 /* R95 · while typing on a phone the round buttons fold into one row above the keyboard; the nav steps aside */
-body.qc-typing #qnav{display:none}
 body.qc-typing #qc{padding-bottom:calc(8px + var(--bot))}
 body.qc-typing #qcPad{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;aspect-ratio:auto;margin-top:8px}
 body.qc-typing #qcPad .ring,body.qc-typing #qcPad .qb .ql{display:none}
@@ -476,11 +495,6 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 .blk input[type=text]{flex:1;min-width:110px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:4px 2px;outline:none}
 .blk .ds{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} .blk .ds button{border-radius:999px;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:12px} .blk .ds button.on{color:#10131c;font-weight:700;border-color:transparent}
 .blk label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:7px} .blk .x{margin-inline-start:auto;background:none;border:0;color:var(--muted);font-size:18px}
-#qnav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(10px + var(--bot));background:rgba(17,14,24,.94);border-top:1px solid var(--line)}
-#qnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 0}
-#qnav button.on{color:#ffc94d} #qnav svg{width:24px;height:24px}
-#qnav b{position:absolute;top:0;left:calc(50% + 8px);background:var(--bad);color:#fff;border-radius:99px;font-size:10.5px;padding:0 5px;min-width:16px}
-#qnav b.gold{background:#ffc94d;color:#3b2500}
 #c2seg{display:flex;gap:6px;flex:none}
 #c2seg button{flex:1;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--muted);font:inherit;font-size:13px}
 #c2seg button.on{background:#ffc94d;border-color:#ffc94d;color:#3b2500;font-weight:700}
@@ -523,6 +537,10 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 
 <!-- R95 · the first screen: quick capture. The 3D city starts only when the City is opened. -->
 <section id="qc" class="scr" aria-label="Capture" data-i18n-aria="s_capture">
+  <div id="qcTop">
+    <button type="button" id="toCity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6-4v15M9 21V4l6 3v14M15 21V9l6 2v10"/></svg><span data-i18n="nav_toCity">To the city</span><b id="toCityN" hidden></b><i aria-hidden="true">›</i></button>
+    <button type="button" class="hudbtn" id="qcMenu" aria-label="Menu" data-i18n-aria="s_menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
   <div id="morning" hidden></div>
   <div id="qcCard">
     <textarea id="qcText" rows="4" placeholder="What's on your mind? One line = one item." data-i18n-ph="qc_ph" aria-label="Capture" data-i18n-aria="s_capture"></textarea>
@@ -547,16 +565,10 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 </section>
 <div id="herePop" class="pop" hidden><div class="popin" id="hereIn"></div></div>
 <div id="planPop" class="pop" hidden><div class="popin" id="planIn"></div></div>
-<nav id="qnav">
-  <button type="button" data-nav="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="nav_qc">Capture</span></button>
-  <button type="button" data-nav="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></svg><span data-i18n="today">Today</span><b id="qnToday" hidden></b></button>
-  <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span data-i18n="nav_bag">Bag</span><b id="qnBag" class="gold" hidden></b></button>
-  <button type="button" data-nav="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h12l-2.5 4L17 12H5"/></svg><span data-i18n="nav_goals">Goals</span></button>
-  <button type="button" data-nav="city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6-4v15M9 21V4l6 3v14M15 21V9l6 2v10"/></svg><span data-i18n="nav_city">City</span></button>
-</nav>
+<!-- R96 · one clear way out of capture (to the 2D city) and one clear way back -->
+<button type="button" id="backQc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="nav_backQc">Capture</span></button>
 <div id="hint" class="pill" hidden data-i18n="s_hint">Tap a building to open it. Drag to move, twist to turn.</div>
 <div id="viewCtl">
-  <button class="hudbtn float" id="toQc" aria-label="Capture" data-i18n-aria="nav_qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="hudbtn float" id="to2d" aria-label="2D city" data-i18n-aria="c2_2d"><b style="font-size:13px">2D</b></button>
   <button class="hudbtn float" id="walkBtn" aria-label="Walk in the city" data-i18n-aria="s_walk" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.500" r="1.800"/><path d="M9.500 21l2-5.500-2.500-2.500 1.500-5 3.500 1.500 2.500 3.500M10.500 8L7 10v3.500M14.500 21l-.5-4.500"/></svg></button>
   <button class="hudbtn float" id="rotL" aria-label="Turn the view left" data-i18n-aria="s_turnL"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/></svg></button>

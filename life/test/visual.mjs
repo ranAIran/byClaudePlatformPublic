@@ -514,7 +514,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.goto(base.replace("?city=3d", "")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
   const m = await q.evaluate(() => ({ shown: !document.getElementById("morning").hidden, text: document.getElementById("morning").textContent }));
   await q.screenshot({ path: `${out}/v-r94-morning.png` });
-  await q.click('#qnav [data-nav="city"]'); await q.waitForTimeout(300);
+  await q.click("#toCity"); await q.waitForTimeout(300);
   const cards = () => q.evaluate(() => Object.fromEntries([...document.querySelectorAll(".c2d")].map((e) => [e.dataset.c2, e.classList.contains("focus") ? "focus" : e.classList.contains("sink") ? "sink" : ""])));
   const c1 = await cards(); await q.screenshot({ path: `${out}/v-r94-city.png` });
   await q.click("#hereChip"); await q.click('#herePop [data-energy="tired"]'); await q.click("#herePop [data-close]");
@@ -542,16 +542,29 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.fill("#qcText", "call the dentist tomorrow\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const s1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => /^call the dentist/i.test(n.title)), b = L.find((n) => /^buy batteries$/i.test(n.title)); return { a: !!a?.forClaude && !!a?.due, b: !!b?.forClaude, empty: document.getElementById("qcText").value === "" }; });
   await q.screenshot({ path: `${out}/v-r95-capture.png` });
-  const s1b = await q.evaluate(() => { const t = document.getElementById("toast").getBoundingClientRect(), c = document.getElementById("qcCard").getBoundingClientRect(); return { toastBottom: Math.round(t.bottom), cardTop: Math.round(c.top), shown: !document.getElementById("toast").hidden }; });
+  const s1b = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r("toast"); const hit = (y) => !(t.right <= y.left || y.right <= t.left || t.bottom <= y.top || y.bottom <= t.top); return { covers: ["qcCard", "toCity", "qcSave", "qcMic"].filter((id) => hit(r(id))), inside: t.bottom <= innerHeight, shown: !document.getElementById("toast").hidden }; });
   await q.focus("#qcText"); await q.setViewportSize({ width: 412, height: 520 }); await q.waitForTimeout(200); // the keyboard takes the lower part of the screen
-  const s1c = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { typing: document.body.classList.contains("qc-typing"), nav: getComputedStyle(document.getElementById("qnav")).display, save: Math.round(r("qcSave").bottom), mic: Math.round(r("qcMic").bottom), h: innerHeight }; });
+  const s1c = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { typing: document.body.classList.contains("qc-typing"), top: getComputedStyle(document.getElementById("qcTop")).display, save: Math.round(r("qcSave").bottom), mic: Math.round(r("qcMic").bottom), h: innerHeight }; });
   await q.screenshot({ path: `${out}/v-r95-typing.png` });
   await q.fill("#qcText", "one more"); await q.click("#qcSave"); await q.waitForTimeout(200);
   const s1d = await q.evaluate(() => ({ focused: document.activeElement?.id, saved: window.__life.store.all().some((n) => /^one more$/i.test(n.title)) }));
   await q.evaluate(() => document.activeElement.blur()); await q.setViewportSize({ width: 412, height: 915 }); await q.waitForTimeout(300);
-  check(s1b.shown && s1b.toastBottom <= s1b.cardTop, `R95 the saved toast does not cover the box (${JSON.stringify(s1b)})`);
-  check(s1c.typing && s1c.nav === "none" && s1c.save <= s1c.h && s1c.mic <= s1c.h && s1d.saved && s1d.focused === "qcText", `R95 typing folds the buttons into a row above the keyboard; Save keeps the keyboard up (${JSON.stringify({ ...s1c, ...s1d })})`);
-  await q.click('#qnav [data-nav="city"]'); await q.waitForFunction(() => window.__life.looping(), null, { timeout: 120000 });
+  check(s1b.shown && s1b.inside && s1b.covers.length === 0, `R95 the saved toast covers neither the box, the city button nor the big buttons (${JSON.stringify(s1b)})`);
+  check(s1c.typing && s1c.top === "none" && s1c.save <= s1c.h && s1c.mic <= s1c.h && s1d.saved && s1d.focused === "qcText", `R95 typing folds the buttons into a row above the keyboard; Save keeps the keyboard up (${JSON.stringify({ ...s1c, ...s1d })})`);
+  // R96 · capture stands alone (no top bar, no bottom bar); one big button to the 2D city, one big button back
+  const v0 = await q.evaluate(() => { const r = document.getElementById("toCity").getBoundingClientRect(); return { hud: getComputedStyle(document.getElementById("hud")).display, nav: !!document.getElementById("qnav"), cityH: Math.round(r.height), cityW: Math.round(r.width), back: getComputedStyle(document.getElementById("backQc")).display }; });
+  await q.click("#toCity"); await q.waitForTimeout(300);
+  const v1 = await q.evaluate(() => { const r = document.getElementById("backQc").getBoundingClientRect(); return { screen: window.__life.screen(), gpu: window.__life.gpuStarted(), shown: r.height > 0 && getComputedStyle(document.getElementById("backQc")).display !== "none", inside: r.bottom <= innerHeight && r.top >= 0, h: Math.round(r.height) }; });
+  await q.screenshot({ path: `${out}/v-r96-city2d.png` });
+  await q.click('#c2seg [data-cm="3d"]'); await q.waitForFunction(() => window.__life.looping(), null, { timeout: 120000 });
+  const v2 = await q.evaluate(() => { const a = document.getElementById("backQc").getBoundingClientRect(), d = document.getElementById("dock").getBoundingClientRect(), c = document.getElementById("viewCtl").getBoundingClientRect(); const hit = (x, y) => !(x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top); return { shown: a.height > 0, dock: hit(a, d), ctl: hit(a, c) }; });
+  await q.screenshot({ path: `${out}/v-r96-city3d.png` });
+  await q.click("#backQc"); await q.waitForTimeout(300);
+  const v3 = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping() }));
+  check(v0.hud === "none" && !v0.nav && v0.cityH >= 48 && v0.cityW >= 200 && v0.back === "none", `R96 capture stands alone: no top bar, no bottom bar, a big "to the city" button (${JSON.stringify(v0)})`);
+  check(v1.screen === "c2" && !v1.gpu && v1.shown && v1.inside && v1.h >= 44, `R96 "to the city" opens the 2D city (no GPU) with a big "back to capture" button (${JSON.stringify(v1)})`);
+  check(v2.shown && !v2.dock && !v2.ctl && v3.screen === "qc" && !v3.looping, `R96 in 3D the back button clears the dock and controls and returns to capture, stopping 3D (${JSON.stringify({ ...v2, ...v3 })})`);
+  await q.click("#toCity"); await q.click('#c2seg [data-cm="3d"]'); await q.waitForFunction(() => window.__life.looping(), null, { timeout: 120000 });
   await q.click("#to2d"); await q.waitForTimeout(300);
   const s2 = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping(), cards: document.querySelectorAll(".c2d").length }));
   await q.close();

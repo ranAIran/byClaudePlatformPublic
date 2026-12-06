@@ -36,7 +36,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.15.0";
+export const VERSION = "0.15.1";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -1167,7 +1167,7 @@ $("searchRes").addEventListener("click", (e) => { const b = e.target.closest("[d
 $("menuBtn").addEventListener("click", () => { $("menu").hidden = !$("menu").hidden; });
 // A tap anywhere outside the open menu closes it (and does nothing else).
 document.addEventListener("pointerdown", (e) => {
-  if ($("menu").hidden || e.target.closest("#menu, #menuBtn")) return;
+  if ($("menu").hidden || e.target.closest("#menu, #menuBtn, #qcMenu")) return;
   $("menu").hidden = true; e.preventDefault(); e.stopPropagation(); swallowNextClick = true;
 }, true);
 let swallowNextClick = false;
@@ -1432,7 +1432,6 @@ function showScreen(to) {
   screen = to;
   document.body.classList.remove("scr-qc", "scr-c2", "scr-c3"); document.body.classList.add("scr-" + to);
   $("qc").hidden = to !== "qc"; $("city2d").hidden = to !== "c2";
-  for (const b of document.querySelectorAll("#qnav [data-nav]")) b.classList.toggle("on", (b.dataset.nav === "qc" && to === "qc") || (b.dataset.nav === "city" && to !== "qc"));
   if (to === "c3") start3d(); else stop3d();
   if (to === "c2") render2d();
   if (to !== "c3") $("splash")?.remove();
@@ -1462,14 +1461,13 @@ $("c2grid").addEventListener("click", (e) => { const b = e.target.closest("[data
 $("c2bag").addEventListener("click", () => openSheet("bag"));
 $("c2seg").addEventListener("click", (e) => { const b = e.target.closest("[data-cm]"); if (b) setCityMode(b.dataset.cm); });
 $("to2d").addEventListener("click", () => setCityMode("2d"));
-$("toQc").addEventListener("click", () => showScreen("qc"));
-$("qnav").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-nav]"); if (!b) return; const n = b.dataset.nav;
-  if (n === "qc") showScreen("qc"); else if (n === "city") showScreen("city"); else if (n === "today") openToday(); else if (n === "bag") openSheet("bag"); else if (n === "goals") openGoals();
-});
+// R96 · capture → always the 2D city (3D is one tap further); every city view has a big way back.
+$("toCity").addEventListener("click", () => { cityMode = "2d"; try { localStorage.setItem("life-city", "2d"); } catch (e) { /* ignore */ } showScreen("c2"); });
+$("backQc").addEventListener("click", () => { if (view === "home") fly("map"); showScreen("qc"); });
+$("qcMenu").addEventListener("click", () => { $("menu").hidden = !$("menu").hidden; });
 function renderNav() {
-  const td = todayList(store), due = td.overdue.length + td.today.length, bag = store.unplaced().length;
-  $("qnToday").textContent = due; $("qnToday").hidden = !due; $("qnBag").textContent = bag; $("qnBag").hidden = !bag;
+  const td = todayList(store), due = td.overdue.length + td.today.length;
+  $("toCityN").textContent = t("nav_today", { n: due }); $("toCityN").hidden = !due;
   render2d(); measureHud();
 }
 

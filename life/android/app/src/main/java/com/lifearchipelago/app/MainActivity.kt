@@ -190,9 +190,9 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 web.evaluateJavascript("window.lifeBridge ? lifeBridge.back() : 'false'") { result ->
                     if (result?.trim('"') != "true") {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                        isEnabled = true
+                        // Nothing left to close: keep the app alive in the background
+                        // instead of finishing it, so reopening is instant (no reload).
+                        moveTaskToBack(true)
                     }
                 }
             }
