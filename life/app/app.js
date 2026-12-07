@@ -38,7 +38,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.16.1";
+export const VERSION = "0.16.2";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -1292,6 +1292,7 @@ function applyLang() {
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll("[data-i18n-ph]")) el.placeholder = t(el.dataset.i18nPh);
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  document.documentElement.classList.remove("i18n-wait"); // R100 · the texts are in the right language now
   const lb = $("menu").querySelector('[data-act="lang"] span'); if (lb) lb.textContent = t("language", { l: LANGS[lang] });
   const tb = $("menu").querySelector('[data-act="theme"] span'); if (tb) tb.textContent = t("m_theme", { c: t(document.documentElement.dataset.theme === "faded" ? "th_faded" : "th_contrast") });
   const qb = $("menu").querySelector('[data-act="quality"]'); if (qb) { qb.hidden = !canChooseQuality({ coarse }); qb.querySelector("span").textContent = t("m_quality", { q: t(quality === "enhanced" ? "q_enhanced" : "q_light") }); }

@@ -641,6 +641,22 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(/בוצעו לאחרונה/.test(r1.title) && r1.chip, `R99 menu → Recently done lists a done photo item with a big Bring back (${JSON.stringify(r1)})`);
   check(bar && !r2.done && r2.inBag && !r2.bar, `R99 the editor shows "marked done" and brings it back to the bag (${JSON.stringify({ bar, ...r2 })})`);
 }
+// R100 · Hebrew from the first paint: even while the app module is still loading, nothing shows in English and the page is right-to-left.
+{
+  const hc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
+  await hc.addInitScript(() => { if (!sessionStorage.getItem("r100")) { sessionStorage.setItem("r100", "1"); localStorage.setItem("life-lang", "he"); } });
+  const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R100 " + e.message));
+  let release; const gate = new Promise((r) => { release = r; });
+  await q.route(/\/life\/app\/app\.js/, async (route) => { await gate; await route.continue(); });
+  await q.goto(base.replace("?city=3d", "?nomorning&notoday"), { waitUntil: "commit" }); await q.waitForSelector("#toCity", { state: "attached" }); await q.waitForTimeout(600);
+  const early = await q.evaluate(() => { const vis = [...document.querySelectorAll("[data-i18n]")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).visibility === "visible" && /[A-Za-z]{3}/.test(e.textContent); }).map((e) => e.textContent.trim()); return { dir: document.documentElement.dir, english: vis.slice(0, 5) }; });
+  await q.screenshot({ path: `${out}/v-r100-early.png` });
+  release(); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(200);
+  const late = await q.evaluate(() => ({ wait: document.documentElement.classList.contains("i18n-wait"), city: document.querySelector("#toCity span").textContent, vis: getComputedStyle(document.querySelector("#toCity span")).visibility }));
+  await hc.close();
+  check(early.dir === "rtl" && early.english.length === 0, `R100 while loading: right-to-left and no English shown (${JSON.stringify(early)})`);
+  check(!late.wait && late.city === "לעיר" && late.vis === "visible", `R100 once loaded the Hebrew texts show (${JSON.stringify(late)})`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);

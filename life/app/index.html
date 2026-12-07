@@ -22,6 +22,12 @@
 } }
 </script>
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("life-theme") === "faded" ? "faded" : "contrast"; } catch (e) { document.documentElement.dataset.theme = "contrast"; }</script>
+<script>/* R100 · pick the language before the first paint (same rule as pickLang): no English flash before Hebrew */
+(function () { var h = document.documentElement, l = null; try { l = localStorage.getItem("life-lang"); } catch (e) {}
+  if (l !== "he" && l !== "en") l = /^(he|iw)/i.test(navigator.language || "") ? "he" : "en";
+  h.lang = l; h.dir = l === "he" ? "rtl" : "ltr";
+  if (l !== "en") { h.classList.add("i18n-wait"); setTimeout(function () { h.classList.remove("i18n-wait"); }, 4000); } })();</script>
+<style>html.i18n-wait [data-i18n]{visibility:hidden} html.i18n-wait #qcText::placeholder{color:transparent}</style>
 <style>
 /* Warm dusk glass over a golden-hour world. One accent (gold) for progress and primary actions;
    state colours are separate: red = overdue, amber = due soon, green = all clear. */
