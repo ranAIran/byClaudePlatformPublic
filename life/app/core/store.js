@@ -205,7 +205,7 @@ export function createStore(backend, { now = () => new Date(), device = "dev-" +
     setGoalLead(gid, minutes) { const n = nodes.get(gid); if (!n?.goal || !Number.isInteger(minutes) || minutes < 5 || minutes > 10080) return; api.update(gid, { goal: { ...n.goal, lead: minutes } }); },
     setStakes(id, v) { const n = nodes.get(id); if (n?.goal) api.update(id, { goal: { ...n.goal, stakes: v } }); },
     startGoal(id) { const n = nodes.get(id); if (!n?.goal) return; api.update(id, { goal: { ...n.goal, started: stamp() } }); },
-    unplaced: () => api.children("bag"),
+    unplaced: () => api.children("bag").filter((n) => !n.done), // R98 · done items are not waiting
     place(id, pid) { api.update(id, { parent: pid, suggest: [] }); },
     search(q) {
       const s = String(q || "").trim().toLowerCase(); if (!s) return [];

@@ -29,6 +29,27 @@ function heMatch(words, t, w) {
   return words.some((x) => x === w || (x.length === w.length + 1 && HE_PREFIXES.includes(x[0]) && x.slice(1) === w) || (x.length === w.length + 2 && HE_PREFIXES.includes(x[0]) && HE_PREFIXES.includes(x[1]) && x.slice(2) === w));
 }
 
+// R98 · the raw match scores (only places whose words appear), used for confident filing and bag groups.
+export function placeScores(text) {
+  const t = String(text || "").toLowerCase();
+  const words = t.split(/[\s.,!?;:()"'״׳-]+/).filter(Boolean);
+  const scores = {};
+  for (const id of ORDER) {
+    const { en, he } = PLACE_WORDS[id];
+    let s = 0;
+    for (const w of en) if (new RegExp(`(^|[^a-z])${esc(w)}(s)?([^a-z]|$)`).test(t)) s += WEIGHT[w] || 1;
+    for (const w of he) if (heMatch(words, t, w)) s += WEIGHT[w] || 1;
+    if (s) scores[id] = s;
+  }
+  return scores;
+}
+// R98 · a place we are sure enough of to file an item there at once: the only match, or twice the next one.
+export function confidentPlace(text) {
+  const r = Object.entries(placeScores(text)).sort((a, b) => b[1] - a[1]);
+  if (!r.length) return null;
+  return r.length === 1 || r[0][1] >= 2 * r[1][1] ? r[0][0] : null;
+}
+
 export function suggestPlaces(text) {
   const t = String(text || "").toLowerCase();
   const words = t.split(/[\s.,!?;:()"'״׳-]+/).filter(Boolean);

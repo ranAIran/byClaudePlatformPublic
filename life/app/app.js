@@ -25,6 +25,8 @@ import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
+import { confidentPlace, suggestPlaces } from "./core/places.js";
+import { bagGroups, sortBag } from "./core/triage.js";
 import { applySuggestion, describeSuggestion } from "./core/suggest.js";
 import { newerRelease, RELEASES_API, RELEASES_PAGE } from "./core/update.js";
 import { celebrationFor } from "./core/reward.js";
@@ -36,7 +38,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.15.2";
+export const VERSION = "0.16.0";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -228,7 +230,7 @@ function finish(id, from, act, { isStep = false } = {}) {
   const again = c && after?.repeat && after.due && !isStep ? " · " + t("backAgain", { d: dueText(after.due) }) : "";
   toast(t(isStep ? "stepDoneT" : "doneT", { t: n.title }) + again, () => {
     store.undoTo(mark); if (coinsAdded) pendingCoins[place] = Math.max(0, (pendingCoins[place] || 0) - coinsAdded); toast(t("undoneT"));
-  });
+  }, t("undo"), { big: true, ms: 10000 }); // R98 · a big Undo that stays 10 s
   if (c && !wasClear && place && districtMood(store, place).state === "clear") setTimeout(() => { if (store.get(id)?.done || after?.repeat) toast(t("districtClear", { place: title(place) })); }, 4800);
   setTimeout(() => { if (justDone === id) justDone = null; }, 700);
 }
@@ -567,6 +569,12 @@ $("sheetBody").addEventListener("change", (e) => {
 
 // ---------- R51 · the activity log: every action with its time tag, and the raw inputs ----------
 const stampText = (iso) => { const d = new Date(iso); return d.toLocaleString(lang === "he" ? "he-IL" : "en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+// R98 · a "done" in the log can be opened or brought back from here.
+const jDone = (x) => x.op === "update" && x.after?.done === true;
+function jActs(x) {
+  const n = x.id && store.get(x.id); if (!n || n.type === "place" || n.system) return "";
+  return `<span class="jacts">${n.done ? `<button class="chip on" data-jreopen="${n.id}">↩ ${esc(t("jr_reopen"))}</button>` : ""}<button class="chip" data-jopen="${n.id}">${esc(t("jr_open"))}</button></span>`;
+}
 function openJournal(tab = "actions") {
   sheetFor = "journal:" + tab; $("sheet").hidden = false; $("menu").hidden = true; document.body.classList.add("sheet-open");
   const J = store.journal(), I = store.inputs(), N = 200;
@@ -578,9 +586,14 @@ function openJournal(tab = "actions") {
   const nameOf = (e) => e.key ? (PF[e.key] ? t(PF[e.key]) : e.key) : e.after?.title || store.get(e.id)?.title || "";
   const rows = tab === "inputs"
     ? I.slice(-N).reverse().map((x) => `<div class="jrow"><time>${stampText(x.at)}</time><span class="jop">${esc(x.kind)}</span><span class="jt" dir="auto">${esc(x.text)}</span><span class="jby">${t("by_" + x.by) || esc(x.by)} · ${esc(x.device)}</span></div>`)
-    : J.slice(-N).reverse().map((x) => `<div class="jrow ${x.op}"><time>${stampText(x.at)}</time><span class="jop">${t("op_" + x.op)}</span><span class="jt" dir="auto">${esc(store.get(x.id)?.type === "place" ? title(x.id) : nameOf(x))}${x.op === "update" || x.op === "state" ? ` <em>${esc((x.fields || []).join(", "))}</em>` : ""}</span><span class="jby">${t("by_" + x.by) || esc(x.by)} · ${esc(x.device)}</span></div>`);
+    : J.slice(-N).reverse().map((x) => `<div class="jrow ${x.op}${jDone(x) ? " jdone" : ""}"><time>${stampText(x.at)}</time><span class="jop">${jDone(x) ? t("op_done") : t("op_" + x.op)}</span><span class="jt" dir="auto">${esc(store.get(x.id)?.type === "place" ? title(x.id) : nameOf(x))}${x.op === "update" || x.op === "state" ? ` <em>${esc((x.fields || []).join(", "))}</em>` : ""}</span><span class="jby">${t("by_" + x.by) || esc(x.by)} · ${esc(x.device)}</span>${jActs(x)}</div>`);
   $("sheetBody").innerHTML = rows.length ? rows.join("") + ((tab === "inputs" ? I : J).length > N ? `<p class="muted" style="font-size:12px">${t("jr_more", { n: N })}</p>` : "") : `<div class="empty">${t("jr_empty")}</div>`;
 }
+$("sheetBody").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-jopen]"), r = e.target.closest("[data-jreopen]"); if (!o && !r) return; e.stopImmediatePropagation();
+  if (r) { store.reopen(r.dataset.jreopen); toast(t("jr_back", { t: store.get(r.dataset.jreopen)?.title || "" })); openJournal("actions"); }
+  else openEditor(o.dataset.jopen);
+}, true);
 $("sheetTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-jtab]"); if (b) { e.stopImmediatePropagation(); openJournal(b.dataset.jtab); } }, true);
 
 // ---------- R53 · R54 · sync & devices ----------
@@ -767,11 +780,70 @@ function openSheet(id) {
     : [md.open ? t("nOpen", { n: md.open }) : t("allClearCap"), md.overdue ? t("nOverdue", { n: md.overdue }) : md.soon ? t("nDueSoon", { n: md.soon }) : "", things ? nThings(things) : ""].filter(Boolean).join(" · ");
   const shopFor = map.walk.doors[id] ? id : null;
   const empty = isBag ? t("bagEmpty") : t("placeEmpty");
-  $("sheetBody").innerHTML = (list.length ? list.map((n) => itemHtml(n, { bag: isBag })).join("") : `<div class="empty">${empty}</div>`) +
+  const open = list.filter((n) => !n.done), done = list.filter((n) => n.done);
+  const fold = done.length ? `<details class="donefold"${doneOpen.has(id) ? " open" : ""} data-fold="${id}"><summary>✓ ${esc(t("doneFold", { n: done.length }))}</summary>${sortBag(done, "new").map((n) => itemHtml(n)).join("")}</details>` : "";
+  const body = isBag && open.length ? bagHtml(open) : open.map((n) => itemHtml(n, { bag: isBag })).join("");
+  if (isBag) $("sheetSub").textContent = open.length ? t("bagSub", { n: open.length }) : t("nothingWaiting");
+  $("sheetBody").innerHTML = (list.length ? body + fold : `<div class="empty">${empty}</div>`) +
     (shopFor ? `<button class="chip decorate" data-act="shop" data-district="${shopFor}">${esc(t("decorateChip", { place: title(shopFor), n: store.coins() }))}</button>` : "") +
     (isBag ? "" : `<form class="addrow" data-to="${id}"><input placeholder="${esc(t("addTo", { place: title(id) }))}"><button class="btn primary" style="padding:10px 14px">${t("add")}</button></form>`);
 }
-const refreshSheet = () => { if (sheetFor && !$("sheet").hidden) openSheet(sheetFor); };
+// R98 · the bag: grouped by the place the words point to (one tap files a whole group) or sorted by time.
+let bagMode = null; const bagMore = new Set(), doneOpen = new Set();
+function bagHtml(open) {
+  bagMode ??= lsGet("life-bagsort") || "group";
+  const modes = ["group", "new", "old", "due"].map((m) => `<button class="chip ${bagMode === m ? "on" : ""}" data-bagmode="${m}">${esc(t("bs_" + m))}</button>`).join("");
+  const head = `<div class="bagbar">${modes}<button class="chip gold" data-act="triage">⚡ ${esc(t("tr_start"))}</button></div>`;
+  if (bagMode !== "group") return head + sortBag(open, bagMode).map((n) => itemHtml(n, { bag: true })).join("");
+  return head + bagGroups(open).map((g) => {
+    const sure = g.place !== "unsure", more = bagMore.has(g.place), shown = more ? g.items : g.items.slice(0, 4);
+    return `<section class="bgroup"><div class="bghead"><span class="sec-ic" style="background:${sure ? ISL_COLOR[g.place] || "var(--well-2)" : "var(--well-2)"}">${sure ? pIcon(g.place) : "?"}</span><b>${esc(sure ? t("bg_looks", { place: title(g.place) }) : t("bg_unsure"))} · ${g.items.length}</b>${sure ? `<button class="btn primary" data-act="placeall" data-to="${g.place}" data-ids="${g.items.map((n) => n.id).join(",")}">${esc(t("bg_all", { n: g.items.length, place: title(g.place) }))}</button>` : ""}</div>`
+      + shown.map((n) => itemHtml(n, { bag: true })).join("")
+      + (g.items.length > shown.length ? `<button class="chip more" data-bagmore="${g.place}">${esc(t("bg_more", { n: g.items.length - shown.length }))}</button>` : "") + `</section>`;
+  }).join("");
+}
+$("sheetBody").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-bagmode]"), more = e.target.closest("[data-bagmore]"); if (!m && !more) return; e.stopImmediatePropagation();
+  if (m) { bagMode = m.dataset.bagmode; lsSet("life-bagsort", bagMode); } else bagMore.add(more.dataset.bagmore);
+  openSheet("bag");
+}, true);
+$("sheetBody").addEventListener("toggle", (e) => { const d = e.target.closest?.("[data-fold]"); if (d) { if (d.open) doneOpen.add(d.dataset.fold); else doneOpen.delete(d.dataset.fold); } }, true);
+// R98 · "Sort 10": one thing at a time, big buttons, then a small reward.
+let tri = null;
+function openTriage() { tri = { queue: sortBag(store.unplaced(), "old").slice(0, 10).map((n) => n.id), i: 0, done: 0 }; renderTriage(); }
+function renderTriage() {
+  sheetFor = "triage"; $("sheet").hidden = false; $("menu").hidden = true; document.body.classList.add("sheet-open"); $("sheetTabs").hidden = true;
+  $("sheetTitle").textContent = t("tr_title"); $("sheetDot").style.background = "#ffc94d"; $("sheetDot").innerHTML = pIcon("bag");
+  while (tri.i < tri.queue.length && !(store.get(tri.queue[tri.i]) && store.get(tri.queue[tri.i]).parent === "bag" && !store.get(tri.queue[tri.i]).done)) tri.i++;
+  const n = store.get(tri.queue[tri.i]), total = tri.queue.length;
+  $("sheetSub").textContent = t("tr_sub", { i: Math.min(tri.i + 1, total), n: total, left: store.unplaced().length });
+  if (!n) {
+    if (!tri.rewarded && tri.done) { tri.rewarded = true; store.award(5 + tri.done, "triage"); fx.chime?.([659.25, 987.77]); }
+    $("sheetBody").innerHTML = `<div class="trend"><div class="big">🎉</div><b>${esc(t("tr_end", { n: tri.done }))}</b><p class="muted">${esc(t("tr_left", { n: store.unplaced().length }))}</p><div class="row" style="gap:8px;justify-content:center">${store.unplaced().length ? `<button class="btn primary" data-tr="again">${esc(t("tr_again"))}</button>` : ""}<button class="btn" data-tr="close">${esc(t("s_close"))}</button></div></div>`;
+    return;
+  }
+  const sug = suggestPlaces(n.title).slice(0, 4), wr = writtenShort(n.created, new Date(), lang);
+  const today = isoDate(new Date()), tmr = isoDate(new Date(Date.now() + 864e5)), wk = isoDate(new Date(Date.now() + 6 * 864e5));
+  $("sheetBody").innerHTML = `<div class="trbar"><i style="width:${(tri.i / total) * 100}%"></i></div>`
+    + `<div class="trcard"><div class="trt" dir="auto">${esc(n.title)}</div><div class="muted">${esc([wr ? t("ed_added", { t: wr }) : "", n.due ? dueText(n.due) : ""].filter(Boolean).join(" · "))}</div></div>`
+    + `<div class="trlab">${esc(t("tr_where"))}</div><div class="trgrid">${sug.map((p, k) => `<button class="trb ${k === 0 ? "first" : ""}" data-tr="place" data-to="${p}"><span class="sec-ic" style="background:${ISL_COLOR[p] || "var(--well-2)"}">${pIcon(p)}</span>${esc(title(p))}</button>`).join("")}</div>`
+    + `<div class="trlab">${esc(t("tr_when"))}</div><div class="trrow"><button class="chip" data-tr="due" data-d="${today}">📅 ${esc(t("dl_today"))}</button><button class="chip" data-tr="due" data-d="${tmr}">${esc(t("dl_tomorrow"))}</button><button class="chip" data-tr="due" data-d="${wk}">${esc(t("tr_week"))}</button>${n.due ? `<button class="chip" data-tr="due" data-d="">${esc(t("tr_nodate"))}</button>` : ""}</div>`
+    + `<div class="trrow end"><button class="btn" data-tr="doneit">✓ ${esc(t("tr_did"))}</button><button class="btn danger" data-tr="del">🗑 ${esc(t("tr_del"))}</button><button class="btn" data-tr="edit">✎</button><button class="btn" data-tr="skip">${esc(t("tr_skip"))} ›</button></div>`;
+}
+$("sheetBody").addEventListener("click", (e) => {
+  if (sheetFor !== "triage") return; const b = e.target.closest("[data-tr]"); if (!b) return; e.stopImmediatePropagation();
+  const k = b.dataset.tr, id = tri.queue[tri.i], n = store.get(id);
+  if (k === "close") { closeSheet(); return; }
+  if (k === "again") { openTriage(); return; }
+  if (k === "edit") { openEditor(id); return; }
+  if (k === "due") { store.update(id, { due: b.dataset.d || null }); return; } // the card stays: a date alone doesn't file it
+  if (k === "place") { store.place(id, b.dataset.to); tri.done++; toast(t("placedIn", { place: title(b.dataset.to) }), () => { toBag([id]); tri.i = tri.queue.indexOf(id); tri.done--; renderTriage(); }); }
+  if (k === "doneit") { const m = store.mark(id); store.update(id, { type: "task" }); store.complete(id); tri.done++; toast(t("doneT", { t: n.title }), () => { store.undoTo(m); tri.i = tri.queue.indexOf(id); tri.done--; renderTriage(); }, t("undo"), { big: true, ms: 10000 }); }
+  if (k === "del") { const copy = JSON.parse(JSON.stringify(n)); store.remove(id); tri.done++; toast(t("tr_deleted"), () => { store.add(copy); tri.i = tri.queue.indexOf(id); tri.done--; renderTriage(); }, t("undo"), { big: true, ms: 10000 }); }
+  if (k === "skip") tri.i++; // filed / done / deleted items drop out of the queue by themselves
+  renderTriage();
+}, true);
+const refreshSheet = () => { if (sheetFor === "triage" && !$("sheet").hidden) return renderTriage(); if (sheetFor && !$("sheet").hidden) openSheet(sheetFor); };
 function closeSheet() { $("sheet").hidden = true; sheetFor = null; document.body.classList.remove("sheet-open"); releaseCoins(); }
 $("sheetClose").addEventListener("click", closeSheet);
 $("sheetTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-room]"); if (b) { if (b.dataset.room === "home") openSheet("home"); else selectRoom(b.dataset.room); } });
@@ -785,7 +857,9 @@ $("sheetBody").addEventListener("click", async (e) => {
   const from = b.getBoundingClientRect();
   if (b.dataset.act === "toggle") { if (n.done) store.reopen(id); else finish(id, from, () => store.complete(id)); }
   if (b.dataset.act === "step") finish(id, from, () => store.completeStep(id, +b.dataset.i), { isStep: true });
-  if (b.dataset.act === "place") { store.place(id, b.dataset.to); toast(t("placedIn", { place: title(b.dataset.to) })); }
+  if (b.dataset.act === "place") { store.place(id, b.dataset.to); toast(t("placedIn", { place: title(b.dataset.to) }), () => toBag([id])); }
+  if (b.dataset.act === "placeall") { const ids = b.dataset.ids.split(",").filter((x) => store.get(x)); for (const x of ids) store.place(x, b.dataset.to); toast(t("placedAll", { n: ids.length, place: title(b.dataset.to) }), () => toBag(ids), t("undo"), { big: true, ms: 10000 }); }
+  if (b.dataset.act === "triage") openTriage();
   if (b.dataset.act === "open") bridge.openExternal(b.dataset.url);
   if (b.dataset.act === "photo") { const src = await media.getImage(n.images[0]); if (src) showPhoto(src); }
   if (b.dataset.act === "edit") openEditor(id);
@@ -1253,10 +1327,12 @@ $("fbShare").addEventListener("click", async () => {
 
 // ---------- toast ----------
 let toastT = 0;
-function toast(text, undo, label = t("undo")) {
-  const el = $("toast"); el.innerHTML = esc(text) + (undo ? ` <button class="chip" style="margin-inline-start:8px">${esc(label)}</button>` : ""); el.hidden = false;
+function toast(text, undo, label = t("undo"), { big = false, ms = 0 } = {}) {
+  const el = $("toast"), wait = ms || (undo ? 6000 : 2600);
+  el.className = big ? "big" : ""; el.style.setProperty("--ms", wait + "ms");
+  el.innerHTML = `<span class="tt">${esc(text)}</span>` + (undo ? ` <button class="chip">${big ? "↩ " : ""}${esc(label)}</button>` : "") + (big ? `<i class="tbar"></i>` : ""); el.hidden = true; void el.offsetWidth; el.hidden = false;
   if (undo) el.querySelector("button").onclick = () => { undo(); el.hidden = true; };
-  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, undo ? 6000 : 2600);
+  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, wait);
 }
 
 // ---------- loop ----------
@@ -1482,18 +1558,50 @@ function qcCount() {
 $("qcText").addEventListener("input", qcCount);
 $("qcText").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qcSave(); } });
 $("qcClaude").addEventListener("click", () => { const b = $("qcClaude"); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
-function qcAdd(lines, { claude = false, source = "text" } = {}) {
+// R98 · back to the bag (undo of a filing), with fresh suggestions.
+function toBag(ids) { for (const id of ids) { const n = store.get(id); if (n) store.update(id, { parent: "bag", suggest: suggestPlaces(n.title) }); } toast(t("backInBag")); }
+function qcAdd(lines, { claude = false, source = "text", file = false } = {}) {
   const ids = lines.map((l) => store.capture(claude ? "@claude " + l : l, { source }));
+  if (file) for (const id of ids) { const p = confidentPlace(store.get(id)?.title); if (p) store.place(id, p); } // R98 · sure → filed at once
   return ids;
 }
+// R98 · after Save: a card that says where each thing went, with one-tap changes, instead of a toast that vanishes.
+let doneIds = [], doneT = 0;
+function showSaved(ids) {
+  doneIds = ids; const box = $("qcDone"); box.hidden = false; box.classList.remove("in"); void box.offsetWidth; box.classList.add("in");
+  $("qcSave").classList.remove("flash"); void $("qcSave").offsetWidth; $("qcSave").classList.add("flash");
+  renderSaved(); armSaved();
+}
+const armSaved = () => { clearTimeout(doneT); doneT = setTimeout(() => { $("qcDone").hidden = true; }, 14000); };
+function renderSaved() {
+  const L = doneIds.map((id) => store.get(id)).filter(Boolean); if (!L.length) { $("qcDone").hidden = true; return; }
+  const rows = L.slice(0, 3).map((n) => {
+    const filed = n.parent && n.parent !== "bag", alts = suggestPlaces(n.title).filter((p) => p !== n.parent).slice(0, filed ? 2 : 3);
+    const today = isoDate(new Date()), tmr = isoDate(new Date(Date.now() + 864e5));
+    return `<div class="sv"><div class="svt" dir="auto">${esc(n.title)}</div><div class="svw">${filed ? `<b class="ok">→ ${esc(title(n.parent))} ✓</b>` : `<b>👜 ${esc(t("inBagShort"))}</b>`}${n.due ? ` · ${esc(dueText(n.due))}` : ""}</div>`
+      + `<div class="svc">${alts.map((p) => `<button class="chip" data-sv="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}`
+      + `${n.due !== today ? `<button class="chip" data-sv="due" data-id="${n.id}" data-d="${today}">📅 ${esc(t("dl_today"))}</button>` : ""}${n.due !== tmr ? `<button class="chip" data-sv="due" data-id="${n.id}" data-d="${tmr}">${esc(t("dl_tomorrow"))}</button>` : ""}`
+      + `${filed ? `<button class="chip" data-sv="bag" data-id="${n.id}">↩ 👜</button>` : ""}<button class="chip" data-sv="edit" data-id="${n.id}">✎</button></div></div>`;
+  }).join("");
+  $("qcDone").innerHTML = `<div class="svh"><b>✓ ${esc(L.length > 1 ? t("qc_savedMany", { n: L.length }) : t("qc_saved1"))}</b><button class="chip" data-sv="undo">↩ ${esc(t("undo"))}</button><button class="chip" data-sv="close" aria-label="${esc(t("s_close"))}">✕</button></div>${rows}${L.length > 3 ? `<div class="svmore">${esc(t("sv_more", { n: L.length - 3 }))}</div>` : ""}`;
+}
+$("qcDone").addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing")) e.preventDefault(); });
+$("qcDone").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sv]"); if (!b) return; const id = b.dataset.id, k = b.dataset.sv; armSaved();
+  if (k === "close") { $("qcDone").hidden = true; return; }
+  if (k === "undo") { for (const x of doneIds) store.remove(x); $("qcDone").hidden = true; toast(t("undoneT")); return; }
+  if (k === "place") store.place(id, b.dataset.to);
+  if (k === "bag") store.update(id, { parent: "bag", suggest: suggestPlaces(store.get(id).title) });
+  if (k === "due") store.update(id, { due: b.dataset.d });
+  if (k === "edit") { $("qcDone").hidden = true; openEditor(id); return; }
+  renderSaved();
+});
 function qcSave(source = "text") {
   const lines = qcLines(); if (!lines.length) return;
   const claude = $("qcClaude").getAttribute("aria-pressed") === "true";
-  const ids = qcAdd(lines, { claude, source });
+  const ids = qcAdd(lines, { claude, source, file: true });
   $("qcText").value = ""; $("qcClaude").setAttribute("aria-pressed", "false"); qcCount();
-  const first = store.get(ids[0]);
-  const msg = ids.length > 1 ? t("qc_savedN", { n: ids.length }) : first?.due ? t("inBagDue", { d: dueText(first.due) }) : t("inBag");
-  toast(msg, () => { for (const id of ids) store.remove(id); toast(t("undoneT")); });
+  showSaved(ids);
   navigator.vibrate?.(12);
 }
 $("qcSave").addEventListener("click", () => qcSave());

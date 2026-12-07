@@ -542,14 +542,14 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.fill("#qcText", "call the dentist tomorrow\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const s1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => /^call the dentist/i.test(n.title)), b = L.find((n) => /^buy batteries$/i.test(n.title)); return { a: !!a?.forClaude && !!a?.due, b: !!b?.forClaude, empty: document.getElementById("qcText").value === "" }; });
   await q.screenshot({ path: `${out}/v-r95-capture.png` });
-  const s1b = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r("toast"); const hit = (y) => !(t.right <= y.left || y.right <= t.left || t.bottom <= y.top || y.bottom <= t.top); return { covers: ["qcCard", "toCity", "qcSave", "qcMic"].filter((id) => hit(r(id))), inside: t.bottom <= innerHeight, shown: !document.getElementById("toast").hidden }; });
+  const s1b = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r("qcDone"); const hit = (y) => !(t.right <= y.left || y.right <= t.left || t.bottom <= y.top || y.bottom <= t.top); return { covers: ["qcCard", "toCity"].filter((id) => hit(r(id))), inside: t.bottom <= innerHeight, shown: !document.getElementById("qcDone").hidden }; });
   await q.focus("#qcText"); await q.setViewportSize({ width: 412, height: 520 }); await q.waitForTimeout(200); // the keyboard takes the lower part of the screen
   const s1c = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { typing: document.body.classList.contains("qc-typing"), top: getComputedStyle(document.getElementById("qcTop")).display, save: Math.round(r("qcSave").bottom), mic: Math.round(r("qcMic").bottom), h: innerHeight }; });
   await q.screenshot({ path: `${out}/v-r95-typing.png` });
   await q.fill("#qcText", "one more"); await q.click("#qcSave"); await q.waitForTimeout(200);
   const s1d = await q.evaluate(() => ({ focused: document.activeElement?.id, saved: window.__life.store.all().some((n) => /^one more$/i.test(n.title)) }));
   await q.evaluate(() => document.activeElement.blur()); await q.setViewportSize({ width: 412, height: 915 }); await q.waitForTimeout(300);
-  check(s1b.shown && s1b.inside && s1b.covers.length === 0, `R95 the saved toast covers neither the box, the city button nor the big buttons (${JSON.stringify(s1b)})`);
+  check(s1b.shown && s1b.inside && s1b.covers.length === 0, `R95/R98 the after-save card covers neither the box nor the city button (${JSON.stringify(s1b)})`);
   check(s1c.typing && s1c.top === "none" && s1c.save <= s1c.h && s1c.mic <= s1c.h && s1d.saved && s1d.focused === "qcText", `R95 typing folds the buttons into a row above the keyboard; Save keeps the keyboard up (${JSON.stringify({ ...s1c, ...s1d })})`);
   // R96 · capture stands alone (no top bar, no bottom bar); one big button to the 2D city, one big button back
   const v0 = await q.evaluate(() => { const r = document.getElementById("toCity").getBoundingClientRect(); return { hud: getComputedStyle(document.getElementById("hud")).display, nav: !!document.getElementById("qnav"), cityH: Math.round(r.height), cityW: Math.round(r.width), back: getComputedStyle(document.getElementById("backQc")).display }; });
@@ -576,6 +576,52 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(s1.a && s1.b && s1.empty, `R95 two lines → two items marked for Claude, date understood (${JSON.stringify(s1)})`);
   check(s2.screen === "c2" && !s2.looping && s2.cards >= 8, `R95 3D → 2D stops the 3D loop (${JSON.stringify(s2)})`);
   check(s3.screen === "c2" && !s3.gpu && s3.cards >= 8 && s3.top >= s3.hud, `R95 the 2D city starts without the GPU, cards below the bar (${JSON.stringify(s3)})`);
+}
+// R98 · a full bag: the after-save card files what is clear, the bag in groups (one tap files a group, undo), a big Undo for "done", the log brings a done item back, Sort 10.
+{
+  const hc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
+  await hc.addInitScript(() => { localStorage.setItem("life-lang", "he"); });
+  const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R98 " + e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  await q.fill("#qcText", "לחדש דרכון\nמשהו כללי לבדוק"); await q.click("#qcSave"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(500);
+  const c1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => n.title === "לחדש דרכון"), b = L.find((n) => n.title === "משהו כללי לבדוק"); const r = document.getElementById("qcDone").getBoundingClientRect(); return { a: a?.parent, b: b?.parent, shown: !document.getElementById("qcDone").hidden && r.height > 60, inside: r.bottom <= innerHeight, rows: document.querySelectorAll("#qcDone .sv").length, bid: b?.id }; });
+  await q.screenshot({ path: `${out}/v-r98-saved.png` });
+  await q.click(`#qcDone [data-sv="due"][data-id="${c1.bid}"] >> nth=1`); await q.waitForTimeout(200);
+  const c2 = await q.evaluate((id) => ({ due: window.__life.store.get(id)?.due, still: !document.getElementById("qcDone").hidden }), c1.bid);
+  check(c1.a === "paperwork" && c1.b === "bag" && c1.shown && c1.inside && c1.rows === 2, `R98 after Save a card shows where each thing went; a clear one is filed at once (${JSON.stringify(c1)})`);
+  check(!!c2.due && c2.still, `R98 one tap on the card gives a date and the card stays (${JSON.stringify(c2)})`);
+  // fill the bag
+  await q.evaluate(() => { const s = window.__life.store; for (const x of ["לשלם חשבון חשמל", "ביטוח רכב לחדש", "טופס 106", "חשבונית לשלוח", "לקנות חלב", "לקנות סוללות", "רעיון לאתר", "לבדוק משהו", "סרט לראות"]) s.capture(x); });
+  await q.click("#toCity"); await q.click("#c2bag"); await q.waitForTimeout(400);
+  await q.evaluate(() => { const b = document.querySelector('[data-bagmode="group"]'); b?.click(); }); await q.waitForTimeout(300);
+  const g1 = await q.evaluate(() => ({ heads: [...document.querySelectorAll(".bghead b")].map((e) => e.textContent), all: !!document.querySelector('[data-act="placeall"][data-to="paperwork"]') }));
+  await q.screenshot({ path: `${out}/v-r98-bag.png` });
+  const n0 = await q.evaluate(() => window.__life.store.unplaced().length);
+  await q.click('[data-act="placeall"][data-to="paperwork"]'); await q.waitForTimeout(300);
+  const g2 = await q.evaluate(() => ({ left: window.__life.store.unplaced().length, big: document.getElementById("toast").classList.contains("big") }));
+  await q.click("#toast button"); await q.waitForTimeout(300);
+  const g3 = await q.evaluate(() => window.__life.store.unplaced().length);
+  check(g1.all && g1.heads.length >= 3 && /לא בטוח/.test(g1.heads.at(-1)), `R98 the bag groups by place, unsure last, with "all → place" (${JSON.stringify(g1.heads)})`);
+  check(g2.left < n0 && g2.big && g3 === n0, `R98 one tap files a whole group; the big Undo puts them back (${n0} → ${g2.left} → ${g3})`);
+  // a done by mistake: big undo, then the log brings it back
+  const did = await q.evaluate(() => { const s = window.__life.store; const id = s.capture("משימה לבדיקה"); s.update(id, { type: "task" }); return id; });
+  await q.evaluate(() => { const b = document.querySelector('[data-bagmode="new"]'); b?.click(); }); await q.waitForTimeout(300);
+  await q.click(`[data-act="toggle"][data-id="${did}"]`); await q.waitForTimeout(400);
+  const d1 = await q.evaluate((id) => { const t = document.getElementById("toast"), r = t.getBoundingClientRect(), u = t.querySelector("button").getBoundingClientRect(); return { done: window.__life.store.get(id).done, big: t.classList.contains("big"), h: Math.round(u.height), w: Math.round(r.width), fold: /בוצעו/.test(document.querySelector(".donefold summary")?.textContent || "") }; }, did);
+  await q.screenshot({ path: `${out}/v-r98-undo.png` });
+  await q.evaluate(() => { document.getElementById("toast").hidden = true; window.__life.openJournal("actions"); }); await q.waitForTimeout(300);
+  await q.click(`[data-jreopen="${did}"]`); await q.waitForTimeout(300);
+  const d2 = await q.evaluate((id) => ({ done: window.__life.store.get(id).done, open: !!document.querySelector(`[data-jopen="${id}"]`) }), did);
+  check(d1.done && d1.big && d1.h >= 34 && d1.fold, `R98 a done shows a big Undo (10 s) and the item moves to the "done" fold (${JSON.stringify(d1)})`);
+  check(!d2.done && d2.open, `R98 the activity log brings a done item back and can open it (${JSON.stringify(d2)})`);
+  // Sort 10
+  await q.evaluate(() => window.__life.ui.openSheet("bag")); await q.waitForTimeout(200); await q.click('[data-act="triage"]'); await q.waitForTimeout(300);
+  const t1 = await q.evaluate(() => ({ t: document.querySelector(".trt")?.textContent, sub: document.getElementById("sheetSub").textContent, btns: document.querySelectorAll(".trb").length }));
+  await q.screenshot({ path: `${out}/v-r98-sort.png` });
+  await q.click(".trb.first"); await q.waitForTimeout(300);
+  const t2 = await q.evaluate(() => ({ t: document.querySelector(".trt")?.textContent, sub: document.getElementById("sheetSub").textContent }));
+  await hc.close();
+  check(t1.btns >= 3 && t1.t && t2.t && t2.t !== t1.t && /^2 /.test(t2.sub), `R98 Sort 10: one card, big place buttons; filing moves to the next one (${JSON.stringify({ t1, t2 })})`);
 }
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
