@@ -623,6 +623,24 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await hc.close();
   check(t1.btns >= 3 && t1.t && t2.t && t2.t !== t1.t && /^2 /.test(t2.sub), `R98 Sort 10: one card, big place buttons; filing moves to the next one (${JSON.stringify({ t1, t2 })})`);
 }
+// R99 · a mistaken "done" on a photo item: menu → Recently done shows it with a big Bring back; the editor says it is done.
+{
+  const hc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
+  await hc.addInitScript(() => { localStorage.setItem("life-lang", "he"); });
+  const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R99 " + e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  const pid = await q.evaluate(() => { const s = window.__life.store; const id = s.add({ type: "photo", title: "קבלה מהמוסך", parent: "bag" }); s.update(id, { done: true }); return id; });
+  await q.click("#qcMenu"); await q.click('#menu [data-act="donelist"]'); await q.waitForTimeout(300);
+  const r1 = await q.evaluate((id) => { const c = document.querySelector(`[data-act="reopen"][data-id="${id}"]`); const r = c?.getBoundingClientRect(); return { title: document.getElementById("sheetTitle").textContent, chip: !!c && r.height >= 28 }; }, pid);
+  await q.screenshot({ path: `${out}/v-r99-donelist.png` });
+  await q.evaluate((id) => window.__life.ui.openEditor(id), pid); await q.waitForTimeout(200);
+  const bar = await q.evaluate(() => !document.getElementById("edDoneBar").hidden);
+  await q.click("#edReopen"); await q.waitForTimeout(200);
+  const r2 = await q.evaluate((id) => ({ done: window.__life.store.get(id).done, inBag: window.__life.store.unplaced().some((n) => n.id === id), bar: !document.getElementById("edDoneBar").hidden }), pid);
+  await hc.close();
+  check(/בוצעו לאחרונה/.test(r1.title) && r1.chip, `R99 menu → Recently done lists a done photo item with a big Bring back (${JSON.stringify(r1)})`);
+  check(bar && !r2.done && r2.inBag && !r2.bar, `R99 the editor shows "marked done" and brings it back to the bag (${JSON.stringify({ bar, ...r2 })})`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);

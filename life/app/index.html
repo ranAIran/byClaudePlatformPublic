@@ -482,6 +482,10 @@ body:not(.scr-qc) #qcDone{display:none}
 .trend{text-align:center;padding:24px 8px}
 .trend .big{font-size:54px}
 .trend b{display:block;font-size:22px;margin:8px 0}
+#edDoneBar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(95,224,154,.12);border:1px solid rgba(95,224,154,.5);margin-bottom:8px}
+#edDoneBar[hidden]{display:none}
+#edDoneBar b{flex:1;color:#5fe09a}
+.item .chip.reopen{margin-top:6px;font-weight:800}
 /* R96 · capture stands alone: no HUD, no bottom bar; one big way to the city, one big way back */
 body.scr-qc #hud{display:none}
 #qc{padding-top:calc(10px + var(--top));padding-bottom:calc(58px + var(--bot))}
@@ -678,6 +682,7 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
   <button data-act="dayplan"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span data-i18n="dp_menu">My days…</span></button>
   <button data-act="profile"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span data-i18n="m_profile">My week & memory…</span></button>
   <button data-act="forclaude"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg><span data-i18n="m_forclaude">For Claude…</span></button>
+  <button data-act="donelist"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l4.5 4.5L18 7.5M20 13v6H4"/></svg><span data-i18n="m_donelist">Recently done…</span></button>
   <button data-act="journal"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg><span data-i18n="m_journal">Activity log…</span></button>
   <button data-act="theme"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg><span>Colours</span></button>
   <button data-act="lang"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM3.600 9h16.800M3.600 15h16.800M12 3c2.500 2.500 3.600 5.500 3.600 9s-1.100 6.500-3.600 9c-2.500-2.500-3.600-5.500-3.600-9S9.500 5.500 12 3z"/></svg><span>Language: English</span></button>
@@ -708,6 +713,7 @@ body.qc-typing #qcPad #qcSave{order:9;width:auto;aspect-ratio:auto;flex:1;max-wi
 <div id="editor" class="panel" hidden role="dialog" aria-label="Edit">
   <form id="editorForm" autocomplete="off">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:19px" data-i18n="e_title">Edit</h2><button type="button" class="x" id="edClose" aria-label="Close" data-i18n-aria="s_close">✕</button></div>
+    <div id="edDoneBar" hidden><b data-i18n="ed_isDone">✓ Marked done</b><button type="button" class="btn primary" id="edReopen">↩ <span data-i18n="jr_reopen">Bring back</span></button></div>
     <label class="fld"><span data-i18n="e_name">Name</span><textarea id="edTitle" maxlength="200" rows="1" dir="auto" enterkeyhint="done"></textarea></label>
     <div class="fgrid">
       <label class="fld"><span data-i18n="e_kind">Kind</span><select id="edType"><option value="task" data-i18n="k_task">Task</option><option value="note" data-i18n="k_note">Note</option><option value="item" data-i18n="k_item">Thing</option><option value="link" data-i18n="k_link">Link</option><option value="person" data-i18n="k_person">Person</option><option value="pet" data-i18n="k_pet">Pet</option><option value="document" data-i18n="k_document">Document</option><option value="photo" data-i18n="k_photo">Photo</option></select></label>

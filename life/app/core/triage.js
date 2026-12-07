@@ -17,3 +17,10 @@ export function bagGroups(items, mode = "new") {
   return [...by.entries()].map(([place, L]) => ({ place, items: sortBag(L, mode) }))
     .sort((a, b) => (a.place === "unsure") - (b.place === "unsure") || b.items.length - a.items.length);
 }
+
+// R99 · one place for everything marked done (any kind of item), newest first, so a mistaken "done" is easy to find.
+export function recentlyDone(items, now = new Date(), days = 30) {
+  const since = now.getTime() - days * 864e5;
+  return items.filter((n) => n.done && n.type !== "place" && n.type !== "goal" && (Date.parse(n.updated) || 0) >= since)
+    .sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
+}

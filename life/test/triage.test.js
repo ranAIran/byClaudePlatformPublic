@@ -33,3 +33,23 @@ describe("R98 working through the bag", () => {
     expect(s.unplaced().length).toBe(before - 1);
   });
 });
+
+describe("R99 bring back a mistaken done", () => {
+  it("lists every done item of any kind, newest first, for 30 days", async () => {
+    const { recentlyDone } = await import("../app/core/triage.js");
+    const now = new Date("2026-12-08T12:00:00Z");
+    const L = [
+      { id: "photo", type: "photo", done: true, updated: "2026-12-08T10:00:00Z" },
+      { id: "task", type: "task", done: true, updated: "2026-12-07T10:00:00Z" },
+      { id: "old", type: "task", done: true, updated: "2026-10-01T10:00:00Z" },
+      { id: "open", type: "task", done: false, updated: "2026-12-08T11:00:00Z" },
+      { id: "home", type: "place", done: true, updated: "2026-12-08T11:00:00Z" },
+    ];
+    expect(recentlyDone(L, now).map((n) => n.id)).toEqual(["photo", "task"]);
+  });
+  it("reopen works for an item that is not a task", () => {
+    const s = createStore(memoryBackend()); const id = s.add({ type: "photo", title: "receipt", parent: "bag" });
+    s.update(id, { done: true }); expect(s.unplaced().some((n) => n.id === id)).toBe(false);
+    s.reopen(id); expect(s.get(id).done).toBe(false); expect(s.unplaced().some((n) => n.id === id)).toBe(true);
+  });
+});

@@ -26,7 +26,7 @@ import { categories, addCategory, renameCategory, removeCategory } from "./core/
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
 import { confidentPlace, suggestPlaces } from "./core/places.js";
-import { bagGroups, sortBag } from "./core/triage.js";
+import { bagGroups, sortBag, recentlyDone } from "./core/triage.js";
 import { applySuggestion, describeSuggestion } from "./core/suggest.js";
 import { newerRelease, RELEASES_API, RELEASES_PAGE } from "./core/update.js";
 import { celebrationFor } from "./core/reward.js";
@@ -38,7 +38,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.16.0";
+export const VERSION = "0.16.1";
 const $ = (id) => document.getElementById(id);
 if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
 const params = new URLSearchParams(location.search);
@@ -257,7 +257,8 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
   const claudeMark = n.forClaude && !n.done ? `<span class="clmark" title="${esc(t("cl_title"))}">✦</span>` : ""; // R93
   const titleHtml = claudeMark + linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
   const sug = bag ? `<div class="row" style="gap:6px;flex-wrap:wrap">${(n.suggest.length ? n.suggest : ["home", "paperwork", "work"]).slice(0, 3).map((p, i) => `<button class="chip ${i === 0 ? "on" : ""}" data-act="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}</div>` : "";
-  return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${wr ? `<div class="wr" data-act="edit" data-id="${n.id}">${esc(t("ed_added", { t: wr }))}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
+  const back = n.done ? `<button class="chip on reopen" data-act="reopen" data-id="${n.id}">↩ ${esc(t("jr_reopen"))}</button>` : ""; // R99
+  return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${wr ? `<div class="wr" data-act="edit" data-id="${n.id}">${esc(t("ed_added", { t: wr }))}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}${back}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
 }
 // R60 · a task that serves a goal says so; red when missing it has a price.
 function goalBadges(n, goals) {
@@ -762,6 +763,7 @@ function openSheet(id) {
   if (id === "profile") return openProfile();
   if (id === "devices") return openDevices();
   if (String(id).startsWith("journal:")) return openJournal(id.slice(8));
+  if (id === "donelist") return openDoneList();
   if (String(id).startsWith("goal:")) return openGoal(id.slice(5));
   if (id === "categories") return openCategories();
   if (id === "claude") return openClaude();
@@ -808,6 +810,13 @@ $("sheetBody").addEventListener("click", (e) => {
   openSheet("bag");
 }, true);
 $("sheetBody").addEventListener("toggle", (e) => { const d = e.target.closest?.("[data-fold]"); if (d) { if (d.open) doneOpen.add(d.dataset.fold); else doneOpen.delete(d.dataset.fold); } }, true);
+// R99 · menu → Recently done: every done item (any kind), newest first, each with a big "Bring back".
+function openDoneList() {
+  sheetFor = "donelist"; $("sheet").hidden = false; $("menu").hidden = true; document.body.classList.add("sheet-open"); $("sheetTabs").hidden = true;
+  const L = recentlyDone(store.all());
+  $("sheetTitle").textContent = t("dl_title"); $("sheetSub").textContent = t("dl_sub", { n: L.length }); $("sheetDot").style.background = "#5fe09a"; $("sheetDot").innerHTML = "✓";
+  $("sheetBody").innerHTML = L.length ? L.map((n) => itemHtml(n, { where: [n.parent === "bag" ? t("inBag") : title(n.parent), t("dl_when", { t: writtenShort(n.updated, new Date(), lang) })].join(" · ") })).join("") : `<div class="empty">${esc(t("dl_empty"))}</div>`;
+}
 // R98 · "Sort 10": one thing at a time, big buttons, then a small reward.
 let tri = null;
 function openTriage() { tri = { queue: sortBag(store.unplaced(), "old").slice(0, 10).map((n) => n.id), i: 0, done: 0 }; renderTriage(); }
@@ -846,6 +855,7 @@ $("sheetBody").addEventListener("click", (e) => {
 const refreshSheet = () => { if (sheetFor === "triage" && !$("sheet").hidden) return renderTriage(); if (sheetFor && !$("sheet").hidden) openSheet(sheetFor); };
 function closeSheet() { $("sheet").hidden = true; sheetFor = null; document.body.classList.remove("sheet-open"); releaseCoins(); }
 $("sheetClose").addEventListener("click", closeSheet);
+$("edReopen").addEventListener("click", () => { if (!editing) return; store.reopen(editing); $("edDoneBar").hidden = true; toast(t("jr_back", { t: store.get(editing)?.title || "" })); });
 $("sheetTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-room]"); if (b) { if (b.dataset.room === "home") openSheet("home"); else selectRoom(b.dataset.room); } });
 $("sheetBody").addEventListener("submit", (e) => {
   e.preventDefault(); const f = e.target.closest("form"); const inp = f.querySelector("input"); const v = inp.value.trim(); if (!v) return;
@@ -863,6 +873,7 @@ $("sheetBody").addEventListener("click", async (e) => {
   if (b.dataset.act === "open") bridge.openExternal(b.dataset.url);
   if (b.dataset.act === "photo") { const src = await media.getImage(n.images[0]); if (src) showPhoto(src); }
   if (b.dataset.act === "edit") openEditor(id);
+  if (b.dataset.act === "reopen") { store.reopen(id); toast(t("jr_back", { t: n.title })); }
   if (b.dataset.act === "openbag") openSheet("bag");
   if (b.dataset.act === "shop") openShop(b.dataset.district);
   if (b.dataset.act === "rmcat") { const name = store.get(b.dataset.id)?.title, wasOnMap = !!map.walk.doors[b.dataset.id]; if (removeCategory(store, b.dataset.id).ok) { toast(t("catRemoved", { name })); if (wasOnMap) setTimeout(reopenCity, 1200); else openCategories(); } }
@@ -916,6 +927,7 @@ function openEditor(id) {
   $("edRepeat").value = rv;
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
   $("edClaude").checked = !!n.forClaude; // R93
+  $("edDoneBar").hidden = !n.done; // R99 · a done item says so, with a way back
   const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
   $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged(); grow($("edTitle")); grow($("edNotes"));
 }
@@ -1263,6 +1275,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "dayplan") openPlan();
   if (act === "devices") openDevices();
   if (act === "journal") openJournal("actions");
+  if (act === "donelist") openDoneList();
   if (act === "forclaude") openClaude();
   if (act === "quality") { lsSet("life-quality", quality === "enhanced" ? "light" : "enhanced"); location.reload(); }
   if (act === "theme") { const next = document.documentElement.dataset.theme === "faded" ? "contrast" : "faded"; document.documentElement.dataset.theme = next; lsSet("life-theme", next); applyLang(); }
