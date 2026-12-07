@@ -47,3 +47,15 @@ export function stampLine(n, lang = "en") {
   const changed = updated && created && Math.abs(Date.parse(n.updated) - Date.parse(n.created)) > 60e3;
   return { created, updated: changed ? updated : null };
 }
+
+// R97 · a short "written" stamp for item rows, by the local calendar (never via UTC).
+export function writtenShort(iso, now = new Date(), lang = "en") {
+  const d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return "";
+  const pad = (x) => String(x).padStart(2, "0"), clock = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const day = (x) => Math.round(new Date(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5);
+  const ago = day(now) - day(d), he = lang === "he";
+  if (ago === 0) return `${he ? "היום" : "today"} ${clock}`;
+  if (ago === 1) return `${he ? "אתמול" : "yesterday"} ${clock}`;
+  if (ago > 1 && ago < 7) return `${d.toLocaleDateString(he ? "he-IL" : "en-GB", { weekday: "short" })} ${clock}`;
+  return `${d.getDate()}.${d.getMonth() + 1}${d.getFullYear() !== now.getFullYear() ? "." + String(d.getFullYear()).slice(2) : ""} ${clock}`;
+}
