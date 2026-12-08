@@ -25,6 +25,7 @@ import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
+import { versionLabel } from "./core/version.js";
 import { confidentPlace, suggestPlaces } from "./core/places.js";
 import { bagGroups, sortBag, recentlyDone } from "./core/triage.js";
 import { applySuggestion, describeSuggestion } from "./core/suggest.js";
@@ -38,9 +39,11 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.16.2";
+export const VERSION = "0.16.3"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
-if ($("splashVer")) $("splashVer").textContent = "v" + VERSION;
+// R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
+let appVer = VERSION;
+const showVer = () => { if ($("splashVer")) $("splashVer").textContent = "v" + appVer; if ($("renderer")) $("renderer").textContent = `v${appVer}` + (backendName && backendName !== "—" ? ` · ${backendName}` : ""); };
 const params = new URLSearchParams(location.search);
 // R95 · screens: "qc" quick capture (first), "c2" the 2D city, "c3" the 3D city. ?city opens the city at start.
 let screen = "qc";
@@ -98,7 +101,7 @@ let backendName = "—", gpuReady = null, looping = false;
 function start3d() {
   if (!gpuReady) gpuReady = renderer.init().then(() => {
     backendName = renderer.backend?.isWebGPUBackend ? "WebGPU" : "WebGL2";
-    $("renderer").textContent = `v${VERSION} · ${backendName}`;
+    showVer();
   }).catch((e) => { gpuReady = null; toast(t("cantStart3d")); throw e; });
   return gpuReady.then(() => { if (!looping && screen === "c3") { looping = true; last = performance.now(); renderer.setAnimationLoop(frame); } });
 }
@@ -1227,6 +1230,7 @@ const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { retur
 function onBackup(ok, name) { if (ok) { lsSet("life-backup-last", isoDate(new Date())); if (backupAsked) toast(t("backedUp", { name })); } else toast(t("backupFailed")); backupAsked = false; }
 let backupAsked = false;
 const bridge = initBridge({ onShare, onScan, onVoice, onBack, onLink, onBackup, onError: (m) => toast(m) });
+fetch("version.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((v) => { appVer = versionLabel({ android: bridge.android, nativeVersion: bridge.version, build: v?.build, fallback: VERSION }); showVer(); }); // R101: after the bridge, which tells the phone's own version
 function autoBackup() { if (bridge.canBackup && bridge.hasBackupFolder() && backupDue(lsGet("life-backup-last"))) bridge.backup(backupName(), exportJSON(store)); }
 // R11 · tell the phone what to remind (a moment after each change, so typing doesn't flood it).
 let remindT = 0;
@@ -1282,7 +1286,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "lang") { lang = lang === "he" ? "en" : "he"; lsSet("life-lang", lang); t = makeT(lang); applyLang(); }
   if (act === "examples") { for (const n of store.all().filter((x) => x.tags.includes("example"))) store.remove(n.id); toast(t("examplesRemoved")); }
   if (act === "sound") { sound = !sound; try { localStorage.setItem("life-sound", sound ? "on" : "off"); } catch (e) { /* ignore */ } renderSound(); if (sound) fx.chime([523.25, 783.99]); toast(t(sound ? "soundOn" : "soundOff")); }
-  if (act === "about") toast(t("about", { v: VERSION, r: backendName }) + (bridge.android ? ` · Android ${bridge.version || ""}` : "") + " · " + saveText());
+  if (act === "about") toast(t("about", { v: appVer, r: backendName }) + (bridge.android ? ` · ${VERSION}` : "") + " · " + saveText());
 });
 const renderSound = () => { const b = $("menu").querySelector('[data-act="sound"]'); if (b) b.querySelector("span").textContent = t("soundState", { s: t(sound ? "on" : "off") }); };
 renderSound();
@@ -1309,7 +1313,7 @@ $("importInput").addEventListener("change", async () => {
 let fbKind = "idea";
 function diag() {
   return {
-    version: VERSION,
+    version: appVer + " (" + VERSION + ")",
     platform: bridge.android ? `Android app ${bridge.version || ""}`.trim() : "web",
     renderer: backendName,
     screen: `${innerWidth}×${innerHeight} @${Math.round((window.devicePixelRatio || 1) * 10) / 10}`,
@@ -1352,7 +1356,7 @@ function toast(text, undo, label = t("undo"), { big = false, ms = 0 } = {}) {
 // ---------- loop ----------
 store.on(() => { renderHud(); refreshSheet(); syncReminders(); });
 renderHud();
-$("renderer").textContent = `v${VERSION}`;
+showVer();
 let T = 0, last = performance.now(), frames = 0;
 function frame() {
   const now = performance.now(), real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; T += dt;

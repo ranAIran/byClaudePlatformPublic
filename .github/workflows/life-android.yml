@@ -3,7 +3,7 @@ name: Life Archipelago (tests + Android APK)
 on:
   push:
     branches: [ "claude/life-archipelago" ]
-    paths: [ "life/**", "quest/**", ".github/workflows/life-android.yml" ]
+    paths: [ "life/**", "quest/**", "index.html", "docs/**", ".github/workflows/life-android.yml" ]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,11 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
+
+      # R101 · one number for both: the web reads version.json ("0.1.N · web"), the APK is versionName 0.1.N.
+      - name: Stamp the build number
+        run: |
+          echo "{ \"build\": ${{ github.run_number }} }" > life/app/version.json
 
       - name: Bundle the shared web app into the APK
         run: bash life/android/copy-web.sh
@@ -67,3 +72,31 @@ jobs:
           files: |
             life-archipelago.apk
             latent-archipelago.apk
+
+  # R101 · the website goes live from the same run, after the tests and the APK, with the same build number.
+  # Needs Settings → Pages → Source = "GitHub Actions". Until then this job fails quietly and Pages keeps serving the branch.
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp the build number and leave out what the site doesn't serve
+        run: |
+          echo "{ \"build\": ${{ github.run_number }} }" > life/app/version.json
+          rm -rf life/android life/node_modules
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
