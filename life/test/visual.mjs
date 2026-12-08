@@ -690,7 +690,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await hc.addInitScript(() => { if (!sessionStorage.getItem("r104")) { sessionStorage.setItem("r104", "1"); localStorage.setItem("life-lang", "he"); } });
   const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R104 " + e.message));
   await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
-  const lay = await q.evaluate(() => { const c = document.getElementById("qcCard").getBoundingClientRect(), s = document.getElementById("qcSave").getBoundingClientRect(), k = document.getElementById("qcClaude").getBoundingClientRect(); return { inCard: s.top >= c.top && s.bottom <= c.bottom, saveH: s.height, claudeH: k.height }; });
+  const lay = await q.evaluate(() => { const c = document.getElementById("qcCard").getBoundingClientRect(), s = document.getElementById("qcSave").getBoundingClientRect(), k = document.getElementById("qcClaude").getBoundingClientRect(), m = document.getElementById("qcMic").getBoundingClientRect(); return { inCard: s.top >= c.bottom && s.bottom <= m.top, saveH: s.height, claudeH: k.height, claudeIn: k.bottom <= c.bottom }; });
   await q.fill("#qcText", "להתקשר לישראכרט\nלשאול על השובר\n\nלקנות חלב"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const two = await q.evaluate(() => { const a = window.__life.store.all(); const x = a.find((n) => n.title === "להתקשר לישראכרט"), y = a.find((n) => n.title === "לקנות חלב"); return { x: x?.notes, y: !!y, loose: a.some((n) => n.title === "לשאול על השובר") }; });
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -702,9 +702,34 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.evaluate((id) => window.__life.ui.openEditor(id), pic?.id); await q.waitForTimeout(800);
   const ed = await q.evaluate(() => [...document.querySelectorAll("#edPics img")].filter((i) => i.naturalWidth > 0).length);
   await hc.close();
-  check(lay.inCard && lay.saveH >= 44 && lay.claudeH >= 44, `R104 Save sits next to the box and both big buttons are at least 44 px (${JSON.stringify(lay)})`);
+  check(lay.inCard && lay.claudeIn && lay.saveH >= 44 && lay.claudeH >= 44, `R104/R105 Save sits below the box and above the microphone; ✦ stays inside the box; both at least 44 px (${JSON.stringify(lay)})`);
   check(two.x === "לשאול על השובר" && two.y && !two.loose, `R104 lines stay one item (the rest are notes); an empty line starts the next (${JSON.stringify(two)})`);
   check(pic?.type === "photo" && pic.imgs === 1 && ed === 1, `R104 a pasted picture becomes a photo item and the editor shows it (${JSON.stringify(pic)}, editor ${ed})`);
+}
+// R105 · the Now card: one next step above the box; Start → "started", Done → XP and the next one; Later hides it.
+{
+  const hc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
+  await hc.addInitScript(() => { if (!sessionStorage.getItem("r105")) { sessionStorage.setItem("r105", "1"); localStorage.setItem("life-lang", "he"); } });
+  const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R105 " + e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  await q.evaluate(() => { const s = window.__life.store, x = new Date(Date.now() - 2 * 864e5), d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    s.add({ type: "task", title: "דבר דחוף באיחור", parent: "paperwork", due: d, effort: 1 }); });
+  await q.waitForTimeout(400);
+  const n0 = await q.evaluate(() => { const c = document.getElementById("nowCard"), r = c.getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect(); return { shown: !c.hidden, title: c.querySelector(".t")?.textContent, late: !!c.querySelector(".why .late"), above: r.bottom <= box.top, boxH: Math.round(box.height) }; });
+  await q.click('#nowCard [data-now="start"]'); await q.waitForTimeout(200);
+  const n1 = await q.evaluate(() => ({ going: /בתהליך/.test(document.querySelector("#nowCard .k").textContent), finish: !!document.querySelector('#nowCard .go[data-now="done"]') }));
+  const xp0 = await q.evaluate(() => window.__life.store.level().xp ?? window.__life.store.state?.().xp ?? 0);
+  await q.click('#nowCard [data-now="done"]'); await q.waitForTimeout(500);
+  const n2 = await q.evaluate(() => ({ done: window.__life.store.all().find((n) => n.title === "דבר דחוף באיחור")?.done, next: document.querySelector("#nowCard .t")?.textContent || "" }));
+  const first = await q.evaluate(() => document.querySelector("#nowCard .t")?.textContent || "");
+  if (first) { await q.click('#nowCard [data-now="later"]'); await q.waitForTimeout(200); }
+  const n3 = await q.evaluate(() => document.querySelector("#nowCard .t")?.textContent || "");
+  await q.screenshot({ path: `${out}/v-r105-now.png` });
+  await hc.close();
+  check(n0.shown && n0.title === "דבר דחוף באיחור" && n0.late && n0.above && n0.boxH >= 140, `R105 the Now card shows the late task first, above the box, and the box keeps its room (${JSON.stringify(n0)})`);
+  check(n1.going && n1.finish, `R105 Start marks it started and offers "I finished" (${JSON.stringify(n1)})`);
+  check(n2.done && n2.next !== "דבר דחוף באיחור", `R105 Done completes it and the card moves on (${JSON.stringify(n2)})`);
+  check(!first || n3 !== first, `R105 Later hides the current one (${JSON.stringify({ first, n3 })})`);
 }
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();

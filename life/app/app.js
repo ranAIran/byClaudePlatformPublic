@@ -26,6 +26,7 @@ import { categories, addCategory, renameCategory, removeCategory } from "./core/
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
 import { versionLabel, newerBuild, shouldCheck } from "./core/version.js";
+import { nowList, snooze } from "./core/now.js";
 import { confidentPlace, suggestPlaces } from "./core/places.js";
 import { bagGroups, sortBag, recentlyDone } from "./core/triage.js";
 import { applySuggestion, describeSuggestion } from "./core/suggest.js";
@@ -39,7 +40,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.18.1"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.19.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -684,7 +685,7 @@ $("sheetBody").addEventListener("click", async (e) => {
     if (a === "dvsave") { bridge.saveFile("life-archipelago-recovery-code.txt", "text/plain", `Life Archipelago recovery code\n${shownCode}\n\nKeep it on paper or in a password manager.\n`); dvBusy = false; return; }
     if (a === "dvwrote") shownCode = null;
     if (a === "dvsync") await doSync(true);
-    if (a === "dvok") { const r = dvRequests.find((x) => x.id === b.dataset.id); await sync.approve(r, { agent: r.kind === "agent", hours: Math.min(720, +b.dataset.hours || 24) }); // read-only either way; 30 days for the evening report toast(t("dv_approved", { name: r.name })); }
+    if (a === "dvok") { const r = dvRequests.find((x) => x.id === b.dataset.id); await sync.approve(r, { agent: r.kind === "agent", hours: Math.min(720, +b.dataset.hours || 24) }); /* read-only either way; 30 days for the evening report */ toast(t("dv_approved", { name: r.name })); }
     if (a === "dvno") { const r = dvRequests.find((x) => x.id === b.dataset.id); await sync.reject(r); toast(t("dv_rejected")); }
     if (a === "dvrevoke") { await sync.revoke(b.dataset.id); toast(t("dv_revokedOk", { name: b.dataset.name })); }
   } catch (err) { toast(err.message === "permission denied" ? t("dv_noNet") : err.message || t("dv_noNet")); }
@@ -1443,7 +1444,7 @@ function frame() {
   if (++frames === 20) exposeLife();
 }
 // R95 · Today no longer opens by itself at start: the first screen is for capturing. Its count shows on the nav.
-function exposeLife() { window.__life = { ready: true, checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
+function exposeLife() { window.__life = { ready: true, nowPicks: () => nowPicks(), checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
     today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },
@@ -1607,8 +1608,40 @@ $("qcMenu").addEventListener("click", () => { $("menu").hidden = !$("menu").hidd
 function renderNav() {
   const td = todayList(store), due = td.overdue.length + td.today.length;
   $("toCityN").textContent = t("nav_today", { n: due }); $("toCityN").hidden = !due;
-  render2d(); measureHud();
+  render2d(); measureHud(); renderNow();
 }
+// R105 · the Now card: one next step on the capture screen (Start / Done / Later / Something else).
+let nowSkip = 0;
+const nowLater = () => { try { return JSON.parse(localStorage.getItem("life-now-later") || "{}"); } catch (e) { return {}; } };
+const nowStarted = () => { try { return JSON.parse(localStorage.getItem("life-now-start") || "null"); } catch (e) { return null; } };
+function nowPicks() { const f = dayFocus(); return nowList(store, new Date(), { focus: f.off ? [] : f.districts, energy: hereNow().energy, later: nowLater() }); }
+function renderNow() {
+  const box = $("nowCard"); if (!box || !window.__nowReady) return; // the helpers it uses are declared further down
+  if (params.has("nonow")) { box.hidden = true; return; }
+  const L = nowPicks(), st = nowStarted();
+  let pick = st && L.find((x) => x.id === st.id);
+  if (!pick) { if (!L.length) { box.hidden = true; return; } nowSkip %= L.length; pick = L[nowSkip]; }
+  const w = pick.why, hm = (iso) => new Date(iso).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  const chips = [w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : w.today ? `<span>${esc(w.time ? t("now_at", { t: w.time }) : t("now_today"))}</span>` : `<span>${esc(t("now_in", { n: w.inDays }))}</span>`,
+    `<span>⏱ ${esc(t("now_min", { n: pick.minutes }))}</span>`, w.goal ? `<span${w.hard ? ' class="late"' : ""}>⚑ ${esc(t("now_goal", { g: w.goal }))}</span>` : ""].join("");
+  const going = st?.id === pick.id;
+  box.innerHTML = `<div class="k"><i class="${going ? "ok" : ""}"></i>${esc(going ? t("now_going", { t: hm(st.at) }) : t("now_k"))}${pick.district ? " · " + esc(title(pick.district)) : ""}</div>`
+    + `<button type="button" class="t" dir="auto" data-now="open" data-id="${pick.id}">${esc(pick.title)}</button><div class="why">${chips}</div>`
+    + `<div class="acts">${going ? `<button class="go" data-now="done" data-id="${pick.id}">✓ ${esc(t("now_finish"))}</button>` : `<button class="go" data-now="start" data-id="${pick.id}">▶ ${esc(t("now_start"))}</button><button data-now="done" data-id="${pick.id}">✓ ${esc(t("now_done"))}</button>`}`
+    + `<button data-now="later" data-id="${pick.id}">${esc(t("now_later"))}</button>${L.length > 1 || going ? `<button data-now="other">${esc(t("now_other"))} ↻</button>` : ""}</div>`;
+  box.querySelector(".acts").style.gridTemplateColumns = going ? "1.6fr 1fr 1fr" : "";
+  box.hidden = false;
+}
+$("nowCard").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-now]"); if (!b) return; const id = b.dataset.id, k = b.dataset.now;
+  if (k === "open") return openEditor(id);
+  if (k === "start") { lsSet("life-now-start", JSON.stringify({ id, at: new Date().toISOString() })); store.input("now", "start", id); navigator.vibrate?.(12); }
+  if (k === "done") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); finish(id, b.getBoundingClientRect(), () => store.complete(id)); nowSkip = 0; }
+  if (k === "later") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); lsSet("life-now-later", JSON.stringify(snooze(nowLater(), id))); toast(t("now_laterT")); }
+  if (k === "other") { if (nowStarted()) lsSet("life-now-start", "null"); nowSkip++; }
+  renderNow();
+});
+setInterval(() => { if (screen === "qc" && !document.hidden) renderNow(); }, 60000);
 
 // Quick capture: every line is one item; ✦ marks them for Claude; voice, camera, several images, scan.
 const qcLines = () => splitCapture($("qcText").value); // R104: [{ title, notes }], an empty line starts the next
@@ -1717,6 +1750,7 @@ async function qcImages(files, how = "pick") {
   toast(t("qc_imgsSaved", { n: files.length }), () => { store.remove(pid); toast(t("undoneT")); });
 }
 window.__qcReady = true;
+window.__nowReady = true;
 qcCount(); renderNav(); renderMorning(); applyFocus();
 store.on(renderNav);
 setTimeout(autoBackup, 4000);
