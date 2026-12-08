@@ -122,6 +122,12 @@ class MainActivity : ComponentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    /** 0.17.1 (R66): write any waiting change at once when the app leaves the screen; Android may freeze
+     *  or close it before the page's own 250 ms timer runs (the page sees no visibilitychange in a WebView). */
+    private fun flushPage() { if (::web.isInitialized) web.evaluateJavascript("window.__lifeFlush && window.__lifeFlush()", null) }
+    override fun onPause() { flushPage(); super.onPause() }
+    override fun onStop() { flushPage(); super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WebView.setWebContentsDebuggingEnabled(true)

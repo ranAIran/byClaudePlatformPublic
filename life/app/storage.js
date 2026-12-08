@@ -8,7 +8,19 @@ const req = (r) => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result);
 export async function openSavedBackend({ idb = globalThis.indexedDB, ls = globalThis.localStorage, name = "life-archipelago-data" } = {}) {
   // R66 · every save leaves a small mark (time and size) in localStorage. If the next start loads data
   // older than the mark, a save was lost; if a save fails, the app is told at once. Both are shown.
-  const MARK = "life-saved-mark", status = { kind: "indexeddb", ok: true, at: null, bytes: 0, error: null, stale: false, why: null };
+  const MARK = "life-saved-mark", status = { kind: "indexeddb", ok: true, at: null, bytes: 0, error: null, stale: false, why: null, unfinished: null, lost: [] };
+  // 0.17.1 · a save that was asked for but never finished (the app was frozen or closed first) left no
+  // trace before. Now a "pending" mark is set when a change is made and cleared once it is written;
+  // a start that finds it knows a change was lost, and keeps the last few times in "life-save-lost".
+  const PENDING = "life-save-pending", LOST = "life-save-lost";
+  const setPending = () => { try { if (!ls?.getItem(PENDING)) ls?.setItem(PENDING, new Date().toISOString()); } catch (e) { /* ignore */ } };
+  const clearPending = () => { try { ls?.removeItem(PENDING); } catch (e) { /* ignore */ } };
+  try {
+    const p = ls?.getItem(PENDING), m = JSON.parse(ls?.getItem(MARK) || "null");
+    status.lost = JSON.parse(ls?.getItem(LOST) || "[]");
+    if (p && (!m?.at || p > m.at)) { status.unfinished = p; status.lost = [...status.lost, p].slice(-5); ls?.setItem(LOST, JSON.stringify(status.lost)); }
+    ls?.removeItem(PENDING);
+  } catch (e) { /* ignore */ }
   const listeners = new Set(), tell = () => listeners.forEach((f) => { try { f({ ...status }); } catch (e) { /* ignore */ } });
   const mark = (at, bytes) => { try { ls?.setItem(MARK, JSON.stringify({ at, bytes })); } catch (e) { /* ignore */ } };
   const readMark = () => { try { return JSON.parse(ls?.getItem(MARK) || "null"); } catch (e) { return null; } };
@@ -19,7 +31,7 @@ export async function openSavedBackend({ idb = globalThis.indexedDB, ls = global
     checkStale(d0);
     return { kind: "localStorage", migrated: false, flush: async () => {}, status: () => ({ ...status }), onStatus: (f) => listeners.add(f), load: () => d0,
       save: (d) => { const at = new Date().toISOString(), text = JSON.stringify({ ...d, savedAt: at });
-        try { ls.setItem(OLD_KEY, text); status.ok = true; status.at = at; status.bytes = text.length; status.error = null; mark(at, text.length); } catch (e) { status.ok = false; status.error = String(e?.name || e); console.warn("save failed", e); }
+        try { ls.setItem(OLD_KEY, text); clearPending(); status.ok = true; status.at = at; status.bytes = text.length; status.error = null; mark(at, text.length); } catch (e) { status.ok = false; status.error = String(e?.name || e); console.warn("save failed", e); }
         tell(); } };
   };
   if (!idb) return fallback("no IndexedDB");
@@ -30,7 +42,8 @@ export async function openSavedBackend({ idb = globalThis.indexedDB, ls = global
     db = await req(open);
   } catch (e) { return fallback("IndexedDB would not open: " + (e?.name || e)); }
   const get = async () => req(db.transaction("graph").objectStore("graph").get("main"));
-  const put = (data) => new Promise((ok, fail) => { const tx = db.transaction("graph", "readwrite"); tx.objectStore("graph").put(data, "main"); tx.oncomplete = ok; tx.onerror = () => fail(tx.error); });
+  // "strict": the browser writes it to disk before saying it is done (the default may only hand it to the OS).
+  const put = (data) => new Promise((ok, fail) => { let tx; try { tx = db.transaction("graph", "readwrite", { durability: "strict" }); } catch (e) { tx = db.transaction("graph", "readwrite"); } tx.objectStore("graph").put(data, "main"); tx.oncomplete = ok; tx.onerror = () => fail(tx.error); });
   let data = null, migrated = false;
   try { data = (await get()) || null; } catch (e) { return fallback("IndexedDB would not read: " + (e?.name || e)); }
   if (!data) {
@@ -43,7 +56,7 @@ export async function openSavedBackend({ idb = globalThis.indexedDB, ls = global
   const flush = () => {
     clearTimeout(timer); if (!pending) return writing;
     const d = pending; pending = null; d.savedAt = new Date().toISOString();
-    writing = writing.then(() => put(d)).then(() => { status.ok = true; status.at = d.savedAt; status.error = null; status.bytes = JSON.stringify(d).length; mark(d.savedAt, status.bytes); tell(); })
+    writing = writing.then(() => put(d)).then(() => { if (!pending) clearPending(); status.ok = true; status.at = d.savedAt; status.error = null; status.bytes = JSON.stringify(d).length; mark(d.savedAt, status.bytes); tell(); })
       .catch((e) => { status.ok = false; status.error = String(e?.name || e) + (e?.message ? ": " + e.message : ""); console.warn("save failed", e); tell(); });
     return writing;
   };
@@ -51,7 +64,7 @@ export async function openSavedBackend({ idb = globalThis.indexedDB, ls = global
   return {
     kind: "indexeddb", migrated, flush, status: () => ({ ...status }), onStatus: (f) => listeners.add(f),
     load: () => (data ? JSON.parse(JSON.stringify(data)) : null),
-    save: (d) => { pending = JSON.parse(JSON.stringify(d)); clearTimeout(timer); timer = setTimeout(flush, 250); },
+    save: (d) => { pending = JSON.parse(JSON.stringify(d)); setPending(); clearTimeout(timer); timer = setTimeout(flush, 250); },
   };
 }
 

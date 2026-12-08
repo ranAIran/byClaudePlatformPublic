@@ -39,7 +39,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.17.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.17.1"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -49,6 +49,7 @@ const params = new URLSearchParams(location.search);
 let screen = "qc";
 let cityMode = (() => { const q = params.get("city"); if (q === "2d" || q === "3d") return q; try { return localStorage.getItem("life-city") === "2d" ? "2d" : "3d"; } catch (e) { return "3d"; } })();
 const saved = await openSavedBackend(); // R19: IndexedDB, moved over from localStorage on first start
+window.__lifeFlush = () => saved.flush?.(); // 0.17.1: the phone calls this when the app goes to the background
 // R51 · one id per device, made on first start and kept; the log records which device did what.
 const deviceId = (() => { try { let d = localStorage.getItem("life-device"); if (!d) { d = (/; wv\)|Android.*Version\//.test(navigator.userAgent) ? "phone-" : "web-") + Math.random().toString(36).slice(2, 8); localStorage.setItem("life-device", d); } return d; } catch (e) { return "web-unknown"; } })();
 const store = createStore(saved, { device: deviceId });
@@ -1700,13 +1701,13 @@ if (screen !== "c3") exposeLife();
 // copy than the last save, is shown at once (and in About and Send feedback).
 function saveText() {
   const st = saved.status?.(); if (!st) return saved.kind;
-  return `${t("sv_" + (st.kind === "indexeddb" ? "idb" : "ls"))} · ${st.ok ? (st.at ? t("sv_ok", { t: new Date(st.at).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" }) }) : t("sv_none")) : t("sv_fail", { e: st.error })}${st.stale ? " · " + t("sv_stale") : ""}${st.why && st.kind !== "indexeddb" ? " (" + st.why + ")" : ""}`;
+  return `${t("sv_" + (st.kind === "indexeddb" ? "idb" : "ls"))} · ${st.ok ? (st.at ? t("sv_ok", { t: new Date(st.at).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" }) }) : t("sv_none")) : t("sv_fail", { e: st.error })}${st.stale ? " · " + t("sv_stale") : ""}${st.lost?.length ? " · " + t("sv_lost", { n: st.lost.length, t: new Date(st.lost.at(-1)).toLocaleString(lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) }) : ""}${st.why && st.kind !== "indexeddb" ? " (" + st.why + ")" : ""}`;
 }
 {
   let warned = false;
   saved.onStatus?.((st) => { if (!st.ok && !warned) { warned = true; toast("⚠ " + t("sv_failToast", { e: st.error }), () => openFeedback(), t("sv_report")); } if (st.ok) warned = false; });
   const st0 = saved.status?.();
-  if (st0?.stale || st0?.kind === "localStorage") setTimeout(() => toast("⚠ " + (st0.stale ? t("sv_staleToast") : t("sv_lsToast")), () => openFeedback(), t("sv_report")), 3500);
+  if (st0?.stale || st0?.unfinished || st0?.kind === "localStorage") setTimeout(() => toast("⚠ " + (st0.stale ? t("sv_staleToast") : st0.unfinished ? t("sv_unfinToast") : t("sv_lsToast")), () => openFeedback(), t("sv_report")), 3500);
 }
 
 // R71 · the menu opens the Claude Code conversation that builds this app (only its owner can open it).
