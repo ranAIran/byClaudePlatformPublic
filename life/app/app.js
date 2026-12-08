@@ -25,7 +25,7 @@ import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
-import { versionLabel } from "./core/version.js";
+import { versionLabel, newerBuild, shouldCheck } from "./core/version.js";
 import { confidentPlace, suggestPlaces } from "./core/places.js";
 import { bagGroups, sortBag, recentlyDone } from "./core/triage.js";
 import { applySuggestion, describeSuggestion } from "./core/suggest.js";
@@ -39,7 +39,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.16.3"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.17.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -1230,7 +1230,21 @@ const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { retur
 function onBackup(ok, name) { if (ok) { lsSet("life-backup-last", isoDate(new Date())); if (backupAsked) toast(t("backedUp", { name })); } else toast(t("backupFailed")); backupAsked = false; }
 let backupAsked = false;
 const bridge = initBridge({ onShare, onScan, onVoice, onBack, onLink, onBackup, onError: (m) => toast(m) });
-fetch("version.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((v) => { appVer = versionLabel({ android: bridge.android, nativeVersion: bridge.version, build: v?.build, fallback: VERSION }); showVer(); }); // R101: after the bridge, which tells the phone's own version
+let loadedBuild = null, verCheckedAt = 0;
+const readBuild = () => fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+readBuild().then((v) => { loadedBuild = Number.isInteger(v?.build) ? v.build : null; verCheckedAt = Date.now(); appVer = versionLabel({ android: bridge.android, nativeVersion: bridge.version, build: v?.build, fallback: VERSION }); showVer(); }); // R101: after the bridge, which tells the phone's own version
+// R103 · the website shows a bar when a newer build is live (hourly, and when the window comes back). Never reloads by itself.
+async function checkWebVersion(focus = false) {
+  if (bridge.android || !loadedBuild || !$("verBar").hidden || !shouldCheck(verCheckedAt, Date.now(), { focus })) return;
+  verCheckedAt = Date.now();
+  const live = newerBuild(loadedBuild, (await readBuild())?.build);
+  if (live) { $("verBarT").textContent = t("vb_ready", { v: "0.1." + live }); $("verBar").hidden = false; }
+}
+setInterval(() => checkWebVersion(false), 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkWebVersion(true); });
+window.addEventListener("focus", () => checkWebVersion(true));
+$("verBarGo").addEventListener("click", () => location.reload());
+$("verBarX").addEventListener("click", () => { $("verBar").hidden = true; verCheckedAt = Date.now(); });
 function autoBackup() { if (bridge.canBackup && bridge.hasBackupFolder() && backupDue(lsGet("life-backup-last"))) bridge.backup(backupName(), exportJSON(store)); }
 // R11 · tell the phone what to remind (a moment after each change, so typing doesn't flood it).
 let remindT = 0;
@@ -1272,6 +1286,17 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "share") { const r = await bridge.shareText("Life Archipelago", exportDigest(store)); if (r === "copied") toast(t("summaryCopied")); }
   if (act === "export") { bridge.saveFile(`life-backup-${stamp}.json`, "application/json", exportJSON(store)); lsSet("life-backup-last", stamp); toast(t("backupExported")); }
   if (act === "autobackup") { backupAsked = true; bridge.backup(backupName(), exportJSON(store), true); }
+  if (act === "exportzip") { // R102: the whole raw database (and this device's photos) as one ZIP
+    toast(t("zipMaking"));
+    try {
+      const snap = store.snapshot(), images = new Map();
+      for (const n of snap.nodes) for (const ref of n.images || []) { try { const src = await media.getImage(ref); if (src) images.set(ref, src); } catch (err) { /* a photo that is gone */ } }
+      const { buildExport } = await import("./core/zipexport.js");
+      const out = buildExport(snap, { images, version: appVer });
+      bridge.saveBytes(out.name, "application/zip", out.bytes); lsSet("life-backup-last", stamp);
+      toast(t("zipDone", { n: snap.nodes.filter((n) => !n.system).length, p: out.photos }));
+    } catch (err) { toast(t("zipFail", { e: err?.message || err })); }
+  }
   if (act === "exportmd") { bridge.saveFile(`life-summary-${stamp}.md`, "text/markdown", exportDigest(store)); toast(t("summaryExported")); }
   if (act === "import") $("importInput").click();
   if (act === "categories") openCategories();
@@ -1399,7 +1424,7 @@ function frame() {
   if (++frames === 20) exposeLife();
 }
 // R95 · Today no longer opens by itself at start: the first screen is for capturing. Its count shows on the nav.
-function exposeLife() { window.__life = { ready: true, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
+function exposeLife() { window.__life = { ready: true, checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
     today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },

@@ -311,10 +311,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Writes the file to the cache and opens the share sheet, so it can go to Drive, Files or email. */
-    private fun saveAndShare(name: String, mime: String, text: String) {
+    private fun saveAndShare(name: String, mime: String, text: String) = shareFile(name, mime, text.toByteArray())
+
+    private fun shareFile(name: String, mime: String, data: ByteArray) {
         val dir = File(cacheDir, "exports").apply { mkdirs() }
         val file = File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
-        file.writeText(text)
+        file.writeBytes(data)
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = mime
@@ -362,6 +364,13 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun saveFile(name: String, mime: String, text: String) = runOnUiThread { saveAndShare(name, mime, text) }
+
+        /** R102: the ZIP export arrives as base64. */
+        @JavascriptInterface
+        fun saveFileB64(name: String, mime: String, b64: String) {
+            val data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+            runOnUiThread { shareFile(name, mime, data) }
+        }
 
         @JavascriptInterface
         fun hasBackupFolder(): Boolean = Backups.folder(this@MainActivity) != null

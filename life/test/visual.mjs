@@ -657,6 +657,33 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(early.dir === "rtl" && early.english.length === 0, `R100 while loading: right-to-left and no English shown (${JSON.stringify(early)})`);
   check(!late.wait && late.city === "לעיר" && late.vis === "visible", `R100 once loaded the Hebrew texts show (${JSON.stringify(late)})`);
 }
+// R102 · menu → Download all my data (ZIP): one file with the workbook, CSVs, full JSON and photos.
+// R103 · the website shows "Version 0.1.N is ready · Refresh" when a newer build is live, and never reloads by itself.
+{
+  const hc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL", acceptDownloads: true });
+  await hc.addInitScript(() => { if (!sessionStorage.getItem("r102")) { sessionStorage.setItem("r102", "1"); localStorage.setItem("life-lang", "he"); } });
+  let live = 83;
+  await hc.route(/\/life\/app\/version\.json/, (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ build: live }) }));
+  const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R102 " + e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
+  await q.click("#qcMenu");
+  const [dl] = await Promise.all([q.waitForEvent("download", { timeout: 30000 }), q.click('#menu [data-act="exportzip"]')]);
+  const zbuf = readFileSync(await dl.path());
+  const names = []; for (let i = 0; i + 4 < zbuf.length; i++) if (zbuf.readUInt32LE(i) === 0x02014b50) { const nl = zbuf.readUInt16LE(i + 28); names.push(zbuf.subarray(i + 46, i + 46 + nl).toString("utf8")); }
+  check(/^life-archipelago-export-\d{4}-\d\d-\d\d\.zip$/.test(dl.suggestedFilename()) && ["life-archipelago.xlsx", "items.csv", "journal.csv", "raw-inputs.csv", "life-export-full.json", "README.txt"].every((n) => names.includes(n)), `R102 menu → Download all my data gives one ZIP with the workbook, tables and full JSON (${dl.suggestedFilename()}: ${names.length} files)`);
+  const loaded = await q.evaluate(() => window.__life.loadedBuild());
+  await q.evaluate(() => window.__life.checkVersion()); await q.waitForTimeout(300);
+  const same = await q.evaluate(() => document.getElementById("verBar").hidden);
+  live = 85; await q.evaluate(() => { window.__notReloaded = true; }); await q.evaluate(() => window.__life.checkVersion()); await q.waitForTimeout(400);
+  const bar = await q.evaluate(() => { const e = document.getElementById("verBar"), r = e.getBoundingClientRect(); return { shown: !e.hidden, text: e.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.height > 0, still: window.__notReloaded === true }; });
+  await q.screenshot({ path: `${out}/v-r103-verbar.png` });
+  await Promise.all([q.waitForEvent("load"), q.click("#verBarGo")]); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  const after = await q.evaluate(() => ({ build: window.__life.loadedBuild(), bar: document.getElementById("verBar").hidden }));
+  await hc.close();
+  check(loaded === 83 && same, `R103 no bar while the live build is the loaded one (${loaded})`);
+  check(bar.shown && /0\.1\.85/.test(bar.text) && bar.inside && bar.still, `R103 a newer live build shows the bar and the page did not reload by itself (${JSON.stringify(bar)})`);
+  check(after.build === 85 && after.bar, `R103 Refresh loads the new build (${JSON.stringify(after)})`);
+}
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
 process.exit(failures.length ? 1 : 0);

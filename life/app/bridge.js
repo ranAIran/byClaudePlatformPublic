@@ -32,6 +32,13 @@ export function initBridge({ onShare, onScan, onVoice, onBack, onError, onLink, 
       const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     },
+    // R102: a binary file (the ZIP export). Android gets it as base64 and offers to save or share it.
+    saveBytes(name, mime, data) {
+      if (native?.saveFileB64) { let bin = ""; for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000)); return native.saveFileB64(name, mime, btoa(bin)); }
+      const url = URL.createObjectURL(new Blob([data], { type: mime }));
+      const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    },
     canBackup: !!native?.backup,
     hasBackupFolder: () => !!native?.hasBackupFolder?.(),
     backup(name, json, choose = false) { native?.backup?.(name, json, choose); },

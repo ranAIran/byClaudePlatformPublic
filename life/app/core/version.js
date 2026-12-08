@@ -6,3 +6,12 @@ export function versionLabel({ android = false, nativeVersion = "", build = null
   const n = Number.isInteger(build) && build > 0 ? build : null;
   return `${n ? "0.1." + n : fallback} · web`;
 }
+
+// R103 · the website notices a newer build: the build it loaded with against the live version.json.
+// Only a real, larger build number counts (an unstamped copy or a failed read never asks to refresh).
+export function newerBuild(loaded, live) {
+  const ok = (n) => Number.isInteger(n) && n > 0;
+  return ok(loaded) && ok(live) && live > loaded ? live : null;
+}
+// Check at most every 5 minutes on focus, and every hour while the page stays open.
+export const shouldCheck = (lastAt, now, { focus = false } = {}) => !lastAt || now - lastAt >= (focus ? 5 : 60) * 60000;
