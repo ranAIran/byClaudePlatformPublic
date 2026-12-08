@@ -1134,3 +1134,13 @@ describe("R93 stage 2: Claude suggests, the owner decides", () => {
     expect(describeSuggestion(s, { op: "add", node: { title: "Cancel auto-renewal" } })).toMatch(/Cancel auto-renewal/);
   });
 });
+
+import { placeTitle } from "../app/core/i18n.js";
+import { suggestPlaces as sp104 } from "../app/core/places.js";
+describe("R104 the owner's wish: Shopping is called צרכנות in Hebrew", () => {
+  it("the untouched built-in place shows צרכנות; a name the owner gave stays", () => {
+    expect(placeTitle("shopping", "Shopping", "he")).toBe("צרכנות");
+    expect(placeTitle("shopping", "סופר", "he")).toBe("סופר");
+  });
+  it("the word צרכנות files to that district", () => { expect(sp104("צרכנות חודשית")[0]).toBe("shopping"); });
+});

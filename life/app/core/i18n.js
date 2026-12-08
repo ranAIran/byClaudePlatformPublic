@@ -95,7 +95,7 @@ const en = {
   dv_waitTitle: "Waiting for approval", dv_waitSub: "On your approved phone or computer open Sync & devices and approve the request with this code:",
   dv_lost: "Lost every device? Use the recovery code", dv_recoverPh: "Recovery code", dv_recover: "Recover", dv_badCode: "That recovery code doesn't open the data",
   dv_onSub: "Sync is on · {n} devices", dv_thisDevice: "this device", dv_requests: "Waiting for approval", dv_checkCode: "Approve only if the other screen shows {c}",
-  dv_approve: "Approve", dv_approveAgent: "Approve read-only for 24 h", dv_reject: "Reject", dv_revoke: "Revoke", dv_revoked: "revoked", dv_expires: "until {d}",
+  dv_approve: "Approve", dv_approveAgent: "Approve read-only for 24 h", dv_approveAgent30: "Read-only for 30 days (daily report)", dv_reject: "Reject", dv_revoke: "Revoke", dv_revoked: "revoked", dv_expires: "until {d}",
   dv_role_owner: "owner", dv_role_member: "approved", dv_role_agent: "Claude, read-only",
   dv_syncNow: "Sync now", dv_synced: "Synced {t}", dv_pending: "{n} changes waiting", dv_never: "not synced yet", dv_revokedSub: "This device was revoked. Ask to join again from Sync & devices.",
   dv_newReq: "{name} asks to join", dv_open: "Open", dv_approved: "{name} approved", dv_rejected: "Request rejected", dv_revokedOk: "{name} revoked", dv_onOk: "Sync is on",
@@ -195,7 +195,7 @@ const he = {
   dv_waitTitle: "מחכה לאישור", dv_waitSub: "בטלפון או במחשב המאושרים פתח ״סנכרון ומכשירים״ ואשר את הבקשה עם הקוד הזה:",
   dv_lost: "איבדת את כל המכשירים? השתמש בקוד השחזור", dv_recoverPh: "קוד שחזור", dv_recover: "שחזר", dv_badCode: "קוד השחזור הזה לא פותח את הנתונים",
   dv_onSub: "הסנכרון פועל · {n} מכשירים", dv_thisDevice: "המכשיר הזה", dv_requests: "מחכים לאישור", dv_checkCode: "אשר רק אם במסך השני מופיע {c}",
-  dv_approve: "אשר", dv_approveAgent: "אשר לקריאה בלבד ל-24 שעות", dv_reject: "דחה", dv_revoke: "בטל", dv_revoked: "בוטל", dv_expires: "עד {d}",
+  dv_approve: "אשר", dv_approveAgent: "אשר לקריאה בלבד ל-24 שעות", dv_approveAgent30: "קריאה בלבד ל-30 יום (דו״ח יומי)", dv_reject: "דחה", dv_revoke: "בטל", dv_revoked: "בוטל", dv_expires: "עד {d}",
   dv_role_owner: "בעלים", dv_role_member: "מאושר", dv_role_agent: "Claude, קריאה בלבד",
   dv_syncNow: "סנכרן עכשיו", dv_synced: "סונכרן {t}", dv_pending: "{n} שינויים ממתינים", dv_never: "עוד לא סונכרן", dv_revokedSub: "המכשיר הזה בוטל. אפשר לבקש להצטרף שוב מ״סנכרון ומכשירים״.",
   dv_newReq: "{name} מבקש להצטרף", dv_open: "פתח", dv_approved: "{name} אושר", dv_rejected: "הבקשה נדחתה", dv_revokedOk: "{name} בוטל", dv_onOk: "הסנכרון פועל",
@@ -207,7 +207,7 @@ const he = {
 };
 
 // Built-in places, translated while the owner hasn't renamed them.
-const PLACES = { he: { home: "בית", work: "עבודה", health: "בריאות", family: "משפחה", paperwork: "ניירת", shopping: "קניות", bag: "תיק", living: "סלון", kitchen: "מטבח", bedroom: "חדר שינה", office: "חדר עבודה", garden: "גינה", money: "כסף", studies: "לימודים" } };
+const PLACES = { he: { home: "בית", work: "עבודה", health: "בריאות", family: "משפחה", paperwork: "ניירת", shopping: "צרכנות", bag: "תיק", living: "סלון", kitchen: "מטבח", bedroom: "חדר שינה", office: "חדר עבודה", garden: "גינה", money: "כסף", studies: "לימודים" } };
 const PLACE_EN = { home: "Home", work: "Work", health: "Health", family: "Family", paperwork: "Paperwork", shopping: "Shopping", bag: "Bag", living: "Living room", kitchen: "Kitchen", bedroom: "Bedroom", office: "Office", garden: "Garden", money: "Money", studies: "Studies" };
 
 export const DICTS = { en, he };

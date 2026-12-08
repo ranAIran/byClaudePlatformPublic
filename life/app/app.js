@@ -39,7 +39,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.18.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.18.1"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -643,7 +643,7 @@ async function openDevices() {
   dvShell(t("dv_onSub", { n: list.filter((d) => !d.revoked_at).length }));
   const pend = store.syncPending(), at = lsGet("life-sync-at");
   $("sheetBody").innerHTML = `<div class="dvcard dvrow"><div><b>${at ? t("dv_synced", { t: whenText(at) }) : t("dv_never")}</b>${pend ? `<small>${t("dv_pending", { n: pend })}</small>` : ""}</div><button class="btn primary" data-act="dvsync">${t("dv_syncNow")}</button></div>`
-    + (reqs.length ? `<div class="sec">${t("dv_requests")}</div>` + reqs.map((r) => `<div class="dvcard"><b>${esc(r.name)} <small>${esc(r.kind)}</small></b><div class="dvcode small" dir="ltr">${r.check}</div><p>${t("dv_checkCode", { c: r.check })}</p><div class="row" style="flex-wrap:wrap"><button class="btn primary" data-act="dvok" data-id="${r.id}">${r.kind === "agent" ? t("dv_approveAgent") : t("dv_approve")}</button><button class="chip" data-act="dvno" data-id="${r.id}">${t("dv_reject")}</button></div></div>`).join("") : "")
+    + (reqs.length ? `<div class="sec">${t("dv_requests")}</div>` + reqs.map((r) => `<div class="dvcard"><b>${esc(r.name)} <small>${esc(r.kind)}</small></b><div class="dvcode small" dir="ltr">${r.check}</div><p>${t("dv_checkCode", { c: r.check })}</p><div class="row" style="flex-wrap:wrap"><button class="btn primary" data-act="dvok" data-id="${r.id}">${r.kind === "agent" ? t("dv_approveAgent") : t("dv_approve")}</button>${r.kind === "agent" ? `<button class="btn" data-act="dvok" data-hours="720" data-id="${r.id}">${t("dv_approveAgent30")}</button>` : ""}<button class="chip" data-act="dvno" data-id="${r.id}">${t("dv_reject")}</button></div></div>`).join("") : "")
     + `<div class="sec">${t("dv_title")}</div>` + list.map((d) => `<div class="dvdev ${d.revoked_at ? "off" : ""}"><span class="dvic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${DVI[d.kind] || DVI.web}</svg></span><div><b>${esc(d.name)}${d.id === meId ? ` · ${t("dv_thisDevice")}` : ""}</b><small>${t("dv_role_" + d.role)}${d.revoked_at ? " · " + t("dv_revoked") : ""}${d.expires_at && !d.revoked_at ? " · " + t("dv_expires", { d: whenText(d.expires_at) }) : ""}</small></div>${d.id !== meId && !d.revoked_at ? `<button class="chip" data-act="dvrevoke" data-id="${d.id}" data-name="${esc(d.name)}">${t("dv_revoke")}</button>` : ""}</div>`).join("");
 }
 async function doSync(manual = false) {
@@ -684,7 +684,7 @@ $("sheetBody").addEventListener("click", async (e) => {
     if (a === "dvsave") { bridge.saveFile("life-archipelago-recovery-code.txt", "text/plain", `Life Archipelago recovery code\n${shownCode}\n\nKeep it on paper or in a password manager.\n`); dvBusy = false; return; }
     if (a === "dvwrote") shownCode = null;
     if (a === "dvsync") await doSync(true);
-    if (a === "dvok") { const r = dvRequests.find((x) => x.id === b.dataset.id); await sync.approve(r, { agent: r.kind === "agent", hours: 24 }); toast(t("dv_approved", { name: r.name })); }
+    if (a === "dvok") { const r = dvRequests.find((x) => x.id === b.dataset.id); await sync.approve(r, { agent: r.kind === "agent", hours: Math.min(720, +b.dataset.hours || 24) }); // read-only either way; 30 days for the evening report toast(t("dv_approved", { name: r.name })); }
     if (a === "dvno") { const r = dvRequests.find((x) => x.id === b.dataset.id); await sync.reject(r); toast(t("dv_rejected")); }
     if (a === "dvrevoke") { await sync.revoke(b.dataset.id); toast(t("dv_revokedOk", { name: b.dataset.name })); }
   } catch (err) { toast(err.message === "permission denied" ? t("dv_noNet") : err.message || t("dv_noNet")); }
