@@ -10,7 +10,7 @@ import { createSupabaseRemote } from "./supa.js";
 import { backupDue, backupName, exportReminderDue } from "./core/backup.js";
 import { exportJSON, importJSON, exportDigest } from "./core/exporter.js";
 import { shareToNode } from "./core/share.js";
-import { isoDate } from "./core/capture.js";
+import { isoDate, splitCapture } from "./core/capture.js";
 import { initBridge } from "./bridge.js";
 import { buildFeedback } from "./core/feedback.js";
 import { districtMood } from "./core/mood.js";
@@ -39,7 +39,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.17.1"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.18.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -932,6 +932,7 @@ function openEditor(id) {
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
   $("edClaude").checked = !!n.forClaude; // R93
   $("edDoneBar").hidden = !n.done; // R99 · a done item says so, with a way back
+  renderEdPics(n);
   const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
   $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged(); grow($("edTitle")); grow($("edNotes"));
 }
@@ -968,6 +969,23 @@ $("editorForm").addEventListener("submit", (e) => {
   if (sheetFor && moved !== sheetFor && sheetFor !== "home") toast(t("movedTo", { place: title(moved) }));
 });
 $("edDelete").addEventListener("click", () => { const n = store.get(editing); if (!n) return; const copy = { ...n }; closeEditor(); store.remove(copy.id); toast(t("deleted"), () => store.add(copy)); });
+// R104 · the editor shows an item's pictures (tap = full size) and can add more: pick, or paste into the editor.
+async function renderEdPics(n) {
+  const box = $("edPics"), refs = n.images || [];
+  box.innerHTML = refs.map((r, i) => `<img data-pic="${i}" alt="" src="${esc(i === 0 && n.thumb ? n.thumb : "")}">`).join("") + `<button type="button" class="addpic" id="edAddPic">${esc(t("e_addPic"))}<br><small>${esc(t("e_picHint"))}</small></button>`;
+  refs.forEach(async (r, i) => { const src = await media.getImage(r).catch(() => null); const im = box.querySelector(`[data-pic="${i}"]`); if (im && src) im.src = src; else if (im && !im.src) im.remove(); });
+}
+async function addEdPics(files) {
+  const n = editing && store.get(editing); if (!n || !files.length) return;
+  const { images, thumb } = await media.storeImages(await Promise.all(files.map((f) => media.fileToDataURL(f))));
+  store.update(n.id, { images: [...(n.images || []), ...images], thumb: n.thumb || thumb }); renderEdPics(store.get(n.id)); toast(t("e_picAdded"));
+}
+$("edPics").addEventListener("click", async (e) => {
+  if (e.target.closest("#edAddPic")) { $("edPicInput").click(); return; }
+  const im = e.target.closest("[data-pic]"); if (!im) return; const n = store.get(editing); const src = await media.getImage(n?.images?.[+im.dataset.pic]); if (src) showPhoto(src);
+});
+$("edPicInput").addEventListener("change", () => { const f = [...$("edPicInput").files]; $("edPicInput").value = ""; addEdPics(f); });
+$("editor").addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith("image/")); if (f.length) { e.preventDefault(); addEdPics(f); } });
 function showPhoto(src) {
   const o = document.createElement("div"); o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:20";
   o.innerHTML = `<img src="${src}" style="max-width:96%;max-height:90%;border-radius:12px">`; o.addEventListener("click", () => o.remove()); document.body.append(o);
@@ -1307,7 +1325,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "journal") openJournal("actions");
   if (act === "donelist") openDoneList();
   if (act === "forclaude") openClaude();
-  if (act === "quality") { lsSet("life-quality", quality === "enhanced" ? "light" : "enhanced"); location.reload(); }
+  if (act === "quality") { lsSet("life-quality", quality === "enhanced" ? "light" : "enhanced"); try { sessionStorage.setItem("life-return", JSON.stringify({ screen, view })); } catch (err) { /* ignore */ } location.reload(); } // R104: come back to the same screen
   if (act === "theme") { const next = document.documentElement.dataset.theme === "faded" ? "contrast" : "faded"; document.documentElement.dataset.theme = next; lsSet("life-theme", next); applyLang(); }
   if (act === "lang") { lang = lang === "he" ? "en" : "he"; lsSet("life-lang", lang); t = makeT(lang); applyLang(); }
   if (act === "examples") { for (const n of store.all().filter((x) => x.tags.includes("example"))) store.remove(n.id); toast(t("examplesRemoved")); }
@@ -1593,7 +1611,7 @@ function renderNav() {
 }
 
 // Quick capture: every line is one item; ✦ marks them for Claude; voice, camera, several images, scan.
-const qcLines = () => $("qcText").value.split("\n").map((l) => l.trim()).filter(Boolean);
+const qcLines = () => splitCapture($("qcText").value); // R104: [{ title, notes }], an empty line starts the next
 function qcCount() {
   const n = qcLines().length;
   $("qcCount").textContent = n > 1 ? t("qc_lines", { n }) : "";
@@ -1605,7 +1623,8 @@ $("qcClaude").addEventListener("click", () => { const b = $("qcClaude"); b.setAt
 // R98 · back to the bag (undo of a filing), with fresh suggestions.
 function toBag(ids) { for (const id of ids) { const n = store.get(id); if (n) store.update(id, { parent: "bag", suggest: suggestPlaces(n.title) }); } toast(t("backInBag")); }
 function qcAdd(lines, { claude = false, source = "text", file = false } = {}) {
-  const ids = lines.map((l) => store.capture(claude ? "@claude " + l : l, { source }));
+  const ids = lines.map((b) => { const l = typeof b === "string" ? b : b.title, id = store.capture(claude ? "@claude " + l : l, { source });
+    if (b.notes) { const n = store.get(id); store.update(id, { notes: [n?.notes, b.notes].filter(Boolean).join("\n") }); } return id; });
   if (file) for (const id of ids) { const p = confidentPlace(store.get(id)?.title); if (p) store.place(id, p); } // R98 · sure → filed at once
   return ids;
 }
@@ -1625,7 +1644,7 @@ function renderSaved() {
     return `<div class="sv"><div class="svt" dir="auto">${esc(n.title)}</div><div class="svw">${filed ? `<b class="ok">→ ${esc(title(n.parent))} ✓</b>` : `<b>👜 ${esc(t("inBagShort"))}</b>`}${n.due ? ` · ${esc(dueText(n.due))}` : ""}</div>`
       + `<div class="svc">${alts.map((p) => `<button class="chip" data-sv="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}`
       + `${n.due !== today ? `<button class="chip" data-sv="due" data-id="${n.id}" data-d="${today}">📅 ${esc(t("dl_today"))}</button>` : ""}${n.due !== tmr ? `<button class="chip" data-sv="due" data-id="${n.id}" data-d="${tmr}">${esc(t("dl_tomorrow"))}</button>` : ""}`
-      + `${filed ? `<button class="chip" data-sv="bag" data-id="${n.id}">↩ 👜</button>` : ""}<button class="chip" data-sv="edit" data-id="${n.id}">✎</button></div></div>`;
+      + `${filed ? `<button class="chip" data-sv="bag" data-id="${n.id}">↩ 👜</button>` : ""}<button class="chip" data-sv="remind" data-id="${n.id}">⏰ ${esc(n.time ? n.time : t("sv_remind"))}</button><button class="chip" data-sv="edit" data-id="${n.id}">✎</button></div></div>`;
   }).join("");
   $("qcDone").innerHTML = `<div class="svh"><b>✓ ${esc(L.length > 1 ? t("qc_savedMany", { n: L.length }) : t("qc_saved1"))}</b><button class="chip" data-sv="undo">↩ ${esc(t("undo"))}</button><button class="chip" data-sv="close" aria-label="${esc(t("s_close"))}">✕</button></div>${rows}${L.length > 3 ? `<div class="svmore">${esc(t("sv_more", { n: L.length - 3 }))}</div>` : ""}`;
 }
@@ -1638,6 +1657,7 @@ $("qcDone").addEventListener("click", (e) => {
   if (k === "bag") store.update(id, { parent: "bag", suggest: suggestPlaces(store.get(id).title) });
   if (k === "due") store.update(id, { due: b.dataset.d });
   if (k === "edit") { $("qcDone").hidden = true; openEditor(id); return; }
+  if (k === "remind") { $("qcDone").hidden = true; openEditor(id); const ti = $("edTime"); ti.scrollIntoView({ block: "center" }); ti.focus(); try { ti.showPicker?.(); } catch (err) { /* needs a tap */ } return; } // R104 · every item can get a reminder
   renderSaved();
 });
 function qcSave(source = "text") {
@@ -1655,8 +1675,9 @@ const coarsePtr = window.matchMedia?.("(pointer: coarse)").matches;
 $("qcText").addEventListener("focus", () => { if (coarsePtr) document.body.classList.add("qc-typing"); });
 $("qcText").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("qcText")) document.body.classList.remove("qc-typing"); }, 150));
 $("qcPad").addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing") && !e.target.closest("#qcCam,#qcImgs,#qcScan")) e.preventDefault(); });
+for (const id of ["qcSave", "qcClaude"]) $(id).addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing")) e.preventDefault(); }); // R104: Save moved next to the box
 // Text saved in the moment before the app had loaded (see index.html) is added now.
-try { const q = JSON.parse(localStorage.getItem("life-qc-queue") || "[]"); localStorage.removeItem("life-qc-queue"); for (const e of q) qcAdd(e.text.split("\n").map((l) => l.trim()).filter(Boolean), { claude: e.claude }); if (q.length) toast(t("inBag")); } catch (e) { /* nothing waiting */ }
+try { const q = JSON.parse(localStorage.getItem("life-qc-queue") || "[]"); localStorage.removeItem("life-qc-queue"); for (const e of q) qcAdd(splitCapture(e.text), { claude: e.claude }); if (q.length) toast(t("inBag")); } catch (e) { /* nothing waiting */ }
 // Voice: tap = listen and write into the box; hold = talk, and letting go saves at once.
 let qcRec = null, qcHeld = false, qcHoldT = 0;
 function qcVoice(text, save) {
@@ -1681,20 +1702,29 @@ $("qcMic").addEventListener("click", () => { if (qcHeld) { qcHeld = false; retur
 $("qcCam").addEventListener("click", () => $("photoInput").click());
 $("qcImgs").addEventListener("click", () => $("qcImgInput").click());
 $("qcScan").addEventListener("click", () => (bridge.canScan ? bridge.scan() : $("photoInput").click()));
-$("qcImgInput").addEventListener("change", async () => {
-  const files = [...$("qcImgInput").files]; $("qcImgInput").value = ""; if (!files.length) return;
+$("qcImgInput").addEventListener("change", () => { const files = [...$("qcImgInput").files]; $("qcImgInput").value = ""; qcImages(files); });
+// R104 · paste a picture (Ctrl+V, or long-press → Paste on a phone) or drop one on the capture screen.
+$("qcText").addEventListener("paste", (e) => { const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/")); if (files.length) { e.preventDefault(); qcImages(files, "paste"); } });
+$("qc").addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.type.startsWith("image/"))) e.preventDefault(); });
+$("qc").addEventListener("drop", (e) => { const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/")); if (files.length) { e.preventDefault(); qcImages(files, "drop"); } });
+async function qcImages(files, how = "pick") {
+  if (!files.length) return;
   const { images, thumb } = await media.storeImages(await Promise.all(files.map((f) => media.fileToDataURL(f))));
-  const note = qcLines().join(" · ");
+  const note = qcLines().map((b) => [b.title, b.notes].filter(Boolean).join(" ")).join(" · ");
   const pid = store.add({ type: "photo", title: note || t("photoOf", { d: new Date().toLocaleDateString(lang === "he" ? "he-IL" : undefined) }), images, thumb, parent: "bag", suggest: ["home", "paperwork", "living"] });
   if (note) { $("qcText").value = ""; qcCount(); }
-  store.input("photo", `${files.length} images`, pid);
+  store.input("photo", `${files.length} images (${how})`, pid);
   toast(t("qc_imgsSaved", { n: files.length }), () => { store.remove(pid); toast(t("undoneT")); });
-});
+}
 window.__qcReady = true;
 qcCount(); renderNav(); renderMorning(); applyFocus();
 store.on(renderNav);
 setTimeout(autoBackup, 4000);
-if (params.has("city")) showScreen("city"); else showScreen("qc");
+{ // R104 · after a reload the app asked for itself (graphics switch), come back to the same screen
+  let back = null; try { back = JSON.parse(sessionStorage.getItem("life-return") || "null"); sessionStorage.removeItem("life-return"); } catch (e) { back = null; }
+  if (back?.screen === "c2" || back?.screen === "c3") { cityMode = back.screen === "c3" ? "3d" : "2d"; showScreen(back.screen); }
+  else if (params.has("city")) showScreen("city"); else showScreen("qc");
+}
 if (screen !== "c3") exposeLife();
 
 // R66 · saving on this device must never fail quietly: a failed save, or a start that loaded an older

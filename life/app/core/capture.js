@@ -105,3 +105,12 @@ export function parseCapture(raw, now = new Date()) {
   const type = !isNote && (dueIso || startsWithVerb(text)) ? "task" : "note";
   return { title: title || text, type, due: dueIso, time: tm ? tm.time : null, tags };
 }
+
+// R104 · one message is one item (the owner: "not every line is an item; one long message, split it
+// if needed"). An empty line starts a new item. The first line is the item's name, the rest its notes.
+export function splitCapture(text) {
+  return String(text || "").replace(/\r/g, "").split(/\n[ \t]*\n/).map((block) => {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    return lines.length ? { title: lines[0], notes: lines.slice(1).join("\n") } : null;
+  }).filter(Boolean);
+}

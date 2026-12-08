@@ -539,7 +539,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const q = await ctx.newPage(); q.on("pageerror", (e) => errs.push("R95 " + e.message));
   await q.goto(plain + "?notoday"); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
   const s0 = await q.evaluate(() => ({ screen: window.__life.screen(), gpu: window.__life.gpuStarted(), sheet: !document.getElementById("sheet").hidden, qc: !document.getElementById("qc").hidden }));
-  await q.fill("#qcText", "call the dentist tomorrow\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
+  await q.fill("#qcText", "call the dentist tomorrow\n\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const s1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => /^call the dentist/i.test(n.title)), b = L.find((n) => /^buy batteries$/i.test(n.title)); return { a: !!a?.forClaude && !!a?.due, b: !!b?.forClaude, empty: document.getElementById("qcText").value === "" }; });
   await q.screenshot({ path: `${out}/v-r95-capture.png` });
   const s1b = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r("qcDone"); const hit = (y) => !(t.right <= y.left || y.right <= t.left || t.bottom <= y.top || y.bottom <= t.top); return { covers: ["qcCard", "toCity"].filter((id) => hit(r(id))), inside: t.bottom <= innerHeight, shown: !document.getElementById("qcDone").hidden }; });
@@ -573,7 +573,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await r.screenshot({ path: `${out}/v-r95-city2d.png` });
   await r.evaluate(() => localStorage.removeItem("life-city")); await r.close();
   check(s0.screen === "qc" && !s0.gpu && !s0.sheet && s0.qc, `R95 opens on quick capture, no GPU, no sheet (${JSON.stringify(s0)})`);
-  check(s1.a && s1.b && s1.empty, `R95 two lines → two items marked for Claude, date understood (${JSON.stringify(s1)})`);
+  check(s1.a && s1.b && s1.empty, `R95/R104 two items (an empty line between them) → two items marked for Claude, date understood (${JSON.stringify(s1)})`);
   check(s2.screen === "c2" && !s2.looping && s2.cards >= 8, `R95 3D → 2D stops the 3D loop (${JSON.stringify(s2)})`);
   check(s3.screen === "c2" && !s3.gpu && s3.cards >= 8 && s3.top >= s3.hud, `R95 the 2D city starts without the GPU, cards below the bar (${JSON.stringify(s3)})`);
 }
@@ -583,7 +583,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await hc.addInitScript(() => { localStorage.setItem("life-lang", "he"); });
   const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R98 " + e.message));
   await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
-  await q.fill("#qcText", "לחדש דרכון\nמשהו כללי לבדוק"); await q.click("#qcSave"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(500);
+  await q.fill("#qcText", "לחדש דרכון\n\nמשהו כללי לבדוק"); await q.click("#qcSave"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(500);
   const c1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => n.title === "לחדש דרכון"), b = L.find((n) => n.title === "משהו כללי לבדוק"); const r = document.getElementById("qcDone").getBoundingClientRect(); return { a: a?.parent, b: b?.parent, shown: !document.getElementById("qcDone").hidden && r.height > 60, inside: r.bottom <= innerHeight, rows: document.querySelectorAll("#qcDone .sv").length, bid: b?.id }; });
   await q.screenshot({ path: `${out}/v-r98-saved.png` });
   await q.click(`#qcDone [data-sv="due"][data-id="${c1.bid}"] >> nth=1`); await q.waitForTimeout(200);
@@ -683,6 +683,28 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(loaded === 83 && same, `R103 no bar while the live build is the loaded one (${loaded})`);
   check(bar.shown && /0\.1\.85/.test(bar.text) && bar.inside && bar.still, `R103 a newer live build shows the bar and the page did not reload by itself (${JSON.stringify(bar)})`);
   check(after.build === 85 && after.bar, `R103 Refresh loads the new build (${JSON.stringify(after)})`);
+}
+// R104 · the owner's capture requests: one message = one item (an empty line starts the next), Save next to the box, paste a picture, pictures in the editor.
+{
+  const hc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
+  await hc.addInitScript(() => { if (!sessionStorage.getItem("r104")) { sessionStorage.setItem("r104", "1"); localStorage.setItem("life-lang", "he"); } });
+  const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R104 " + e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
+  const lay = await q.evaluate(() => { const c = document.getElementById("qcCard").getBoundingClientRect(), s = document.getElementById("qcSave").getBoundingClientRect(), k = document.getElementById("qcClaude").getBoundingClientRect(); return { inCard: s.top >= c.top && s.bottom <= c.bottom, saveH: s.height, claudeH: k.height }; });
+  await q.fill("#qcText", "להתקשר לישראכרט\nלשאול על השובר\n\nלקנות חלב"); await q.click("#qcSave"); await q.waitForTimeout(300);
+  const two = await q.evaluate(() => { const a = window.__life.store.all(); const x = a.find((n) => n.title === "להתקשר לישראכרט"), y = a.find((n) => n.title === "לקנות חלב"); return { x: x?.notes, y: !!y, loose: a.some((n) => n.title === "לשאול על השובר") }; });
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  await q.evaluate((b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer(); dt.items.add(new File([u], "x.png", { type: "image/png" })); const box = document.getElementById("qcText"); box.value = "קבלה מהסופר";
+    box.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); }, png);
+  await q.waitForTimeout(1200);
+  const pic = await q.evaluate(() => { const n = window.__life.store.all().find((x) => x.title === "קבלה מהסופר"); return n ? { type: n.type, imgs: n.images?.length, id: n.id } : null; });
+  await q.evaluate((id) => window.__life.ui.openEditor(id), pic?.id); await q.waitForTimeout(800);
+  const ed = await q.evaluate(() => [...document.querySelectorAll("#edPics img")].filter((i) => i.naturalWidth > 0).length);
+  await hc.close();
+  check(lay.inCard && lay.saveH >= 44 && lay.claudeH >= 44, `R104 Save sits next to the box and both big buttons are at least 44 px (${JSON.stringify(lay)})`);
+  check(two.x === "לשאול על השובר" && two.y && !two.loose, `R104 lines stay one item (the rest are notes); an empty line starts the next (${JSON.stringify(two)})`);
+  check(pic?.type === "photo" && pic.imgs === 1 && ed === 1, `R104 a pasted picture becomes a photo item and the editor shows it (${JSON.stringify(pic)}, editor ${ed})`);
 }
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();
