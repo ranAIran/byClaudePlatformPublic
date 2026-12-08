@@ -208,11 +208,12 @@ button.item{align-items:center}
 #edPics{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #edPics img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in;background:#0003}
 #edPics .addpic{height:84px;min-width:84px;border-radius:12px;border:1.5px dashed var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;padding:0 10px}
-#qc:has(#nowCard:not([hidden])) #qcPad{width:min(330px,100%,calc(100dvh - var(--top) - 570px));min-width:210px}
+#qc:has(#nowCard:not([hidden])) #qcPad{width:min(330px,100%,calc(100dvh - var(--top) - 505px));min-width:210px}
+#qc:has(#nowCard.open:not([hidden])) #qcPad{width:min(330px,100%,calc(100dvh - var(--top) - 600px))}
 #qcCard{min-height:150px}
 #qcSaveRow{flex:none;display:flex;justify-content:center;margin-top:12px}
 #qcSave{min-width:62%}
-#nowCard{flex:none;margin:0 0 10px;padding:12px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,201,77,.16),rgba(255,201,77,.04));border:1.5px solid rgba(255,201,77,.7);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#nowCard{grid-column:1;grid-row:2;min-width:0;touch-action:pan-y;padding:12px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(255,201,77,.16),rgba(255,201,77,.04));border:1.5px solid rgba(255,201,77,.7);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #nowCard .k{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#ffd56b}
 #nowCard .k i{width:8px;height:8px;border-radius:50%;background:#ff7a59;box-shadow:0 0 0 4px rgba(255,122,89,.25)}
 #nowCard .k i.ok{background:#5fe09a;box-shadow:0 0 0 4px rgba(95,224,154,.25)}
@@ -224,6 +225,18 @@ button.item{align-items:center}
 #nowCard .acts button{border:0;border-radius:14px;padding:10px 4px;font:inherit;font-weight:700;font-size:14px;color:inherit;background:rgba(255,255,255,.09);min-height:44px}
 #nowCard .acts .go{background:linear-gradient(#ffd56b,#f2b134);color:#3a2300;font-weight:800}
 body.qc-typing #nowCard{display:none}
+#nowCard:not(.open){padding:0;border-radius:16px}
+#nowCard .row{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0 14px;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+#nowCard .row i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff7a59;box-shadow:0 0 0 4px rgba(255,122,89,.25)}
+#nowCard .row i.ok{background:#5fe09a;box-shadow:0 0 0 4px rgba(95,224,154,.25)}
+#nowCard .row b{flex:none;color:#ffd56b;font-size:15px}
+#nowCard .row .rt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:700}
+#nowCard .row .late,#nowCard .row .soon{flex:none;font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(255,90,90,.25);color:#ffb3a8;font-weight:700}
+#nowCard .row .soon{background:rgba(255,255,255,.1);color:var(--muted)}
+#nowCard .chev{flex:none;font-size:18px;opacity:.75;line-height:1}
+#nowCard .k .shut{margin-inline-start:auto;background:rgba(255,255,255,.1);border:0;border-radius:10px;color:inherit;font:inherit;font-size:16px;width:36px;height:30px;cursor:pointer}
+#nowCard.sl{animation:nowSl .22s ease-out}#nowCard.sr{animation:nowSr .22s ease-out}
+@keyframes nowSl{from{transform:translateX(40px);opacity:.2}}@keyframes nowSr{from{transform:translateX(-40px);opacity:.2}}
 body.qc-typing #qcSaveRow{margin-top:8px}
 #toast{position:fixed;left:50%;top:calc(118px + var(--top));transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:var(--panel-solid);border:1px solid rgba(255,201,77,.65);font-weight:600;font-size:13.5px;z-index:9;box-shadow:0 10px 30px rgba(28,10,34,.45);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;animation:toastIn .28s cubic-bezier(.2,1.3,.4,1)}
 @keyframes toastIn{from{transform:translateX(-50%) translateY(-10px);opacity:0}}
@@ -470,6 +483,9 @@ body.scr-qc #toast,body.scr-c2 #toast{top:calc(8px + var(--top));max-width:calc(
 #toast.big{white-space:normal;display:flex;align-items:center;gap:10px;padding:12px 12px 14px 18px;border-radius:18px;border:2px solid #ffc94d;font-size:15px;max-width:calc(100vw - 24px);width:max-content;overflow:hidden}
 #toast.big .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #toast.big button{flex:none;background:linear-gradient(180deg,#ffe08a,#ffb02e);color:#3b2500;border:0;font-weight:800;font-size:15px;padding:9px 16px}
+#toast.multi{white-space:pre-line;text-align:start;border-radius:16px;padding:12px 16px;font-size:14.5px;line-height:1.55;width:min(420px,calc(100vw - 24px));background:linear-gradient(160deg,#24506a,#1a2f45);border:2px solid #ffc94d;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.6);cursor:pointer}
+#toast.multi .tt{display:block}
+#toast.multi .tt::first-line{font-weight:800;color:#ffd56b}
 #toast .tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#ffc94d;transform-origin:left;animation:tbar var(--ms,6s) linear forwards}
 @keyframes tbar{to{transform:scaleX(0)}}
 .jrow .jacts{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
@@ -523,7 +539,8 @@ body:not(.scr-qc) #qcDone{display:none}
 body.scr-qc #hud{display:none}
 #qc{padding-top:calc(10px + var(--top));padding-bottom:calc(58px + var(--bot))}
 body.scr-qc:not(.qc-typing) #toast{top:auto;bottom:calc(12px + var(--bot))}
-#qcTop{flex:none;display:flex;gap:10px;align-items:stretch;margin-bottom:10px}
+#qcTop{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px 10px;align-items:stretch;margin-bottom:10px}
+#qcTop #toCity{grid-column:1;grid-row:1}
 #toCity{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:16px;border:1px solid rgba(95,212,196,.55);background:linear-gradient(160deg,#1f5f5a,#173a44);color:#dffcf6;font:inherit;font-size:17px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.35)}
 #toCity svg{width:26px;height:26px;flex:none;color:#7ff0dc}
 #toCity span{flex:1;text-align:start}
@@ -531,7 +548,8 @@ body.scr-qc:not(.qc-typing) #toast{top:auto;bottom:calc(12px + var(--bot))}
 #toCity i{font-style:normal;font-size:24px;line-height:1;opacity:.8}
 [dir="rtl"] #toCity i{transform:scaleX(-1)}
 #toCity:active{transform:scale(.98)}
-#qcMenu{flex:none;width:52px;height:auto}
+#qcMenu{grid-column:2;grid-row:1;width:52px;height:auto;min-height:52px}
+#qcTop:has(#nowCard:not([hidden])) #qcMenu{grid-row:1 / 3}
 #backQc{display:none;position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--bot));align-items:center;gap:9px;padding:13px 24px 13px 18px;border-radius:999px;border:0;background:radial-gradient(circle at 35% 30%,#ffe9a6,#ffb22e 60%,#e0800c);color:#3b2500;font:inherit;font-size:17px;font-weight:800;white-space:nowrap;box-shadow:0 0 0 8px rgba(255,201,77,.14),0 12px 30px rgba(0,0,0,.45)}
 #backQc svg{width:24px;height:24px}
 #backQc:active{transform:translateX(-50%) scale(.96)}
@@ -626,9 +644,9 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
   <div id="qcTop">
     <button type="button" id="toCity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6-4v15M9 21V4l6 3v14M15 21V9l6 2v10"/></svg><span data-i18n="nav_toCity">To the city</span><b id="toCityN" hidden></b><i aria-hidden="true">›</i></button>
     <button type="button" class="hudbtn" id="qcMenu" aria-label="Menu" data-i18n-aria="s_menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <div id="nowCard" hidden aria-live="polite"></div>
   </div>
   <div id="morning" hidden></div>
-  <div id="nowCard" hidden aria-live="polite"></div>
   <div id="qcCard">
     <textarea id="qcText" rows="4" placeholder="What's on your mind? One line = one item." data-i18n-ph="qc_ph" aria-label="Capture" data-i18n-aria="s_capture"></textarea>
     <div class="qcrow"><button type="button" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button><span id="qcCount"></span></div>

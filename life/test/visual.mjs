@@ -713,9 +713,19 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R105 " + e.message));
   await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
   await q.evaluate(() => { const s = window.__life.store, x = new Date(Date.now() - 2 * 864e5), d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-    s.add({ type: "task", title: "דבר דחוף באיחור", parent: "paperwork", due: d, effort: 1 }); });
+    s.add({ type: "task", title: "דבר דחוף באיחור", parent: "paperwork", due: d, effort: 1 }); s.add({ type: "task", title: "משימה שנייה להיום", parent: "home", due: d, effort: 1 }); });
   await q.waitForTimeout(400);
-  const n0 = await q.evaluate(() => { const c = document.getElementById("nowCard"), r = c.getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect(); return { shown: !c.hidden, title: c.querySelector(".t")?.textContent, late: !!c.querySelector(".why .late"), above: r.bottom <= box.top, boxH: Math.round(box.height) }; });
+  const f0 = await q.evaluate(() => { const c = document.getElementById("nowCard"), r = c.getBoundingClientRect(), city = document.getElementById("toCity").getBoundingClientRect(), menu = document.getElementById("qcMenu").getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect();
+    return { folded: !c.classList.contains("open") && !!c.querySelector(".row"), title: c.querySelector(".rt")?.textContent, late: !!c.querySelector(".row .late"), h: Math.round(r.height), cityH: Math.round(city.height), inTop: !!c.closest("#qcTop"), menuSpan: Math.round(menu.bottom - r.bottom) === 0 && Math.round(menu.top - city.top) === 0, above: r.bottom <= box.top, boxH: Math.round(box.height) }; });
+  await q.screenshot({ path: `${out}/v-r105-folded.png` });
+  const cr = await q.evaluate(() => { const r = document.getElementById("nowCard").getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
+  await q.mouse.move(cr.x + cr.w * 0.8, cr.y); await q.mouse.down(); await q.mouse.move(cr.x + cr.w * 0.5, cr.y, { steps: 4 }); await q.mouse.move(cr.x + cr.w * 0.2, cr.y, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(300);
+  const sw = await q.evaluate(() => ({ t: document.querySelector("#nowCard .rt")?.textContent, folded: !document.getElementById("nowCard").classList.contains("open") }));
+  await q.mouse.move(cr.x + cr.w * 0.2, cr.y); await q.mouse.down(); await q.mouse.move(cr.x + cr.w * 0.8, cr.y, { steps: 8 }); await q.mouse.up(); await q.waitForTimeout(600);
+  const sw2 = await q.evaluate(() => document.querySelector("#nowCard .rt")?.textContent);
+  await q.click("#nowCard .row"); await q.waitForTimeout(200);
+  const n0 = await q.evaluate(() => { const c = document.getElementById("nowCard"), r = c.getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect(); return { shown: !c.hidden, open: c.classList.contains("open"), title: c.querySelector(".t")?.textContent, late: !!c.querySelector(".why .late"), above: r.bottom <= box.top, boxH: Math.round(box.height) }; });
+  await q.screenshot({ path: `${out}/v-r105-open.png` });
   await q.click('#nowCard [data-now="start"]'); await q.waitForTimeout(200);
   const n1 = await q.evaluate(() => ({ going: /בתהליך/.test(document.querySelector("#nowCard .k").textContent), finish: !!document.querySelector('#nowCard .go[data-now="done"]') }));
   const xp0 = await q.evaluate(() => window.__life.store.level().xp ?? window.__life.store.state?.().xp ?? 0);
@@ -724,9 +734,14 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const first = await q.evaluate(() => document.querySelector("#nowCard .t")?.textContent || "");
   if (first) { await q.click('#nowCard [data-now="later"]'); await q.waitForTimeout(200); }
   const n3 = await q.evaluate(() => document.querySelector("#nowCard .t")?.textContent || "");
-  await q.screenshot({ path: `${out}/v-r105-now.png` });
+  await q.click("#qcMenu"); await q.click('#menu [data-act="about"]'); await q.waitForTimeout(300);
+  const ab = await q.evaluate(() => { const el = document.getElementById("toast"), r = el.getBoundingClientRect(), tt = el.querySelector(".tt"); return { multi: el.classList.contains("multi"), lines: tt.textContent.split("\n").length, h: Math.round(r.height), cut: tt.scrollWidth > tt.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, text: tt.textContent }; });
+  await q.screenshot({ path: `${out}/v-r105-about.png` });
   await hc.close();
-  check(n0.shown && n0.title === "דבר דחוף באיחור" && n0.late && n0.above && n0.boxH >= 140, `R105 the Now card shows the late task first, above the box, and the box keeps its room (${JSON.stringify(n0)})`);
+  check(f0.folded && f0.title === "דבר דחוף באיחור" && f0.late && f0.inTop && Math.abs(f0.h - f0.cityH) <= 6 && f0.menuSpan && f0.above && f0.boxH >= 140, `0.19.1 the Now card starts folded into one row like "To the city", and ⋯ is as tall as both rows (${JSON.stringify(f0)})`);
+  check(sw.t && sw.t !== f0.title && sw.folded && sw2 === f0.title, `0.19.1 a sideways swipe moves to the next and back, still folded (${JSON.stringify({ sw, sw2 })})`);
+  check(ab.multi && ab.lines >= 3 && ab.h >= 70 && !ab.cut && ab.inside, `0.19.1 About shows one fact per line, nothing cut (${JSON.stringify(ab)})`);
+  check(n0.shown && n0.open && n0.title === "דבר דחוף באיחור" && n0.late && n0.above && n0.boxH >= 140, `R105 the Now card shows the late task first, above the box, and the box keeps its room (${JSON.stringify(n0)})`);
   check(n1.going && n1.finish, `R105 Start marks it started and offers "I finished" (${JSON.stringify(n1)})`);
   check(n2.done && n2.next !== "דבר דחוף באיחור", `R105 Done completes it and the card moves on (${JSON.stringify(n2)})`);
   check(!first || n3 !== first, `R105 Later hides the current one (${JSON.stringify({ first, n3 })})`);

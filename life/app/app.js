@@ -40,7 +40,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.19.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.19.1"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -1331,7 +1331,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "lang") { lang = lang === "he" ? "en" : "he"; lsSet("life-lang", lang); t = makeT(lang); applyLang(); }
   if (act === "examples") { for (const n of store.all().filter((x) => x.tags.includes("example"))) store.remove(n.id); toast(t("examplesRemoved")); }
   if (act === "sound") { sound = !sound; try { localStorage.setItem("life-sound", sound ? "on" : "off"); } catch (e) { /* ignore */ } renderSound(); if (sound) fx.chime([523.25, 783.99]); toast(t(sound ? "soundOn" : "soundOff")); }
-  if (act === "about") toast(t("about", { v: appVer, r: backendName }) + (bridge.android ? ` · ${VERSION}` : "") + " · " + saveText());
+  if (act === "about") toast(aboutLines().join("\n"), null, undefined, { multi: true, ms: 12000 }); // 0.19.1: one fact per line, tap to close
 });
 const renderSound = () => { const b = $("menu").querySelector('[data-act="sound"]'); if (b) b.querySelector("span").textContent = t("soundState", { s: t(sound ? "on" : "off") }); };
 renderSound();
@@ -1390,9 +1390,9 @@ $("fbShare").addEventListener("click", async () => {
 
 // ---------- toast ----------
 let toastT = 0;
-function toast(text, undo, label = t("undo"), { big = false, ms = 0 } = {}) {
+function toast(text, undo, label = t("undo"), { big = false, ms = 0, multi = false } = {}) {
   const el = $("toast"), wait = ms || (undo ? 6000 : 2600);
-  el.className = big ? "big" : ""; el.style.setProperty("--ms", wait + "ms");
+  el.className = big ? "big" : multi ? "multi" : ""; el.onclick = multi ? () => { el.hidden = true; } : null; el.style.setProperty("--ms", wait + "ms");
   el.innerHTML = `<span class="tt">${esc(text)}</span>` + (undo ? ` <button class="chip">${big ? "↩ " : ""}${esc(label)}</button>` : "") + (big ? `<i class="tbar"></i>` : ""); el.hidden = true; void el.offsetWidth; el.hidden = false;
   if (undo) el.querySelector("button").onclick = () => { undo(); el.hidden = true; };
   clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, wait);
@@ -1619,23 +1619,46 @@ function renderNow() {
   const box = $("nowCard"); if (!box || !window.__nowReady) return; // the helpers it uses are declared further down
   if (params.has("nonow")) { box.hidden = true; return; }
   const L = nowPicks(), st = nowStarted();
-  let pick = st && L.find((x) => x.id === st.id);
-  if (!pick) { if (!L.length) { box.hidden = true; return; } nowSkip %= L.length; pick = L[nowSkip]; }
+  let pick = !nowBrowse && st && L.find((x) => x.id === st.id);
+  if (!pick) { if (!L.length) { box.hidden = true; return; } nowSkip = ((nowSkip % L.length) + L.length) % L.length; pick = L[nowSkip]; }
   const w = pick.why, hm = (iso) => new Date(iso).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
   const chips = [w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : w.today ? `<span>${esc(w.time ? t("now_at", { t: w.time }) : t("now_today"))}</span>` : `<span>${esc(t("now_in", { n: w.inDays }))}</span>`,
     `<span>⏱ ${esc(t("now_min", { n: pick.minutes }))}</span>`, w.goal ? `<span${w.hard ? ' class="late"' : ""}>⚑ ${esc(t("now_goal", { g: w.goal }))}</span>` : ""].join("");
   const going = st?.id === pick.id;
-  box.innerHTML = `<div class="k"><i class="${going ? "ok" : ""}"></i>${esc(going ? t("now_going", { t: hm(st.at) }) : t("now_k"))}${pick.district ? " · " + esc(title(pick.district)) : ""}</div>`
+  box.classList.toggle("open", nowOpen);
+  if (!nowOpen) { // 0.19.1: folded by default into one row like "To the city"; tap opens, swipe moves to the next one
+    const tag = w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : `<span class="soon">${esc(w.today ? (w.time ? t("now_at", { t: w.time }) : t("now_today")) : t("now_in", { n: w.inDays }))}</span>`;
+    box.innerHTML = `<button type="button" class="row" data-now="expand" aria-expanded="false"><i class="${going ? "ok" : ""}"></i><b>${esc(t("now_k"))}:</b><span class="rt" dir="auto">${esc(pick.title)}</span>${tag}<span class="chev" aria-hidden="true">⌄</span></button>`;
+    box.hidden = false; return;
+  }
+  box.innerHTML = `<div class="k"><i class="${going ? "ok" : ""}"></i>${esc(going ? t("now_going", { t: hm(st.at) }) : t("now_k"))}${pick.district ? " · " + esc(title(pick.district)) : ""}<button type="button" class="shut" data-now="fold" aria-label="${esc(t("now_fold"))}">⌃</button></div>`
     + `<button type="button" class="t" dir="auto" data-now="open" data-id="${pick.id}">${esc(pick.title)}</button><div class="why">${chips}</div>`
     + `<div class="acts">${going ? `<button class="go" data-now="done" data-id="${pick.id}">✓ ${esc(t("now_finish"))}</button>` : `<button class="go" data-now="start" data-id="${pick.id}">▶ ${esc(t("now_start"))}</button><button data-now="done" data-id="${pick.id}">✓ ${esc(t("now_done"))}</button>`}`
     + `<button data-now="later" data-id="${pick.id}">${esc(t("now_later"))}</button>${L.length > 1 || going ? `<button data-now="other">${esc(t("now_other"))} ↻</button>` : ""}</div>`;
   box.querySelector(".acts").style.gridTemplateColumns = going ? "1.6fr 1fr 1fr" : "";
   box.hidden = false;
 }
+let nowOpen = false, nowBrowse = false, nowSwipedAt = 0;
+function nowSwipe(dir) { // dir 1 = next, -1 = previous; folds the card to free the screen for typing
+  nowSkip += dir; nowBrowse = true; nowOpen = false; nowSwipedAt = Date.now(); renderNow();
+  const box = $("nowCard"); box.classList.remove("sl", "sr"); void box.offsetWidth; box.classList.add(dir > 0 ? "sl" : "sr"); navigator.vibrate?.(8);
+}
+{
+  let x0 = null, y0 = 0;
+  $("nowCard").addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; });
+  $("nowCard").addEventListener("pointerup", (e) => {
+    if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) nowSwipe((dx < 0) !== (document.documentElement.dir === "rtl") ? 1 : -1);
+  });
+  $("nowCard").addEventListener("pointercancel", () => { x0 = null; });
+}
 $("nowCard").addEventListener("click", (e) => {
+  if (Date.now() - nowSwipedAt < 450) return; // the end of a swipe is not a tap
   const b = e.target.closest("[data-now]"); if (!b) return; const id = b.dataset.id, k = b.dataset.now;
+  if (k === "expand") { nowOpen = true; return renderNow(); }
+  if (k === "fold") { nowOpen = false; return renderNow(); }
   if (k === "open") return openEditor(id);
-  if (k === "start") { lsSet("life-now-start", JSON.stringify({ id, at: new Date().toISOString() })); store.input("now", "start", id); navigator.vibrate?.(12); }
+  if (k === "start") { nowBrowse = false; lsSet("life-now-start", JSON.stringify({ id, at: new Date().toISOString() })); store.input("now", "start", id); navigator.vibrate?.(12); }
   if (k === "done") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); finish(id, b.getBoundingClientRect(), () => store.complete(id)); nowSkip = 0; }
   if (k === "later") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); lsSet("life-now-later", JSON.stringify(snooze(nowLater(), id))); toast(t("now_laterT")); }
   if (k === "other") { if (nowStarted()) lsSet("life-now-start", "null"); nowSkip++; }
@@ -1763,6 +1786,9 @@ if (screen !== "c3") exposeLife();
 
 // R66 · saving on this device must never fail quietly: a failed save, or a start that loaded an older
 // copy than the last save, is shown at once (and in About and Send feedback).
+function aboutLines() {
+  return [t("about", { v: appVer, r: "" }).replace(/ · $/, ""), t("ab_engine", { r: backendName === "—" ? t("ab_off") : backendName }) + (bridge.android ? " · " + t("ab_feature", { v: VERSION }) : ""), ...saveText().split(" · ")];
+}
 function saveText() {
   const st = saved.status?.(); if (!st) return saved.kind;
   return `${t("sv_" + (st.kind === "indexeddb" ? "idb" : "ls"))} · ${st.ok ? (st.at ? t("sv_ok", { t: new Date(st.at).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" }) }) : t("sv_none")) : t("sv_fail", { e: st.error })}${st.stale ? " · " + t("sv_stale") : ""}${st.lost?.length ? " · " + t("sv_lost", { n: st.lost.length, t: new Date(st.lost.at(-1)).toLocaleString(lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) }) : ""}${st.why && st.kind !== "indexeddb" ? " (" + st.why + ")" : ""}`;
