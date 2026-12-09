@@ -1155,8 +1155,101 @@ async function shotStudy() {
   return () => { ui.innerHTML = ""; };
 }
 
+// The owner's ✦ note of 9.12: tasks as a walking path seen from me into the screen (scroll or slide along it), and
+// a pile of numbered stones ("mines") for things I don't know what to do with yet; drag a stone to the work table.
+// ?shot=path looks down the path; ?shot=stones looks at the pile and the table. Example data only.
+async function shotPath(view = "path") {
+  scene.background = new THREE.Color("#f3b77e"); scene.fog = new THREE.Fog("#f0b98a", 30, 110);
+  const target = new THREE.Vector3(0, 0, -8);
+  lights({ target, size: 22, sunOff: [-16, 14, -22], hemiSky: "#ffe2c0", hemiGround: "#5a6a3a", hemi: 1.15, sunColor: "#ffd6a0", sun: 2.8 });
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  const mesh = (geo, mt) => { const o = new THREE.Mesh(geo, mt); o.castShadow = o.receiveShadow = true; return o; };
+  const at = (o, x, y, z) => (o.position.set(x, y, z), o);
+  const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  // sky band behind the hills
+  const skyM = new THREE.Mesh(new THREE.PlaneGeometry(260, 60), new THREE.MeshBasicMaterial({ map: tex(16, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#6f8fd0"); g.addColorStop(0.55, "#f6b98a"); g.addColorStop(1, "#ffd9a8"); x.fillStyle = g; x.fillRect(0, 0, w, h); }), fog: false }));
+  skyM.position.set(0, 18, -80); scene.add(skyM);
+  // meadow and soft hills
+  const ground = mesh(new THREE.PlaneGeometry(200, 200), std({ color: "#8fb35e", roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  for (const [hx, hz, r, c] of [[-26, -60, 22, "#7fa356"], [20, -66, 26, "#86aa5c"], [-4, -78, 30, "#93b468"], [34, -40, 16, "#7a9e52"], [-36, -34, 14, "#86a85a"]]) { const h = mesh(new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: c, roughness: 0.95 })); h.scale.y = 0.35; h.position.set(hx, -1, hz); scene.add(h); }
+  // the path: a winding stone ribbon from my feet into the distance
+  const curve = new THREE.CatmullRomCurve3([[0, 0, 5], [0.2, 0, 1], [-0.8, 0, -4], [1.4, 0, -10], [-1.2, 0, -17], [1.8, 0, -25], [-0.6, 0, -34], [1.0, 0, -45]].map((v) => new THREE.Vector3(...v)));
+  const pathM = std({ color: "#e9d2a8", roughness: 0.9 }), edgeM = std({ color: "#c9a878", roughness: 0.9 });
+  const N = 120, slabs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 1), pathM, N); slabs.receiveShadow = true;
+  const q = new THREE.Object3D();
+  for (let i = 0; i < N; i++) { const t = i / (N - 1), p = curve.getPointAt(t), d = curve.getTangentAt(t); q.position.set(p.x, 0.04, p.z); q.rotation.set(0, Math.atan2(d.x, d.z), 0); q.scale.set(2.3 - t * 0.4, 1, 0.5); q.updateMatrix(); slabs.setMatrixAt(i, q.matrix); }
+  scene.add(slabs);
+  for (const side of [-1, 1]) { const e = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.12, 0.5), edgeM, N); for (let i = 0; i < N; i++) { const t = i / (N - 1), p = curve.getPointAt(t), d = curve.getTangentAt(t), n = new THREE.Vector3(d.z, 0, -d.x).normalize().multiplyScalar(side * (1.2 - t * 0.2)); q.position.set(p.x + n.x, 0.06, p.z + n.z); q.rotation.set(0, Math.atan2(d.x, d.z), 0); q.scale.set(1, 1, 1); q.updateMatrix(); e.setMatrixAt(i, q.matrix); } scene.add(e); }
+  // stations along the path: a lantern post with a sign; the first one is "now" (gold, glowing)
+  const steps = [["לשלם חשבון חשמל", "עכשיו · 15 דק׳", "#ffc94d"], ["להתקשר לרופא", "היום 16:00", "#ff8a6b"], ["לקנות מתנה לאמא", "מחר", "#7ad1ff"], ["לסדר את הארון", "השבוע", "#b59ce0"], ["קורס: שיעור 3", "חמישי", "#96cfa6"], ["לחדש ביטוח רכב", "בעוד 9 ימים", "#e8969c"]];
+  const signTex = (title, when, color, first) => tex(512, 256, (x, w, h) => { x.fillStyle = first ? "#fff6dc" : "#fbf4e8"; x.beginPath(); x.roundRect(6, 6, w - 12, h - 12, 28); x.fill();
+    x.fillStyle = color; x.fillRect(6, 6, w - 12, 22); x.direction = "rtl"; x.textAlign = "right"; x.fillStyle = "#1c2033"; x.font = "bold 54px Rubik, sans-serif"; x.fillText(title, w - 34, 112);
+    x.font = "600 40px Rubik, sans-serif"; x.fillStyle = first ? "#b26a00" : "#5a6488"; x.fillText(when, w - 34, 186); if (first) { x.fillStyle = "#1c2033"; x.font = "bold 44px Rubik"; x.textAlign = "left"; x.fillText("▶", 36, 186); } });
+  const post = std({ color: "#3a2f28", roughness: 0.6, metalness: 0.2 });
+  const stops = [0.1, 0.24, 0.38, 0.52, 0.68, 0.84];
+  steps.forEach(([title, when, color], i) => {
+    const t = stops[i], p = curve.getPointAt(t), d = curve.getTangentAt(t), side = i % 2 ? 1 : -1, n = new THREE.Vector3(d.z, 0, -d.x).normalize();
+    const g = new THREE.Group(); g.position.set(p.x + n.x * side * 1.75, 0, p.z + n.z * side * 1.75); g.rotation.y = Math.atan2(d.x, d.z) + Math.PI + side * 0.35; scene.add(g);
+    g.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.1, 10), post), 0, 1.05, 0));
+    const first = i === 0, board = mesh(new THREE.BoxGeometry(1.9, 0.95, 0.07), [post, post, post, post, std({ map: signTex(title, when, color, first), roughness: 0.6, emissive: new THREE.Color(first ? "#ffcf70" : "#ffe9c8"), emissiveMap: signTex(title, when, color, first), emissiveIntensity: first ? 0.55 : 0.28 }), post]);
+    g.add(at(board, 0, 1.75, 0.06)); if (first) g.scale.setScalar(1.2);
+    const lamp = at(new THREE.Mesh(new THREE.SphereGeometry(first ? 0.17 : 0.11, 16, 12), std({ color: "#fff", emissive: new THREE.Color(color), emissiveIntensity: first ? 3.2 : 2 })), 0, 2.35, 0); g.add(lamp);
+    // a glowing ring on the path where the station is
+    const ring = at(new THREE.Mesh(new THREE.TorusGeometry(first ? 0.75 : 0.5, 0.05, 8, 40), std({ color, emissive: new THREE.Color(color), emissiveIntensity: first ? 2.4 : 1.2 })), p.x, 0.11, p.z); ring.rotation.x = Math.PI / 2; scene.add(ring);
+    if (first) updaters.push((tt) => { ring.scale.setScalar(1 + Math.sin(tt * 3) * 0.06); lamp.material.emissiveIntensity = 2.6 + Math.sin(tt * 3) * 0.8; });
+  });
+  // me, at the start of the path
+  // the work table in the middle, near me: a wooden desk with a lamp; one stone already on it
+  const wood = std({ color: "#9a6b43", roughness: 0.6 }), dark = std({ color: "#5c3f28", roughness: 0.7 });
+  const desk = new THREE.Group(); desk.position.set(-0.35, 0, 4.4); desk.rotation.y = 0.12; scene.add(desk);
+  desk.add(at(mesh(new THREE.BoxGeometry(1.9, 0.1, 1.0), wood), 0, 0.82, 0));
+  for (const [lx, lz] of [[-0.85, -0.42], [0.85, -0.42], [-0.85, 0.42], [0.85, 0.42]]) desk.add(at(mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), dark), lx, 0.4, lz));
+  desk.add(at(mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 16), dark), 0.65, 0.89, -0.3));
+  const arm = at(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 8), dark), 0.65, 1.18, -0.3); arm.rotation.z = 0.35; desk.add(arm);
+  desk.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 16, 1, true), std({ color: "#f6c343", emissive: new THREE.Color("#ffd27a"), emissiveIntensity: 1.5, side: THREE.DoubleSide })), 0.55, 1.47, -0.3));
+  const dl = new THREE.PointLight("#ffd88a", 2.5, 3.5, 1.6); dl.position.set(0.5, 1.4, -0.2); desk.add(dl);
+  // stones: rounded, a little lumpy, each with a number on top
+  const rockGeo = (seed) => { const g = new THREE.IcosahedronGeometry(0.42, 3), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pos, i), k = 1 + 0.09 * Math.sin(v.x * 7 + seed) * Math.cos(v.z * 6 - seed * 1.7) + 0.05 * Math.sin(v.y * 9 + seed * 2); v.multiplyScalar(k); pos.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); g.scale(1, 0.62, 0.9); return g; };
+  const rockCols = ["#8d8a86", "#a09a90", "#7b7f86", "#9a8f82", "#8a8f7c", "#a3a1a6", "#857c74", "#959189", "#7f8580"];
+  const numTex = (n, hot) => tex(128, 128, (x, w, h) => { x.fillStyle = hot ? "#ff7a59" : "#fff6dc"; x.beginPath(); x.arc(64, 64, 54, 0, 7); x.fill(); x.fillStyle = hot ? "#fff" : "#2a2030"; x.font = "bold 70px Rubik, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 64, 68); });
+  const stone = (n, x, y, z, s = 1, hot = false, parent = scene) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); parent.add(g);
+    const r = mesh(rockGeo(n * 1.3), std({ color: rockCols[n % rockCols.length], roughness: 0.92 })); r.position.y = 0.24; r.rotation.y = n * 0.7; g.add(r);
+    const lab = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), new THREE.MeshBasicMaterial({ map: numTex(n, hot), transparent: true })); lab.position.set(0, 0.52, 0.02); lab.rotation.x = -1.05; g.add(lab); return g; };
+  // the pile, on the right of the path: a heap of 11 stones
+  const pile = new THREE.Group(); pile.position.set(2.05, 0, 3.3); pile.scale.setScalar(0.85); scene.add(pile);
+  const spots = [[0, 0, 0], [0.75, 0, 0.1], [-0.7, 0, 0.2], [0.35, 0, 0.75], [-0.35, 0, -0.65], [0.55, 0, -0.6], [-0.9, 0, -0.45], [0.95, 0, 0.75], [0.2, 0.42, 0.05], [-0.35, 0.4, 0.15], [0.55, 0.4, -0.15]];
+  spots.forEach(([x, y, z], i) => stone(i + 1, x, y, z, 1 - (y ? 0.1 : 0), i === 3, pile));
+  stone(12, 0.0, 0.87, 0.05, 0.9, false, desk); // a stone on the table being worked on
+  // a dashed trail of a stone being dragged from the pile toward the table
+  const dragging = stone(7, 0.95, 0.55, 4.6, 1.0, true); updaters.push((tt) => { dragging.position.y = 0.55 + Math.sin(tt * 2.4) * 0.06; });
+  // trees and flowers along the way
+  for (const [tx, tz, sc] of [[-5, -3, 1.2], [4.8, -7, 1.3], [-4.4, -14, 1.4], [5.5, -19, 1.5], [-5.8, -24, 1.6], [4.6, -30, 1.6], [-3.6, -38, 1.7], [6.5, -2, 1.1]]) { const T = tree(sc, "#6b9a48"); T.position.set(tx, 0, tz); scene.add(T); }
+  const fl = ["#ff9fb2", "#ffd56b", "#ffffff", "#b59ce0"];
+  for (let i = 0; i < 70; i++) { const a = i * 2.39996, r = 2.2 + (i % 9) * 0.6, z = -i * 0.55 + 4; const x = (i % 2 ? 1 : -1) * (2.0 + (i * 37 % 23) / 10); const f = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), std({ color: fl[i % 4], roughness: 0.6 })); f.position.set(x + Math.sin(a) * 0.3, 0.07, z); scene.add(f); }
+  const tall = VH() > VW();
+  cam = new THREE.PerspectiveCamera(tall ? 62 : 48, VW() / VH(), 0.1, 300);
+  if (view === "path") { cam.position.set(0.3, 4.6, 11.2); cam.lookAt(new THREE.Vector3(0.1, 0.2, -6)); }
+  else { cam.position.set(1.4, 5.8, 9.9); cam.lookAt(new THREE.Vector3(1.25, 0.5, 3.6)); }
+  return () => {
+    const S = (v) => { const [x, y] = toScreen(v); return [Math.min(VW() - 150, Math.max(70, x)), y]; }, tablePt = S(new THREE.Vector3(-0.35, 1.1, 4.4)), pilePt = S(new THREE.Vector3(2.05, 1.0, 3.3)), dragPt = S(new THREE.Vector3(0.95, 0.95, 4.6));
+    const top = `<div class="panel" style="position:absolute;left:12px;right:12px;top:12px;padding:10px 14px;direction:rtl">
+      <div class="row" style="justify-content:space-between"><b style="font-size:17px">${view === "path" ? "המסלול שלי · היום" : "ערימת האבנים · 11"}</b><span class="pill">${view === "path" ? "6 תחנות · 1 באיחור" : "דברים בלי החלטה"}</span></div>
+      <div class="muted" style="font-size:12.5px;margin-top:4px">${view === "path" ? "החלק למעלה ללכת קדימה · הקש על שלט לפתוח" : "גרור אבן לשולחן כדי לטפל בה · אבן אדומה = מחכה הכי הרבה"}</div></div>`;
+    const tags = view === "path"
+      ? `<div class="tag" style="left:${tablePt[0] - 40}px;top:${tablePt[1] - 70}px;direction:rtl"><b>שולחן עבודה</b><small>אבן 12 · פתוחה</small></div>
+         <div class="tag" style="left:${pilePt[0] - 30}px;top:${pilePt[1] - 74}px;direction:rtl"><b>ערימת אבנים</b><small>11 בלי החלטה</small></div>`
+      : `<div class="tag" style="left:${dragPt[0] - 70}px;top:${dragPt[1] - 78}px;direction:rtl"><b>7 · "מה עם הגג?"</b><small>נגרר לשולחן…</small></div>
+         <div class="tag" style="left:${tablePt[0] - 60}px;top:${tablePt[1] - 135}px;direction:rtl"><b>על השולחן: 12</b><small>"ביטוח דירה – להשוות?"</small></div>`;
+    const bottom = view === "path"
+      ? `<div class="sheet panel" style="direction:rtl"><div class="row" style="justify-content:space-between"><div><b style="font-size:15px">עכשיו: לשלם חשבון חשמל</b><div class="muted" style="font-size:12px">15 דק׳ · כסף</div></div><span class="btn primary" style="pointer-events:auto">▶ מתחיל</span></div>
+         <div class="row" style="gap:6px;margin-top:10px"><span class="chip">✓ בוצע</span><span class="chip">אחר כך</span><span class="chip">🪨 לערימה</span><span class="chip">◀ ▶ החלקה</span></div></div>`
+      : `<div class="sheet panel" style="direction:rtl"><b style="font-size:14px">מה עושים עם אבן?</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="chip">→ למסלול (עם תאריך)</span><span class="chip">→ לקטגוריה</span><span class="chip">✦ לClaude</span><span class="chip">🗑 לזרוק</span><span class="chip">↩ נשאר בערימה</span></div></div>`;
+    ui.innerHTML = top + tags + bottom;
+  };
+}
+
 // ---------- run ----------
-const build = { map: shotMap, city: shotCity, money: shotMoney, money2: shotMoney2, money3: shotMoney3, money4: shotMoney4, study: shotStudy, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
+const build = { path: () => shotPath("path"), stones: () => shotPath("stones"), map: shotMap, city: shotCity, money: shotMoney, money2: shotMoney2, money3: shotMoney3, money4: shotMoney4, study: shotStudy, dusk: shotDusk, home: shotHome, scan: shotScan, identify: shotIdentify, alarm: shotAlarm }[shot] || shotMap;
 const drawUI = await build();
 const post = new THREE.PostProcessing(renderer);
 const sp0 = pass(scene, cam), col = sp0.getTextureNode("output");
