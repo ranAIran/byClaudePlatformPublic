@@ -23,6 +23,7 @@ import { CATALOG, SLOTS, buy, decorationsFor } from "./core/shop.js";
 import { LANGS, makeT, pickLang, placeTitle } from "./core/i18n.js";
 import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
+import { isRoutine, splitRoutine } from "./core/routine.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
 import { versionLabel, newerBuild, shouldCheck } from "./core/version.js";
@@ -40,7 +41,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.20.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.21.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -261,7 +262,8 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
   const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("");
   const claudeMark = n.forClaude && !n.done ? `<span class="clmark" title="${esc(t("cl_title"))}">✦</span>` : ""; // R93
   const prioMark = n.done ? "" : (n.urgent ? `<span class="pmark u" title="${esc(t("now_urgent"))}">⚡</span>` : "") + (n.important ? `<span class="pmark i" title="${esc(t("now_important"))}">★</span>` : ""); // R47
-  const titleHtml = prioMark + claudeMark + linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
+  const rMark = !n.done && isRoutine(n) ? `<span class="pmark r" title="${esc(t("routine"))}">🔁</span>` : "";
+  const titleHtml = prioMark + rMark + claudeMark + linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
   const sug = bag ? `<div class="row" style="gap:6px;flex-wrap:wrap">${(n.suggest.length ? n.suggest : ["home", "paperwork", "work"]).slice(0, 3).map((p, i) => `<button class="chip ${i === 0 ? "on" : ""}" data-act="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}</div>` : "";
   const back = n.done ? `<button class="chip on reopen" data-act="reopen" data-id="${n.id}">↩ ${esc(t("jr_reopen"))}</button>` : ""; // R99
   return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${wr ? `<div class="wr" data-act="edit" data-id="${n.id}">${esc(t("ed_added", { t: wr }))}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}${back}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
@@ -325,7 +327,8 @@ function openToday() {
   $("sheetSub").textContent = n ? [L.overdue.length ? t("nOverdue", { n: L.overdue.length }) : "", L.today.length ? t("nToday", { n: L.today.length }) : "", L.week.length ? t("nThisWeek", { n: L.week.length }) : ""].filter(Boolean).join(" · ") : t("nothingDue");
   $("sheetTabs").hidden = true;
   const sec = (label, list, cls) => list.length ? `<div class="sec ${cls}">${label}</div>` + list.map((x) => { const node = store.get(x.id); return itemHtml(node, { where: x.path.map(title).join(t("sep")), goals: x.goals }); }).join("") : "";
-  $("sheetBody").innerHTML = (L.empty ? `<div class="empty">${t("nothingDueEvening")}</div>` : sec(t("overdue"), L.overdue, "late") + sec(t("today"), L.today, "") + sec(t("thisWeek"), L.week, ""))
+  const notR = (l) => l.filter((x) => !isRoutine(store.get(x.id))), onlyR = [...L.overdue, ...L.today].filter((x) => isRoutine(store.get(x.id))); // שוטף gets its own section
+  $("sheetBody").innerHTML = (L.empty ? `<div class="empty">${t("nothingDueEvening")}</div>` : sec(t("overdue"), notR(L.overdue), "late") + sec(t("today"), notR(L.today), "") + sec("🔁 " + t("routine"), onlyR, "routine") + sec(t("thisWeek"), notR(L.week), ""))
     + (!bridge.canBackup && store.all().filter((x) => !x.system).length > 3 && exportReminderDue(lsGet("life-backup-last")) ? `<button class="item bagline" data-act="backup"><span class="sec-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></span><div class="main"><div class="t">${t("backupLine")}</div><div class="meta">${lsGet("life-backup-last") ? t("lastBackup", { d: lsGet("life-backup-last") }) : t("noBackup")} ${t("tapToSave")}</div></div></button>` : "")
     + (L.bag ? `<button class="item bagline" data-act="openbag"><span class="sec-ic">${pIcon("bag")}</span><div class="main"><div class="t">${t(L.bag === 1 ? "bagWaiting" : "bagWaitingN", { n: L.bag })}</div><div class="meta">${L.bagDays > 3 ? `<span style="color:var(--bad);font-weight:700">${t("bagOldest", { n: L.bagDays })}</span> ` : ""}${t(L.bag === 1 ? "tapToFileIt" : "tapToFileThem")}</div></div></button>` : "");
 }
@@ -790,7 +793,8 @@ function openSheet(id) {
   const empty = isBag ? t("bagEmpty") : t("placeEmpty");
   const open = list.filter((n) => !n.done), done = list.filter((n) => n.done);
   const fold = done.length ? `<details class="donefold"${doneOpen.has(id) ? " open" : ""} data-fold="${id}"><summary>✓ ${esc(t("doneFold", { n: done.length }))}</summary>${sortBag(done, "new").map((n) => itemHtml(n)).join("")}</details>` : "";
-  const body = isBag && open.length ? bagHtml(open) : open.map((n) => itemHtml(n, { bag: isBag })).join("");
+  const rs = splitRoutine(open), rsec = !isBag && rs.routine.length ? `<details class="routinefold" open><summary>🔁 ${esc(t("routineSec", { n: rs.routine.length }))}</summary>${rs.routine.map((n) => itemHtml(n)).join("")}</details>` : ""; // שוטף: its own section
+  const body = isBag && open.length ? bagHtml(open) : rs.main.map((n) => itemHtml(n, { bag: isBag })).join("") + rsec;
   if (isBag) $("sheetSub").textContent = open.length ? t("bagSub", { n: open.length }) : t("nothingWaiting");
   $("sheetBody").innerHTML = (list.length ? body + fold : `<div class="empty">${empty}</div>`) +
     (shopFor ? `<button class="chip decorate" data-act="shop" data-district="${shopFor}">${esc(t("decorateChip", { place: title(shopFor), n: store.coins() }))}</button>` : "") +
@@ -933,6 +937,7 @@ function openEditor(id) {
   $("edRepeat").value = rv;
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
   $("edClaude").checked = !!n.forClaude; // R93
+  $("edRoutine").checked = !!n.routine;
   for (const [id, on] of [["edUrgent", n.urgent], ["edImportant", n.important]]) $(id).setAttribute("aria-pressed", on ? "true" : "false"); // R47
   $("edDoneBar").hidden = !n.done; // R99 · a done item says so, with a way back
   renderEdPics(n);
@@ -956,6 +961,7 @@ $("edType").addEventListener("change", editorTypeChanged);
 $("edRemind").addEventListener("change", () => { $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind; });
 $("edEffort").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setEffort(+b.dataset.v); });
 $("edDueChips").addEventListener("click", (e) => { const b = e.target.closest("[data-days]"); if (b) $("edDue").value = b.dataset.days === "" ? "" : isoIn(+b.dataset.days); });
+$("edRoutine").addEventListener("change", () => { if ($("edRoutine").checked && $("edType").value !== "task") { $("edType").value = "task"; editorTypeChanged(); } }); // שוטף is something to do
 $("edSteps").addEventListener("click", (e) => {
   if (e.target.closest('[data-act="rmstep"]')) e.target.closest(".edstep").remove();
   const ck = e.target.closest('[data-act="ckstep"]'); if (ck) { const on = !ck.classList.contains("on"); ck.classList.toggle("on", on); ck.setAttribute("aria-pressed", on); navigator.vibrate?.(10); }
@@ -966,7 +972,7 @@ $("edClose").addEventListener("click", closeEditor);
 $("editorForm").addEventListener("submit", (e) => {
   e.preventDefault(); if (!editing) return;
   const task = $("edType").value === "task", rp = $("edRepeat").value;
-  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked, urgent: $("edUrgent").getAttribute("aria-pressed") === "true", important: $("edImportant").getAttribute("aria-pressed") === "true" };
+  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked, routine: $("edRoutine").checked, urgent: $("edUrgent").getAttribute("aria-pressed") === "true", important: $("edImportant").getAttribute("aria-pressed") === "true" };
   if (task) Object.assign(form, { time: $("edTime").value, remind: $("edRemind").value, due: $("edDue").value || ($("edTime").value ? isoIn(0) : ""), effort: +$("edEffort").dataset.v, steps: readSteps(), repeat: rp ? { every: +rp.split(":")[0], unit: rp.split(":")[1] } : null });
   const r = applyEdit(store, editing, form);
   if (!r.ok) { $("edError").textContent = t(r.field === "due" ? "errDate" : r.field === "parent" ? "errPlace" : "errTitle"); $(r.field === "due" ? "edDue" : r.field === "parent" ? "edPlace" : "edTitle")?.focus(); return; }

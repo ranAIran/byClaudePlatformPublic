@@ -777,6 +777,24 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(card.includes("PC"), `0.20.0 an added category (PC) has its own card in the 2D city (${card.join(", ")})`);
   check(code && !pe.length, `0.20.0 the menu links to the code; no page errors ${pe.join(" | ")}`);
 }
+// 0.21.0 · "שוטף": routine items sit in their own section of a category and of Today, marked 🔁.
+{
+  const rc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
+  await rc.addInitScript(() => { if (!sessionStorage.getItem("v21")) { sessionStorage.setItem("v21", "1"); localStorage.setItem("life-lang", "he"); } });
+  const q = await rc.newPage(); const re = []; q.on("pageerror", (e) => re.push(e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&nonow")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  await q.evaluate(() => { const s = window.__life.store, d = new Date(), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    s.add({ type: "task", title: "לימוד קורס", parent: "studies", routine: true, due: iso }); s.add({ type: "task", title: "להגיש עבודה", parent: "studies", due: iso });
+    window.__life.ui.openSheet("studies"); });
+  await q.waitForTimeout(400);
+  const cat = await q.evaluate(() => { const f = document.querySelector("#sheetBody .routinefold"); return { sec: f?.querySelector("summary")?.textContent, inSec: !!f && /לימוד קורס/.test(f.textContent), mainOut: !!f && !/להגיש עבודה/.test(f.textContent), mark: /🔁/.test(f?.textContent || "") }; });
+  await q.screenshot({ path: `${out}/v-routine-cat.png` });
+  await q.evaluate(() => { window.__life.ui.closeSheet(); window.__life.link("lifearchipelago://today"); }); await q.waitForTimeout(400);
+  const td = await q.evaluate(() => { const r = document.querySelector("#sheetBody .sec.routine"); return { sec: r?.textContent, next: r?.nextElementSibling?.textContent || "" }; });
+  await rc.close();
+  check(cat.inSec && cat.mainOut && cat.mark && /שוטף/.test(cat.sec || ""), `0.21.0 a category list has its own "🔁 שוטף" section (${JSON.stringify(cat)})`);
+  check(/שוטף/.test(td.sec || "") && /לימוד קורס/.test(td.next) && !re.length, `0.21.0 Today shows routine apart (${JSON.stringify(td)}) ${re.join(" | ")}`);
+}
 // 0.19.2 · a picture shared to the phone app while it was closed: Kotlin hands it over on ready(); it used to arrive
 // before app.js had finished and was lost ("Cannot access 'toastT' before initialization").
 {

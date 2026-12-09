@@ -23,6 +23,7 @@ export function applyEdit(store, id, form) {
   if ("forClaude" in form) patch.forClaude = !!form.forClaude; // R93
   if ("urgent" in form) patch.urgent = !!form.urgent; // R47
   if ("important" in form) patch.important = !!form.important;
+  if ("routine" in form) { patch.routine = !!form.routine; if (form.routine && !("type" in form)) patch.type = "task"; } // שוטף
   if ("url" in form) patch.url = String(form.url ?? "").trim() || null;
   if ("effort" in form) patch.effort = Math.min(5, Math.max(1, Math.round(+form.effort || 1)));
   if ("type" in form) patch.type = form.type;
