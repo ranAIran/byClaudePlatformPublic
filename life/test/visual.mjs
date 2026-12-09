@@ -795,6 +795,40 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(cat.inSec && cat.mainOut && cat.mark && /שוטף/.test(cat.sec || ""), `0.21.0 a category list has its own "🔁 שוטף" section (${JSON.stringify(cat)})`);
   check(/שוטף/.test(td.sec || "") && /לימוד קורס/.test(td.next) && !re.length, `0.21.0 Today shows routine apart (${JSON.stringify(td)}) ${re.join(" | ")}`);
 }
+// 0.22.0 · the path and the stone pile (owner's ✦ note of 9.12, preview approved): a 3D path with a sign per Now task,
+// the bag as numbered stones; tap a stone → it is on the table with choices; pick a place → it leaves the pile.
+{
+  const pc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
+  await pc.addInitScript(() => { if (!sessionStorage.getItem("v22")) { sessionStorage.setItem("v22", "1"); localStorage.setItem("life-lang", "he"); } });
+  const q = await pc.newPage(); const pe = []; q.on("pageerror", (e) => pe.push(e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&nonow")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  await q.evaluate(() => { const s = window.__life.store, d = (k) => { const x = new Date(Date.now() + k * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    s.add({ type: "task", title: "לשלם חשבון חשמל", parent: "money", due: d(-1) }); s.add({ type: "task", title: "להתקשר לרופא", parent: "health", due: d(0), time: "16:00" });
+    s.add({ type: "task", title: "מתנה לאמא", parent: "family", due: d(2) }); s.add({ type: "note", title: "מה עם הגג?", parent: "bag", suggest: ["home"] });
+    window.__life.showScreen("c2"); });
+  await q.click("#toPath"); await q.waitForFunction(() => window.__life.path()?.looping && window.__life.path().stations > 0, null, { timeout: 120000 }); await q.waitForTimeout(2500);
+  const p0 = await q.evaluate(() => ({ ...window.__life.path(), bar: document.querySelector("#ptBar .pt-t")?.textContent, hint: document.getElementById("ptHint").textContent }));
+  const col0 = await colours(q); await q.screenshot({ path: `${out}/v-path.png` });
+  // walk forward with a swipe up
+  await q.mouse.move(200, 600); await q.mouse.down(); await q.mouse.move(200, 300, { steps: 8 }); await q.mouse.up(); await q.waitForTimeout(1500);
+  const p1 = await q.evaluate(() => window.__life.path());
+  // the stones: switch tab, tap the stone that holds "מה עם הגג?" (through the same picking the finger uses)
+  await q.click('#ptTabs [data-pm="stones"]'); await q.waitForTimeout(2500);
+  const target = await q.evaluate(() => window.__life.store.all().find((n) => n.title === "מה עם הגג?").id);
+  await q.evaluate((id) => { /* same as a tap: pathTable through the public flow */ document.dispatchEvent(new CustomEvent("life-test-table", { detail: id })); }, target);
+  await q.waitForTimeout(400);
+  const t1 = await q.evaluate(() => ({ table: window.__life.path().table, bar: document.querySelector("#ptBar .pt-t")?.textContent || "" }));
+  await q.screenshot({ path: `${out}/v-stones.png` });
+  await q.click('#ptBar [data-pt="place"]'); await q.waitForTimeout(500);
+  const t2 = await q.evaluate((id) => ({ parent: window.__life.store.get(id).parent, table: window.__life.path().table }), target);
+  await q.click("#ptBack"); await q.waitForTimeout(300);
+  const back = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping() }));
+  await pc.close();
+  check(p0.stations >= 3 && p0.stones >= 1 && p0.mode === "path" && /לשלם חשבון חשמל/.test(p0.bar || "") && col0 > 40, `0.22.0 the path opens from the 2D city: signs for Now tasks, the first in the bar, picture not blank (${JSON.stringify({ ...p0, col0 })})`);
+  check(p1.s > p0.s + 0.05, `0.22.0 a swipe up walks forward (${p0.s.toFixed(2)} → ${p1.s.toFixed(2)})`);
+  check(t1.table === target && /מה עם הגג/.test(t1.bar) && t2.parent !== "bag" && !t2.table, `0.22.0 a stone on the table gets its choices; a place takes it off the pile (${JSON.stringify({ t1, t2 })})`);
+  check(back.screen === "c2" && !back.looping && !pe.length, `0.22.0 back to the 2D city stops the 3D loop (${JSON.stringify(back)}) ${pe.join(" | ")}`);
+}
 // 0.19.2 · a picture shared to the phone app while it was closed: Kotlin hands it over on ready(); it used to arrive
 // before app.js had finished and was lost ("Cannot access 'toastT' before initialization").
 {

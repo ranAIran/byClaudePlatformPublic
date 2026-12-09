@@ -27,7 +27,32 @@
   if (l !== "he" && l !== "en") l = /^(he|iw)/i.test(navigator.language || "") ? "he" : "en";
   h.lang = l; h.dir = l === "he" ? "rtl" : "ltr";
   if (l !== "en") { h.classList.add("i18n-wait"); setTimeout(function () { h.classList.remove("i18n-wait"); }, 4000); } })();</script>
-<style>html.i18n-wait [data-i18n]{visibility:hidden} html.i18n-wait #qcText::placeholder{color:transparent}</style>
+<style>html.i18n-wait [data-i18n]{visibility:hidden} html.i18n-wait #qcText::placeholder{color:transparent}
+/* The path and the stone pile (0.22.0) */
+#pathScr,html[data-theme="faded"] #pathScr{position:fixed;inset:0;z-index:3;pointer-events:none;background:none;padding:0;display:block}
+#pathScr[hidden]{display:none}
+body.scr-path #hud,body.scr-path #quests,body.scr-path #labels,body.scr-path #renderer{display:none!important}
+#pathScr > *{pointer-events:auto}
+#ptTop{position:absolute;left:12px;right:12px;top:calc(10px + var(--top));display:flex;gap:8px;align-items:stretch}
+#ptBack{flex:none;width:52px;border-radius:16px;border:1px solid var(--line);background:rgba(16,22,42,.78);color:#fff;font-size:30px;line-height:1;backdrop-filter:blur(8px)}
+[dir="rtl"] #ptBack{transform:scaleX(-1)}
+#ptTabs{flex:1;display:flex;gap:6px;padding:5px;border-radius:16px;background:rgba(16,22,42,.78);border:1px solid var(--line);backdrop-filter:blur(8px)}
+#ptTabs button{flex:1;min-height:44px;border-radius:12px;border:0;background:transparent;color:#cfd6f0;font:inherit;font-size:15.5px;font-weight:700}
+#ptTabs button.on{background:#ffc94d;color:#3b2500}
+#ptTabs b{display:inline-block;min-width:22px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.18);font-size:12.5px}
+#ptTabs button.on b{background:rgba(59,37,0,.15)}
+#ptHint{position:absolute;left:12px;right:12px;top:calc(76px + var(--top));text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#ptBar{position:absolute;left:12px;right:12px;bottom:calc(12px + var(--bot));padding:14px;border-radius:22px;background:rgba(16,22,42,.86);border:1px solid var(--line);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#ptBar .pt-t{font-size:18px;font-weight:800;line-height:1.25;background:none;border:0;color:#fff;font-family:inherit;text-align:start;padding:0;width:100%;cursor:pointer}
+#ptBar .pt-m{font-size:12.5px;color:var(--muted);margin-top:3px}
+#ptBar .pt-m .late{color:#ff9d8a;font-weight:700}
+#ptBar .pt-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+#ptBar .pt-acts button{flex:1 1 auto;min-height:44px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:700;font-size:14px;padding:6px 10px}
+#ptBar .pt-acts .go{background:linear-gradient(#ffd56b,#f2b134);color:#3a2300;border:0}
+#ptBar .pt-acts .del{color:#ffb3a8}
+#ptBar .pt-sub{font-size:12px;color:var(--muted);margin-top:10px;font-weight:700}
+body.scr-path #toast{top:auto;bottom:calc(200px + var(--bot))}
+</style>
 <style>
 /* Warm dusk glass over a golden-hour world. One accent (gold) for progress and primary actions;
    state colours are separate: red = overdue, amber = due soon, green = all clear. */
@@ -675,11 +700,18 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
   <div id="qcDone" hidden aria-live="polite"></div>
 </section>
 <section id="city2d" class="scr" hidden aria-label="City">
-  <div id="c2seg"><button type="button" data-cm="2d" data-i18n="c2_2d">2D city · saver</button><button type="button" data-cm="3d" data-i18n="c2_3d">3D city</button></div>
+  <div id="c2seg"><button type="button" data-cm="2d" data-i18n="c2_2d">2D city · saver</button><button type="button" data-cm="3d" data-i18n="c2_3d">3D city</button><button type="button" id="toPath" data-i18n="c2_path">🛤 Path</button></div>
   <div class="hererow"><button type="button" id="hereChip"></button><button type="button" class="chip" id="planOpen" data-i18n="dp_edit">My days…</button></div>
   <div class="dayplan" id="dayBar"></div>
   <div id="c2grid"></div>
   <button type="button" id="c2bag"><span id="c2bagT"></span><u data-i18n="c2_open">Open</u></button>
+</section>
+<!-- The path and the stone pile (9.12): the 3D scene is drawn on the shared canvas; these bars float over it. -->
+<section id="pathScr" class="scr" hidden aria-label="Path" data-i18n-aria="pt_aria">
+  <div id="ptTop"><button type="button" id="ptBack" aria-label="Back to the city" data-i18n-aria="pt_back">‹</button>
+    <div id="ptTabs"><button type="button" data-pm="path" class="on"><span data-i18n="pt_path">Path</span> <b id="ptNPath"></b></button><button type="button" data-pm="stones"><span data-i18n="pt_stones">Stones</span> <b id="ptNStones"></b></button></div></div>
+  <div id="ptHint"></div>
+  <div id="ptBar" hidden></div>
 </section>
 <div id="herePop" class="pop" hidden><div class="popin" id="hereIn"></div></div>
 <div id="planPop" class="pop" hidden><div class="popin" id="planIn"></div></div>

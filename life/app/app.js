@@ -24,6 +24,7 @@ import { LANGS, makeT, pickLang, placeTitle } from "./core/i18n.js";
 import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { isRoutine, splitRoutine } from "./core/routine.js";
+import { createPath, MAX_STONES } from "./path.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
 import { versionLabel, newerBuild, shouldCheck } from "./core/version.js";
@@ -41,7 +42,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.21.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.22.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -1242,6 +1243,7 @@ function onBack(key = false) {
   if (!$("searchBox").hidden) { $("searchBox").hidden = true; return true; }
   if (!$("sheet").hidden) { closeSheet(); return true; }
   if (screen === "c3" && view === "home") { fly("map"); return true; }
+  if (screen === "path") { if (pathTable) { pathTable = null; renderPath(); } else showScreen("c2"); return true; }
   if (screen !== "qc" && !key) { showScreen("qc"); return true; } // Android back leaves the city; Escape only closes things
   return false;
 }
@@ -1459,7 +1461,7 @@ function frame() {
   if (++frames === 20) exposeLife();
 }
 // R95 · Today no longer opens by itself at start: the first screen is for capturing. Its count shows on the nav.
-function exposeLife() { window.__life = { ready: true, nowPicks: () => nowPicks(), checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
+function exposeLife() { window.__life = { ready: true, path: () => pathW && { ...pathW.count(), mode: pathW.mode, s: pathW.s, table: pathTable, focus: pathFocus, looping }, nowPicks: () => nowPicks(), checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
     today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },
@@ -1585,9 +1587,9 @@ setInterval(() => { renderHere(); applyFocus(); }, 60000);
 function showScreen(to) {
   if (to === "city") to = cityMode === "2d" ? "c2" : "c3";
   screen = to;
-  document.body.classList.remove("scr-qc", "scr-c2", "scr-c3"); document.body.classList.add("scr-" + to);
-  $("qc").hidden = to !== "qc"; $("city2d").hidden = to !== "c2";
-  if (to === "c3") start3d(); else stop3d();
+  document.body.classList.remove("scr-qc", "scr-c2", "scr-c3", "scr-path"); document.body.classList.add("scr-" + to);
+  $("qc").hidden = to !== "qc"; $("city2d").hidden = to !== "c2"; $("pathScr").hidden = to !== "path";
+  stop3d(); if (to === "c3") start3d(); else if (to === "path") startPath(); // one loop at a time: the city or the path
   if (to === "c2") render2d();
   if (to !== "c3") $("splash")?.remove();
   measureHud();
@@ -1629,6 +1631,112 @@ function renderNav() {
   $("toCityN").textContent = t("nav_today", { n: due }); $("toCityN").hidden = !due;
   render2d(); measureHud(); renderNow();
 }
+// ---------- the path and the stone pile (owner's ✦ note of 9.12, preview approved) ----------
+// The path: the Now list as lantern signs along a path (slide to walk). The stones: the bag's open items as a pile
+// of numbered stones (1 = waiting longest, red); drag or tap one onto the work table, then decide what it becomes.
+var pathW = null, pathPost = null, pathTable = null, pathFocus = null, pathLast = 0;
+const pathStones = () => store.unplaced().filter((n) => !n.done).sort((a, b) => (a.created || "").localeCompare(b.created || ""));
+const pathStations = () => nowPicks().slice(0, 8);
+function ptWhen(w) { return w.urgent && w.undated ? t("now_urgent") : w.undated ? t("now_nodate") : w.late ? (w.late === 1 ? t("now_late1") : t("now_late", { n: w.late })) : w.today ? (w.time ? t("now_at", { t: w.time }) : t("now_today")) : t("now_in", { n: w.inDays }); }
+function startPath() {
+  if (!gpuReady) gpuReady = renderer.init().then(() => { backendName = renderer.backend?.isWebGPUBackend ? "WebGPU" : "WebGL2"; showVer(); }).catch((e) => { gpuReady = null; toast(t("cantStart3d")); throw e; });
+  stop3d();
+  return gpuReady.then(() => {
+    if (!pathW) {
+      pathW = createPath({ rtl: lang === "he" });
+      const sp = pass(pathW.scene, pathW.cam), c = sp.getTextureNode("output"); pathPost = screenPass(c.add(bloom(c, 0.45, 0.35, 0.85)));
+    }
+    pathW.resize(innerWidth, innerHeight); renderPath(true);
+    if (screen === "path" && !looping) { looping = true; pathLast = performance.now(); renderer.setAnimationLoop(pathFrame); }
+  });
+}
+function pathFrame() { const now = performance.now(), real = (now - pathLast) / 1000; pathLast = now; pathW.frame(real); pathPost.render(); const f = pathW.focused(); if (pathW.mode === "path" && f !== pathFocus) { pathFocus = f; renderPathBar(); } }
+function renderPath(rebuild = true) {
+  const st = pathStations(), stones = pathStones();
+  if (pathTable && !stones.some((n) => n.id === pathTable)) pathTable = null;
+  $("ptNPath").textContent = st.length; $("ptNStones").textContent = stones.length;
+  for (const b of document.querySelectorAll("#ptTabs [data-pm]")) b.classList.toggle("on", b.dataset.pm === (pathW?.mode || "path"));
+  if (pathW && rebuild && !pathW.dragging()) {
+    pathW.setStations(st.map((x, i) => ({ id: x.id, title: x.title, when: ptWhen(x.why), late: !!x.why.late, now: i === 0, color: catColor(x.district || "home") })));
+    const shown = stones.slice(0, MAX_STONES); if (pathTable && !shown.some((n) => n.id === pathTable)) shown.push(stones.find((n) => n.id === pathTable));
+    pathW.setStones(shown.map((n) => ({ id: n.id, n: stones.indexOf(n) + 1, hot: stones.indexOf(n) === 0, title: n.title })), pathTable);
+  }
+  pathFocus = pathW?.focused() ?? null; renderPathBar();
+}
+function renderPathBar() {
+  const bar = $("ptBar"), mode = pathW?.mode || "path";
+  if (mode === "stones" || pathTable) {
+    const n = pathTable && store.get(pathTable);
+    $("ptHint").textContent = n ? "" : pathStones().length ? t("pt_dragHint") : t("pt_noStones");
+    if (!n) { bar.hidden = true; return; }
+    const num = pathStones().findIndex((x) => x.id === n.id) + 1, places = (n.suggest?.length ? n.suggest : ["home", "paperwork", "work"]).slice(0, 3);
+    bar.innerHTML = `<button type="button" class="pt-t" dir="auto" data-pt="edit">${num ? `<b style="color:#ffd56b">${num} · </b>` : ""}${esc(n.title || t("untitled"))}</button>`
+      + `<div class="pt-m">${esc(t("ed_added", { t: writtenShort(n.created, new Date(), lang) }))}${n.notes ? " · " + esc(n.notes.slice(0, 60)) : ""}</div>`
+      + `<div class="pt-sub">${esc(t("pt_toPath"))}</div><div class="pt-acts"><button data-pt="due" data-d="0">${esc(t("today"))}</button><button data-pt="due" data-d="1">${esc(t("tomorrow"))}</button><button data-pt="due" data-d="7">${esc(t("e_nextWeek"))}</button><button data-pt="urgent">⚡ ${esc(t("pt_urgentNow"))}</button></div>`
+      + `<div class="pt-sub">${esc(t("pt_toPlace"))}</div><div class="pt-acts">${places.map((p) => `<button data-pt="place" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}</div>`
+      + `<div class="pt-acts"><button data-pt="claude">✦ ${esc(t("pt_claude"))}</button><button data-pt="done">✓ ${esc(t("pt_did"))}</button><button class="del" data-pt="del">🗑 ${esc(t("pt_throw"))}</button><button data-pt="back">↩ ${esc(t("pt_backPile"))}</button></div>`;
+    bar.hidden = false; return;
+  }
+  const L = pathStations(), x = L.find((y) => y.id === pathFocus) || L[0];
+  $("ptHint").textContent = L.length ? t("pt_walkHint") : t("pt_noPath");
+  if (!x) { bar.hidden = true; return; }
+  const started = nowStarted()?.id === x.id, w = x.why;
+  bar.innerHTML = `<button type="button" class="pt-t" dir="auto" data-pt="edit" data-id="${x.id}">${x === L[0] ? `<b style="color:#ffd56b">${esc(t("now_k"))}: </b>` : ""}${esc(x.title)}</button>`
+    + `<div class="pt-m"><span class="${w.late ? "late" : ""}">${w.urgent ? "⚡ " : w.important ? "★ " : ""}${esc(ptWhen(w))}</span> · ${esc(t("now_min", { n: x.minutes }))}${x.district ? " · " + esc(title(x.district)) : ""}</div>`
+    + `<div class="pt-acts">${started ? `<button class="go" data-pt="finish" data-id="${x.id}">✓ ${esc(t("now_finish"))}</button>` : `<button class="go" data-pt="start" data-id="${x.id}">▶ ${esc(t("now_start"))}</button><button data-pt="finish" data-id="${x.id}">✓ ${esc(t("now_done"))}</button>`}<button data-pt="later" data-id="${x.id}">${esc(t("now_later"))}</button><button data-pt="pile" data-id="${x.id}">🪨 ${esc(t("pt_toPile"))}</button></div>`;
+  bar.hidden = false;
+}
+function setPathMode(m) { if (!pathW) return; pathW.mode = m; if (m === "path") pathTable = null; renderPath(false); }
+$("toPath").addEventListener("click", () => showScreen("path"));
+$("ptBack").addEventListener("click", () => showScreen("c2"));
+$("ptTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-pm]"); if (b) setPathMode(b.dataset.pm); });
+$("ptBar").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pt]"); if (!b) return; const k = b.dataset.pt, id = b.dataset.id || pathTable; if (!id) return;
+  const n = store.get(id), mark = store.mark(id), undo = () => { store.undoTo(mark); toast(t("undoneT")); };
+  if (k === "edit") return openEditor(id);
+  if (k === "start") { lsSet("life-now-start", JSON.stringify({ id, at: new Date().toISOString() })); store.input("now", "start", id); navigator.vibrate?.(12); return renderPathBar(); }
+  if (k === "finish") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); finish(id, b.getBoundingClientRect(), () => store.complete(id)); return; }
+  if (k === "later") { lsSet("life-now-later", JSON.stringify(snooze(nowLater(), id))); toast(t("now_laterT")); return renderPath(); }
+  if (k === "pile") { store.update(id, { parent: "bag", due: null, time: null, urgent: false }); toast(t("pt_piled"), undo); return renderPath(); }
+  // a stone on the table
+  if (k === "back") { pathTable = null; return renderPath(); }
+  if (k === "due") { const d = new Date(); d.setDate(d.getDate() + +b.dataset.d); store.update(id, { type: "task", due: isoDate(d), parent: n.suggest?.[0] && store.get(n.suggest[0]) ? n.suggest[0] : "bag" }); }
+  if (k === "urgent") store.update(id, { type: "task", urgent: true, due: isoDate(new Date()), parent: n.suggest?.[0] && store.get(n.suggest[0]) ? n.suggest[0] : "bag" });
+  if (k === "place") store.update(id, { parent: b.dataset.to, suggest: [] });
+  if (k === "claude") store.update(id, { forClaude: true, parent: n.parent === "bag" && n.suggest?.[0] && store.get(n.suggest[0]) ? n.suggest[0] : n.parent });
+  if (k === "done") { finish(id, b.getBoundingClientRect(), () => store.complete(id)); }
+  if (k === "del") { store.remove(id); }
+  pathTable = null; navigator.vibrate?.(10);
+  toast(t("pt_decided", { t: (n.title || "").slice(0, 30) }), undo); renderPath();
+});
+{ // touch on the canvas while the path is open: slide = walk, drag a stone = carry it, tap = choose
+  const cv = renderer.domElement; let pd = null;
+  const mine = (e) => { if (screen !== "path" || !pathW) return false; e.stopImmediatePropagation(); return true; };
+  cv.addEventListener("pointerdown", (e) => {
+    if (!mine(e)) return; cv.setPointerCapture?.(e.pointerId);
+    const hitp = pathW.pick(e.clientX, e.clientY, innerWidth, innerHeight);
+    pd = { x: e.clientX, y: e.clientY, y0: e.clientY, moved: false, hit: hitp, drag: false };
+  }, true);
+  cv.addEventListener("pointermove", (e) => {
+    if (!mine(e) || !pd) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y0;
+    if (!pd.moved && Math.hypot(dx, dy) > 8) { pd.moved = true; if (pd.hit?.kind === "stone") pd.drag = pathW.startDrag(pd.hit.id); }
+    if (pd.drag) pathW.dragTo(e.clientX, e.clientY, innerWidth, innerHeight);
+    else if (pd.moved && pathW.mode === "path") { pathW.walk(-(e.clientY - pd.y) / (innerHeight * 1.6)); }
+    pd.y = e.clientY;
+  }, true);
+  const up = (e) => {
+    if (!mine(e) || !pd) return; const p = pd; pd = null;
+    if (p.drag) { const r = pathW.endDrag(); if (r?.to === "table") { pathTable = r.id; pathW.mode = "stones"; navigator.vibrate?.(15); } renderPath(); return; }
+    if (p.moved || !p.hit) return;
+    if (p.hit.kind === "stone") { pathTable = p.hit.id; pathW.mode = "stones"; renderPath(); }
+    else { pathW.goTo(p.hit.id); pathFocus = p.hit.id; renderPathBar(); }
+  };
+  cv.addEventListener("pointerup", up, true); cv.addEventListener("pointercancel", (e) => { if (mine(e) && pd?.drag) { pathW.endDrag(); renderPath(); } pd = null; }, true);
+  cv.addEventListener("wheel", (e) => { if (!mine(e)) return; e.preventDefault(); if (pathW.mode === "path") pathW.walk(e.deltaY / 2400); }, { capture: true, passive: false });
+  addEventListener("resize", () => { if (pathW) pathW.resize(innerWidth, innerHeight); });
+}
+store.on(() => { if (screen === "path" && pathW && !pathW.dragging()) renderPath(); });
+document.addEventListener("life-test-table", (e) => { if (screen === "path" && pathW) { pathTable = e.detail; pathW.mode = "stones"; renderPath(); } }); // the visual test: same as tapping a stone
 // R105 · the Now card: one next step on the capture screen (Start / Done / Later / Something else).
 let nowSkip = 0;
 const nowLater = () => { try { return JSON.parse(localStorage.getItem("life-now-later") || "{}"); } catch (e) { return {}; } };
