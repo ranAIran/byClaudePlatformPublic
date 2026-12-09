@@ -47,6 +47,9 @@ export function initBridge({ onShare, onScan, onVoice, onBack, onError, onLink, 
     setToday(list) { native?.setToday?.(JSON.stringify(list)); },
     openExternal(url) { if (native?.openExternal) native.openExternal(url); else window.open(url, "_blank", "noopener"); },
   };
-  native?.ready?.(); // lets Kotlin deliver anything shared before the page finished loading
+  // Kotlin holds shares, scans and links until ready(). The app calls start() only at the very end of
+  // app.js: a share delivered earlier ran into names not yet declared and was lost (0.19.2).
+  let started = false;
+  api.start = () => { if (!started) { started = true; native?.ready?.(); } };
   return api;
 }

@@ -353,7 +353,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const syncSheet = await n.evaluate(() => !document.getElementById("sheet").hidden && document.getElementById("sheetTitle")?.textContent);
   await n.screenshot({ path: `${out}/v-sync-btn.png` });
   await n.keyboard.press("Escape"); await n.evaluate(() => window.__life.closeSheet?.()); await n.waitForTimeout(400);
-  check(splashVer === "v" + ver && box.sync[2] > 20 && box.sync[0] >= 0 && box.sync[1] <= box.vw && !!syncSheet,
+  check(splashVer.replace(/ · web$/, "") === "v" + ver && box.sync[2] > 20 && box.sync[0] >= 0 && box.sync[1] <= box.vw && !!syncSheet,
     `R61 splash shows ${splashVer} (app ${ver}); sync button in the top bar ${Math.round(box.sync[0])}–${Math.round(box.sync[1])}, with sync off it opens "${syncSheet}"`);
   await n.click("#menuBtn"); await n.waitForTimeout(400);
   const opened = await n.isVisible("#menu");
@@ -745,6 +745,20 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(n1.going && n1.finish, `R105 Start marks it started and offers "I finished" (${JSON.stringify(n1)})`);
   check(n2.done && n2.next !== "דבר דחוף באיחור", `R105 Done completes it and the card moves on (${JSON.stringify(n2)})`);
   check(!first || n3 !== first, `R105 Later hides the current one (${JSON.stringify({ first, n3 })})`);
+}
+// 0.19.2 · a picture shared to the phone app while it was closed: Kotlin hands it over on ready(); it used to arrive
+// before app.js had finished and was lost ("Cannot access 'toastT' before initialization").
+{
+  const sc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
+  await sc.addInitScript(() => {
+    const img = () => { const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d"); x.fillStyle = "#f80"; x.fillRect(0, 0, 40, 40); return c.toDataURL("image/jpeg"); };
+    window.LifeAndroid = { version: () => "0.1.999", ready() { window.__readyAt = !!window.__nowReady; window.lifeBridge.onShare(JSON.stringify({ images: [img()] })); setTimeout(() => window.lifeBridge.onShare(JSON.stringify({ failed: 1 })), 600); } };
+  });
+  const q = await sc.newPage(); const se = []; q.on("pageerror", (e) => se.push(e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&nonow")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(1200);
+  const r = await q.evaluate(() => ({ late: window.__readyAt, photos: window.__life.store.all().filter((n) => n.type === "photo" && n.images?.length === 1 && n.parent === "bag" && Date.now() - new Date(n.created || n.createdAt || 0) < 120000).length, toast: document.getElementById("toast").textContent }));
+  await sc.close();
+  check(r.late && r.photos === 1 && /⚠/.test(r.toast) && !se.length, `0.19.2 a picture shared while the app was closed lands in the bag; an unreadable one is reported (${JSON.stringify(r)} ${se.join(" | ")})`);
 }
 check(errs.length === 0, `no page errors${errs.length ? ": " + errs.join(" | ") : ""}`);
 await b.close(); server.close();

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -236,22 +237,36 @@ class MainActivity : ComponentActivity() {
     private fun toastJs(message: String) = callJs("window.lifeBridge && lifeBridge.onError(" + JSONObject.quote(message) + ")")
 
     // ---------- shares from other apps ----------
+    // 0.19.2: pictures are read on a background thread (big photos froze the screen), from EXTRA_STREAM
+    // or, for apps that only fill ClipData, from there; a picture that cannot be read is counted and
+    // reported instead of disappearing quietly.
     private fun handleShare(intent: Intent?) {
         if (intent == null) return
         val action = intent.action
         if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
-        val payload = JSONObject()
-        intent.getStringExtra(Intent.EXTRA_TEXT)?.let { payload.put("text", it) }
-        intent.getStringExtra(Intent.EXTRA_SUBJECT)?.let { payload.put("subject", it) }
-        val uris = if (action == Intent.ACTION_SEND) listOfNotNull(streamUri(intent)) else streamUris(intent)
-        val images = JSONArray()
-        for (uri in uris) {
-            val type = contentResolver.getType(uri) ?: intent.type ?: ""
-            if (type.startsWith("image/")) imageDataUrl(uri)?.let { images.put(it) }
-        }
-        if (images.length() > 0) payload.put("images", images)
-        callJs("window.lifeBridge && lifeBridge.onShare(" + payload.toString() + ")")
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+        val uris = LinkedHashSet<Uri>()
+        if (action == Intent.ACTION_SEND) streamUri(intent)?.let { uris.add(it) } else uris.addAll(streamUris(intent))
+        intent.clipData?.let { c -> for (i in 0 until c.itemCount) c.getItemAt(i).uri?.let { uris.add(it) } }
+        val type = intent.type ?: ""
         intent.action = null // handle each share once
+        Thread {
+            val payload = JSONObject()
+            text?.let { payload.put("text", it) }
+            subject?.let { payload.put("subject", it) }
+            val images = JSONArray()
+            var failed = 0
+            for (uri in uris) {
+                val t = try { contentResolver.getType(uri) } catch (e: Exception) { null } ?: type
+                if (!t.startsWith("image/") && !type.startsWith("image/")) continue
+                val url = imageDataUrl(uri)
+                if (url != null) images.put(url) else failed++
+            }
+            if (images.length() > 0) payload.put("images", images)
+            if (failed > 0) payload.put("failed", failed)
+            callJs("window.lifeBridge && lifeBridge.onShare(" + payload.toString() + ")")
+        }.start()
     }
 
     @Suppress("DEPRECATION")
@@ -264,21 +279,37 @@ class MainActivity : ComponentActivity() {
         (if (Build.VERSION.SDK_INT >= 33) i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
         else i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)) ?: emptyList()
 
-    /** Reads an image, scales it down to at most 1600 px, and returns a JPEG data URL. */
-    private fun imageDataUrl(uri: Uri): String? = try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-        if (bmp == null) null else {
+    /** Reads an image, scales it down to at most 1600 px, and returns a JPEG data URL (null if unreadable). */
+    private fun imageDataUrl(uri: Uri): String? {
+        val bmp = decodeBitmap(uri) ?: return null
+        return try {
             val out = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
             "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        } catch (e: Exception) { null }
+    }
+
+    private fun decodeBitmap(uri: Uri): Bitmap? {
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }?.let { return it }
+        } catch (e: Exception) { /* try the newer decoder below */ }
+        // HEIC and some gallery formats decode only through ImageDecoder (Android 9+).
+        if (Build.VERSION.SDK_INT >= 28) {
+            try {
+                val src = ImageDecoder.createSource(contentResolver, uri)
+                return ImageDecoder.decodeBitmap(src) { dec, info, _ ->
+                    val big = maxOf(info.size.width, info.size.height)
+                    if (big > 1600) { val k = 1600.0 / big; dec.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1)) }
+                    dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            } catch (e: Exception) { /* unreadable */ }
         }
-    } catch (e: Exception) {
-        null
+        return null
     }
 
     // ---------- native features ----------

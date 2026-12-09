@@ -40,7 +40,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.19.1"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.19.2"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -1216,9 +1216,12 @@ async function onScan(res) {
   toast(t("scanSaved")); openSheet("bag");
 }
 async function onShare(p) {
-  const n = shareToNode(p || {});
+  p = p || {};
+  if (p.failed && !p.images?.length && !p.text && !p.subject) { toast("⚠ " + t("shareFailed", { n: p.failed })); return; } // 0.19.2: say so, no empty item
+  const n = shareToNode(p);
+  if (n.type === "photo" && n.title === "Shared photo") n.title = t("photoOf", { d: new Date().toLocaleDateString(lang === "he" ? "he-IL" : undefined) });
   if (n.images?.length) Object.assign(n, await media.storeImages(n.images));
-  const shid = store.add(n); store.input("share", [p?.title, p?.text, p?.url].filter(Boolean).join(" · ") || "(file)", shid); toast(t("sharedIn")); openSheet("bag");
+  const shid = store.add(n); store.input("share", [p?.title, p?.text, p?.url].filter(Boolean).join(" · ") || "(file)", shid); toast(p.failed ? "⚠ " + t("shareSome", { n: p.failed }) : t("sharedIn")); openSheet("bag");
 }
 function onVoice(text) { if (!text) return; if (screen === "qc") return qcVoice(text, true); viaVoice = true; $("capInput").value = text; $("capForm").requestSubmit(); }
 function onBack(key = false) {
@@ -1875,3 +1878,4 @@ if (bridge.android && Date.now() - Date.parse(lsGet("life-upd-at") || 0) > 20 * 
   };
   setInterval(tick, 15000);
 }
+bridge.start(); // last line: only now may the phone hand over what was shared while the app was starting
