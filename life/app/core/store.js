@@ -2,6 +2,7 @@
 // The store is synchronous and storage-agnostic: the web and Android apps pass a localStorage
 // backend, the tests pass a memory backend.
 import { markerOf } from "./claude.js";
+import { prioOf } from "./priority.js";
 import { parseCapture } from "./capture.js";
 import { suggestPlaces } from "./places.js";
 import { XP, levelFor } from "./xp.js";
@@ -70,7 +71,7 @@ export function createStore(backend, { now = () => new Date(), device = "dev-" +
       effort: n.effort ?? 1, steps: n.steps ? n.steps.map((s) => ({ title: s.title, done: !!s.done })) : null,
       notes: n.notes ?? "", url: n.url ?? null, images: n.images ? [...n.images] : [], thumb: n.thumb ?? null, suggest: n.suggest ? [...n.suggest] : [],
       awarded: !!n.awarded, bossAwarded: !!n.bossAwarded, repeat: validRepeat(n.repeat), goal: goalOf(n.goal),
-      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(n.time || "") ? n.time : null, remind: ["none", "notify", "alarm"].includes(n.remind) ? n.remind : "notify", forClaude: !!n.forClaude, /* R93 */ /* R59 */ created: n.created || stamp(), updated: n.updated || stamp(),
+      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(n.time || "") ? n.time : null, remind: ["none", "notify", "alarm"].includes(n.remind) ? n.remind : "notify", forClaude: !!n.forClaude, /* R93 */ ...(n.urgent ? { urgent: true } : {}), ...(n.important ? { important: true } : {}), /* R47: only when on, so older items do not look changed */ /* R59 */ created: n.created || stamp(), updated: n.updated || stamp(),
     };
   }
   // R51 · the action log and the raw inputs. Every add, update and delete is found by comparing each
@@ -151,11 +152,13 @@ export function createStore(backend, { now = () => new Date(), device = "dev-" +
       const id = api.captureNode(text); api.input(source, text, id); return id;
     },
     captureNode(raw) {
-      const mk = markerOf(raw), text = mk.text; // R93: "@קלוד …" marks it for Claude
+      const p0 = prioOf(raw), mk = markerOf(p0.text), p1 = prioOf(mk.text), text = p1.text; // R93: "@קלוד …" marks it for Claude; R47: ⚡ / ★
+      const urgent = p0.urgent || p1.urgent, important = p0.important || p1.important;
       const { repeat, text: rest } = parseRepeat(text);
       const c = parseCapture(rest, now());
-      if (repeat) { c.type = "task"; if (!c.due) c.due = nextDue(isoDate(now()), repeat, isoDate(now())); }
-      return api.add({ ...c, repeat, parent: "bag", suggest: suggestPlaces(text), notes: "", forClaude: mk.forClaude });
+      if (repeat || urgent || important) c.type = "task"; // a marked item is something to do
+      if (repeat && !c.due) c.due = nextDue(isoDate(now()), repeat, isoDate(now()));
+      return api.add({ ...c, repeat, parent: "bag", suggest: suggestPlaces(text), notes: "", forClaude: mk.forClaude, ...(urgent ? { urgent } : {}), ...(important ? { important } : {}) });
     },
     // R43 · Goals Board
     addGoal(text) {

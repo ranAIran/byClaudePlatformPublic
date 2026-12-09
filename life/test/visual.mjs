@@ -746,6 +746,37 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   check(n2.done && n2.next !== "דבר דחוף באיחור", `R105 Done completes it and the card moves on (${JSON.stringify(n2)})`);
   check(!first || n3 !== first, `R105 Later hides the current one (${JSON.stringify({ first, n3 })})`);
 }
+// 0.20.0 · the owner's notes of 9.12: an added category (PC) has a card in the 2D city; a step can be ticked in the
+// editor; ⚡ urgent / ★ important on the capture screen; the menu links to the code.
+{
+  const pc = await b.newContext({ ...devices["Pixel 7"], viewport: { width: 360, height: 760 }, deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
+  await pc.addInitScript(() => { if (!sessionStorage.getItem("v20")) { sessionStorage.setItem("v20", "1"); localStorage.setItem("life-lang", "he"); } });
+  const q = await pc.newPage(); const pe = []; q.on("pageerror", (e) => pe.push(e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
+  // ⚡ + ★ on the capture screen
+  await q.fill("#qcText", "לבדוק את הבנק"); await q.click("#qcUrgent"); await q.click("#qcImportant");
+  const row = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), box = r("qcCard"); return ["qcClaude", "qcUrgent", "qcImportant"].every((id) => r(id).left >= box.left - 1 && r(id).right <= box.right + 1 && r(id).height >= 44); });
+  await q.screenshot({ path: `${out}/v-r47-capture.png` });
+  await q.click("#qcSave"); await q.waitForTimeout(400);
+  const pri = await q.evaluate(() => { const n = window.__life.store.all().find((x) => x.title === "לבדוק את הבנק"); return { type: n?.type, urgent: n?.urgent, important: n?.important, now: window.__life.nowPicks()[0]?.title, off: [document.getElementById("qcUrgent"), document.getElementById("qcImportant")].every((b) => b.getAttribute("aria-pressed") === "false") }; });
+  // a step ticked in the editor
+  const sid = await q.evaluate(() => window.__life.store.add({ type: "task", title: "החזר מס", parent: "paperwork", steps: [{ title: "למצוא טופס", done: false }, { title: "למלא", done: false }] }));
+  await q.evaluate((id) => window.__life.ui.openEditor(id), sid); await q.waitForTimeout(300);
+  await q.click("#edSteps .edstep:first-child .ck"); await q.screenshot({ path: `${out}/v-step-tick.png` });
+  await q.click("#edSave"); await q.waitForTimeout(300);
+  const step = await q.evaluate((id) => window.__life.store.get(id).steps.map((x) => x.done), sid);
+  // an added category gets a card in the 2D city
+  await q.evaluate(() => { const s = window.__life.store; const id = s.add({ type: "place", kind: "island", title: "PC", parent: "world", custom: true }); s.add({ type: "task", title: "דבר במחשב", parent: id }); window.__life.showScreen("c2"); });
+  await q.waitForTimeout(500);
+  const card = await q.evaluate(() => [...document.querySelectorAll("#c2grid .c2d b")].map((b) => b.textContent));
+  await q.screenshot({ path: `${out}/v-pc-card.png` });
+  const code = await q.evaluate(() => !!document.querySelector('#menu [data-act="code"]'));
+  await pc.close();
+  check(row && pri.type === "task" && pri.urgent && pri.important && pri.now === "לבדוק את הבנק" && pri.off, `R47 ⚡ urgent / ★ important on the capture screen: saved on the item, first in Now, toggles reset (${JSON.stringify({ row, ...pri })})`);
+  check(step[0] === true && step[1] === false, `0.20.0 a step ticked in the editor is saved (${JSON.stringify(step)})`);
+  check(card.includes("PC"), `0.20.0 an added category (PC) has its own card in the 2D city (${card.join(", ")})`);
+  check(code && !pe.length, `0.20.0 the menu links to the code; no page errors ${pe.join(" | ")}`);
+}
 // 0.19.2 · a picture shared to the phone app while it was closed: Kotlin hands it over on ready(); it used to arrive
 // before app.js had finished and was lost ("Cannot access 'toastT' before initialization").
 {

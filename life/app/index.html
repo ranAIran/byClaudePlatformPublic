@@ -220,6 +220,8 @@ button.item{align-items:center}
 #nowCard .t{display:block;width:100%;text-align:start;background:none;border:0;padding:0;color:inherit;font:inherit;font-size:19px;font-weight:800;margin:5px 0 4px;line-height:1.25;cursor:pointer}
 #nowCard .why{font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px;color:var(--muted)}
 #nowCard .why span{padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08)}
+#nowCard .why .imp{background:rgba(255,213,107,.22);color:#ffe3a0}
+.pmark{margin-inline-end:4px;font-weight:900}.pmark.u{color:#ff8a6b}.pmark.i{color:#ffd56b}
 #nowCard .why .late{background:rgba(255,90,90,.22);color:#ffb3a8}
 #nowCard .acts{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:7px;margin-top:10px}
 #nowCard .acts button{border:0;border-radius:14px;padding:10px 4px;font:inherit;font-weight:700;font-size:14px;color:inherit;background:rgba(255,255,255,.09);min-height:44px}
@@ -412,8 +414,10 @@ html[data-theme="faded"] .item .t .ulink{color:#1f6fb8}
 .item .t .ulink{color:#7cc4ff;text-decoration:underline;text-underline-offset:2px;font-weight:600;cursor:pointer;direction:ltr;unicode-bidi:isolate}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .edstep{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.edstep i{width:16px;height:16px;border-radius:5px;border:2px solid var(--gold);flex:none}
-.edstep i.on{background:var(--gold)}
+.edstep .ck{width:30px;height:30px;border-radius:9px;border:2px solid var(--gold);background:transparent;flex:none;padding:0;cursor:pointer;position:relative}
+.edstep .ck.on{background:var(--gold)}
+.edstep .ck.on::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#2a1a00;font-weight:900;font-size:17px}
+.edstep .ck.on + input{text-decoration:line-through;opacity:.65}
 .edstep input{flex:1}
 .err{color:var(--bad);font-size:13px;margin:0;min-height:0}
 .err:empty{display:none}
@@ -461,6 +465,12 @@ html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e
 #qcCount{flex:1;text-align:center}
 #qcClaude{flex:none;height:54px;border:2px solid #d9a6ffaa;color:#e7c6ff;background:rgba(217,166,255,.08);border-radius:27px;padding:0 18px;font:inherit;font-size:17px;font-weight:700}
 #qcClaude[aria-pressed="true"]{background:#d9a6ff;color:#2a1640;font-weight:700}
+.qcrow{justify-content:flex-start} #qcCount{margin-inline-start:auto}
+.qcpri{flex:none;height:54px;border-radius:27px;padding:0 13px;font:inherit;font-size:15.5px;font-weight:700;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff}
+#qcUrgent,#edUrgent{border-color:#ff8a6baa;color:#ffc0ad} #qcUrgent[aria-pressed="true"],#edUrgent[aria-pressed="true"]{background:#ff7a59;color:#2a0e00;border-color:#ff7a59}
+#qcImportant,#edImportant{border-color:#ffd56baa;color:#ffe3a0} #qcImportant[aria-pressed="true"],#edImportant[aria-pressed="true"]{background:#ffd56b;color:#2a1a00;border-color:#ffd56b}
+@media (max-width:380px){#qcClaude{padding:0 13px;font-size:15.5px}.qcpri{padding:0 10px;font-size:14.5px}}
+body.qc-typing .qcpri{height:48px}
 #qcPad{position:relative;flex:none;align-self:center;width:min(390px,100%,calc(100dvh - var(--top) - 440px));min-width:230px;aspect-ratio:390/420;margin-top:10px}
 #qcPad .ring{position:absolute;left:7.7%;top:4.8%;width:84.6%;aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(255,255,255,.12);pointer-events:none}
 .qb{position:absolute;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 26px rgba(0,0,0,.45);padding:0;color:#fff;transition:transform .12s}
@@ -649,7 +659,7 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
   <div id="morning" hidden></div>
   <div id="qcCard">
     <textarea id="qcText" rows="4" placeholder="What's on your mind? One line = one item." data-i18n-ph="qc_ph" aria-label="Capture" data-i18n-aria="s_capture"></textarea>
-    <div class="qcrow"><button type="button" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button><span id="qcCount"></span></div>
+    <div class="qcrow"><button type="button" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button><button type="button" class="qcpri" id="qcUrgent" aria-pressed="false" data-i18n="qc_urgent">⚡ Urgent</button><button type="button" class="qcpri" id="qcImportant" aria-pressed="false" data-i18n="qc_important">★ Important</button><span id="qcCount"></span></div>
   </div>
   <div id="qcSaveRow"><button type="button" id="qcSave" aria-label="Save to the bag" data-i18n-aria="qc_save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span data-i18n="qc_saveL">Save</span><small id="qcSaveN"></small></button></div>
   <div id="qcPad">
@@ -741,6 +751,7 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
   <button data-act="lang"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM3.600 9h16.800M3.600 15h16.800M12 3c2.500 2.500 3.600 5.500 3.600 9s-1.100 6.500-3.600 9c-2.500-2.500-3.600-5.500-3.600-9S9.500 5.500 12 3z"/></svg><span>Language: English</span></button>
   <button data-act="claude"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg><span data-i18n="m_claude">Open the Claude Code chat…</span></button>
   <button data-act="update"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg><span data-i18n="m_update">Check for updates…</span></button>
+  <button data-act="code"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span data-i18n="m_code">The app's code on GitHub</span></button>
   <button data-act="about"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v6M12 7.500v.01M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z"/></svg><span data-i18n="m_about">About this version</span></button>
 </div>
 <input type="file" id="importInput" accept="application/json,.json" hidden>
@@ -776,6 +787,7 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
     <div class="fld" id="edTimeRow"><span data-i18n="e_time">Time</span><div class="row" style="gap:6px;flex-wrap:wrap"><input id="edTime" type="time" style="width:120px"><select id="edRemind" style="flex:1;min-width:150px" aria-label="Remind me" data-i18n-aria="e_remind"><option value="notify" data-i18n="rm_notify">Notification with sound</option><option value="alarm" data-i18n="rm_alarm">Alarm (rings until stopped)</option><option value="none" data-i18n="rm_none">No reminder</option></select></div><small class="muted" id="edAlarmHelp" data-i18n="rm_alarmHelp" hidden style="font-size:11.5px"></small></div>
     <label class="fld" id="edRepeatRow"><span data-i18n="e_repeats">Repeats</span><select id="edRepeat"><option value="" data-i18n="e_never">Never</option><option value="1:day" data-i18n="r_day">Every day</option><option value="1:week" data-i18n="r_week">Every week</option><option value="2:week" data-i18n="r_2week">Every 2 weeks</option><option value="1:month" data-i18n="r_month">Every month</option><option value="3:month" data-i18n="r_3month">Every 3 months</option><option value="6:month" data-i18n="r_6month">Every 6 months</option><option value="1:year" data-i18n="r_year">Every year</option></select></label>
     <div class="fld" id="edEffortRow"><span data-i18n="e_effort">Effort</span><div id="edEffort" class="row" style="gap:5px" data-v="1"><button type="button" class="chip" data-v="1">1</button><button type="button" class="chip" data-v="2">2</button><button type="button" class="chip" data-v="3">3</button><button type="button" class="chip" data-v="4">4</button><button type="button" class="chip" data-v="5">5</button></div></div>
+    <div class="fld" id="edPrioRow"><span data-i18n="e_prio">Priority</span><div class="row" style="gap:8px"><button type="button" class="qcpri" style="height:44px" id="edUrgent" aria-pressed="false" data-i18n="qc_urgent">⚡ Urgent</button><button type="button" class="qcpri" style="height:44px" id="edImportant" aria-pressed="false" data-i18n="qc_important">★ Important</button></div></div>
     <div class="fld" id="edStepsRow"><span data-i18n="e_steps">Steps</span><div id="edSteps"></div><button type="button" class="chip" id="edAddStep" style="justify-self:start" data-i18n="e_addStep">+ Add a step</button></div>
     <label class="fld" id="edUrlRow"><span data-i18n="e_link">Link</span><input id="edUrl" type="url" inputmode="url" placeholder="https://"></label>
     <label class="fld"><span data-i18n="e_notes">Notes</span><textarea id="edNotes" rows="3" dir="auto"></textarea></label>

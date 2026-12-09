@@ -21,6 +21,8 @@ export function applyEdit(store, id, form) {
   if ("remind" in form) { if (!["none", "notify", "alarm"].includes(form.remind)) return { ok: false, field: "remind", error: "Choose how to be reminded." }; patch.remind = form.remind; }
   if ("notes" in form) patch.notes = String(form.notes ?? "");
   if ("forClaude" in form) patch.forClaude = !!form.forClaude; // R93
+  if ("urgent" in form) patch.urgent = !!form.urgent; // R47
+  if ("important" in form) patch.important = !!form.important;
   if ("url" in form) patch.url = String(form.url ?? "").trim() || null;
   if ("effort" in form) patch.effort = Math.min(5, Math.max(1, Math.round(+form.effort || 1)));
   if ("type" in form) patch.type = form.type;
@@ -32,7 +34,7 @@ export function applyEdit(store, id, form) {
   }
   if ("steps" in form) {
     const old = n.steps || [];
-    const steps = (form.steps || []).map((st) => ({ title: String(st.title || "").trim(), done: st.from != null && !!old[st.from]?.done })).filter((st) => st.title);
+    const steps = (form.steps || []).map((st) => ({ title: String(st.title || "").trim(), done: typeof st.done === "boolean" ? st.done : st.from != null && !!old[st.from]?.done })) // 0.20.0: a tick in the editor counts.filter((st) => st.title);
     patch.steps = steps.length ? steps : null;
   }
   store.update(id, patch);

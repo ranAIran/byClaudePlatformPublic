@@ -3,7 +3,7 @@
 // second, explicit confirmation. Everything applied is logged as by "claude". Pure, no DOM.
 import { applyEdit } from "./edit.js";
 
-const EDITABLE = ["title", "type", "due", "time", "remind", "notes", "url", "effort", "repeat", "parent", "forClaude"];
+const EDITABLE = ["title", "type", "due", "time", "remind", "notes", "url", "effort", "repeat", "parent", "forClaude", "urgent", "important"];
 export function checkSuggestion(sg) {
   if (!sg || typeof sg !== "object") return { ok: false, error: "empty" };
   if (sg.op === "update") return sg.id && sg.fields && Object.keys(sg.fields).length && Object.keys(sg.fields).every((k) => EDITABLE.includes(k)) ? { ok: true } : { ok: false, error: "fields" };

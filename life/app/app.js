@@ -40,7 +40,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.19.2"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.20.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -260,7 +260,8 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
   const inTitle = new Set(urlsIn(n.title)), chips = [...new Set([n.url, ...urlsIn(n.notes)].filter((u) => u && !inTitle.has(u)))];
   const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("");
   const claudeMark = n.forClaude && !n.done ? `<span class="clmark" title="${esc(t("cl_title"))}">✦</span>` : ""; // R93
-  const titleHtml = claudeMark + linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
+  const prioMark = n.done ? "" : (n.urgent ? `<span class="pmark u" title="${esc(t("now_urgent"))}">⚡</span>` : "") + (n.important ? `<span class="pmark i" title="${esc(t("now_important"))}">★</span>` : ""); // R47
+  const titleHtml = prioMark + claudeMark + linkParts(n.title).map((p) => p.url ? `<span class="ulink" data-act="open" data-url="${esc(p.url)}" role="link" title="${esc(p.url)}">${esc(p.short)}</span>` : esc(p.text)).join("");
   const sug = bag ? `<div class="row" style="gap:6px;flex-wrap:wrap">${(n.suggest.length ? n.suggest : ["home", "paperwork", "work"]).slice(0, 3).map((p, i) => `<button class="chip ${i === 0 ? "on" : ""}" data-act="place" data-id="${n.id}" data-to="${p}">→ ${esc(title(p))}</button>`).join("")}</div>` : "";
   const back = n.done ? `<button class="chip on reopen" data-act="reopen" data-id="${n.id}">↩ ${esc(t("jr_reopen"))}</button>` : ""; // R99
   return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${wr ? `<div class="wr" data-act="edit" data-id="${n.id}">${esc(t("ed_added", { t: wr }))}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}${back}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
@@ -932,6 +933,7 @@ function openEditor(id) {
   $("edRepeat").value = rv;
   $("edTime").value = n.time || ""; $("edRemind").value = n.remind || "notify"; $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind;
   $("edClaude").checked = !!n.forClaude; // R93
+  for (const [id, on] of [["edUrgent", n.urgent], ["edImportant", n.important]]) $(id).setAttribute("aria-pressed", on ? "true" : "false"); // R47
   $("edDoneBar").hidden = !n.done; // R99 · a done item says so, with a way back
   renderEdPics(n);
   const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
@@ -945,23 +947,26 @@ $("edTitle").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.sh
 $("edTitle").addEventListener("input", () => { const v = $("edTitle").value; if (/[\r\n]/.test(v)) $("edTitle").value = v.replace(/\s*[\r\n]+\s*/g, " "); });
 function setEffort(v) { $("edEffort").dataset.v = v; for (const b of $("edEffort").children) b.classList.toggle("on", +b.dataset.v === v); }
 function renderSteps(list) {
-  $("edSteps").innerHTML = list.map((st, i) => `<div class="edstep" data-from="${st.from ?? ""}"><i class="${st.done ? "on" : ""}"></i><input value="${esc(st.title)}" aria-label="${t("stepN", { n: i + 1 })}"><button type="button" class="x ghost" data-act="rmstep" aria-label="${t("removeStep")}">✕</button></div>`).join("");
+  $("edSteps").innerHTML = list.map((st, i) => `<div class="edstep" data-from="${st.from ?? ""}"><button type="button" class="ck${st.done ? " on" : ""}" data-act="ckstep" aria-pressed="${!!st.done}" aria-label="${esc(t("stepDone"))}"></button><input value="${esc(st.title)}" aria-label="${t("stepN", { n: i + 1 })}"><button type="button" class="x ghost" data-act="rmstep" aria-label="${t("removeStep")}">✕</button></div>`).join("");
 }
-function readSteps() { return [...$("edSteps").children].map((r) => ({ from: r.dataset.from === "" ? null : +r.dataset.from, title: r.querySelector("input").value, done: r.querySelector("i").classList.contains("on") })); }
+function readSteps() { return [...$("edSteps").children].map((r) => ({ from: r.dataset.from === "" ? null : +r.dataset.from, title: r.querySelector("input").value, done: r.querySelector(".ck").classList.contains("on") })); }
 function editorTypeChanged() { const task = $("edType").value === "task"; for (const id of ["edDueRow", "edTimeRow", "edEffortRow", "edStepsRow", "edRepeatRow"]) $(id).hidden = !task; $("edUrlRow").hidden = $("edType").value !== "link" && !$("edUrl").value; }
 function closeEditor() { $("editor").hidden = true; editing = null; }
 $("edType").addEventListener("change", editorTypeChanged);
 $("edRemind").addEventListener("change", () => { $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind; });
 $("edEffort").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setEffort(+b.dataset.v); });
 $("edDueChips").addEventListener("click", (e) => { const b = e.target.closest("[data-days]"); if (b) $("edDue").value = b.dataset.days === "" ? "" : isoIn(+b.dataset.days); });
-$("edSteps").addEventListener("click", (e) => { if (e.target.closest('[data-act="rmstep"]')) e.target.closest(".edstep").remove(); });
+$("edSteps").addEventListener("click", (e) => {
+  if (e.target.closest('[data-act="rmstep"]')) e.target.closest(".edstep").remove();
+  const ck = e.target.closest('[data-act="ckstep"]'); if (ck) { const on = !ck.classList.contains("on"); ck.classList.toggle("on", on); ck.setAttribute("aria-pressed", on); navigator.vibrate?.(10); }
+});
 $("edAddStep").addEventListener("click", () => { renderSteps([...readSteps(), { from: null, title: "" }]); $("edSteps").lastElementChild.querySelector("input").focus(); });
 $("edCancel").addEventListener("click", closeEditor);
 $("edClose").addEventListener("click", closeEditor);
 $("editorForm").addEventListener("submit", (e) => {
   e.preventDefault(); if (!editing) return;
   const task = $("edType").value === "task", rp = $("edRepeat").value;
-  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked };
+  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked, urgent: $("edUrgent").getAttribute("aria-pressed") === "true", important: $("edImportant").getAttribute("aria-pressed") === "true" };
   if (task) Object.assign(form, { time: $("edTime").value, remind: $("edRemind").value, due: $("edDue").value || ($("edTime").value ? isoIn(0) : ""), effort: +$("edEffort").dataset.v, steps: readSteps(), repeat: rp ? { every: +rp.split(":")[0], unit: rp.split(":")[1] } : null });
   const r = applyEdit(store, editing, form);
   if (!r.ok) { $("edError").textContent = t(r.field === "due" ? "errDate" : r.field === "parent" ? "errPlace" : "errTitle"); $(r.field === "due" ? "edDue" : r.field === "parent" ? "edPlace" : "edTitle")?.focus(); return; }
@@ -1334,6 +1339,7 @@ $("menu").addEventListener("click", async (e) => {
   if (act === "lang") { lang = lang === "he" ? "en" : "he"; lsSet("life-lang", lang); t = makeT(lang); applyLang(); }
   if (act === "examples") { for (const n of store.all().filter((x) => x.tags.includes("example"))) store.remove(n.id); toast(t("examplesRemoved")); }
   if (act === "sound") { sound = !sound; try { localStorage.setItem("life-sound", sound ? "on" : "off"); } catch (e) { /* ignore */ } renderSound(); if (sound) fx.chime([523.25, 783.99]); toast(t(sound ? "soundOn" : "soundOff")); }
+  if (act === "code") bridge.openExternal(CODE_URL); // 0.20.0: the owner asked for a link to the code
   if (act === "about") toast(aboutLines().join("\n"), null, undefined, { multi: true, ms: 12000 }); // 0.19.1: one fact per line, tap to close
 });
 const renderSound = () => { const b = $("menu").querySelector('[data-act="sound"]'); if (b) b.querySelector("span").textContent = t("soundState", { s: t(sound ? "on" : "off") }); };
@@ -1587,14 +1593,18 @@ function setCityMode(m) {
 function measureHud() { const h = $(screen === "qc" ? "hudMain" : "hud").getBoundingClientRect().bottom; if (h > 0) document.documentElement.style.setProperty("--hudH", Math.round(h) + "px"); }
 window.addEventListener("resize", measureHud);
 // The 2D city: one card per district, from the same data as the 3D labels (districtMood). No GPU at all.
+const CUSTOM_COLORS = ["#8f7cf5", "#e08a4c", "#4cb3e0", "#d65f9e", "#6fbf5b", "#c9a227"];
+function catColor(id) { if (ISL_COLOR[id]) return ISL_COLOR[id]; let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CUSTOM_COLORS[h % CUSTOM_COLORS.length]; }
 function render2d() {
   if (screen !== "c2") return;
   const ids = [...map.isles].sort((a, b) => a.pos[1] - b.pos[1] || a.pos[0] - b.pos[0]).map((d) => d.id);
+  // 0.20.0: every category gets a card, also the ones the owner added that have no block in the 3D city (PC…)
+  for (const c of categories(store)) if (!ids.includes(c.id)) ids.push(c.id);
   $("c2grid").innerHTML = ids.map((id) => {
     const md = districtMood(store, id), state = md.overdue ? "overdue" : md.soon ? "soon" : md.open ? "open" : "clear";
     const badge = md.overdue ? t("nOverdue", { n: md.overdue }) : md.soon ? t("nDueSoon", { n: md.soon }) : md.open ? t("nOpen", { n: md.open }) : t("allClear");
     const sub = id === "home" ? ROOMS.map((r) => title(r)).join(" · ") : md.open ? t("nOpen", { n: md.open }) : "";
-    return `<button class="c2d" data-c2="${id}" data-state="${state}" style="background:linear-gradient(160deg,${ISL_COLOR[id] || "#5fd4c4"},color-mix(in srgb,${ISL_COLOR[id] || "#5fd4c4"} 55%,#1b1530))">${pIcon(id)}<b>${esc(title(id))}</b><span class="badge">${esc(badge)}</span><small>${esc(sub)}</small></button>`;
+    return `<button class="c2d" data-c2="${id}" data-state="${state}" style="background:linear-gradient(160deg,${catColor(id)},color-mix(in srgb,${catColor(id)} 55%,#1b1530))">${pIcon(id)}<b>${esc(title(id))}</b><span class="badge">${esc(badge)}</span><small>${esc(sub)}</small></button>`;
   }).join("");
   const bag = store.unplaced().length; $("c2bagT").textContent = bag ? t("c2_bagN", { n: bag }) : t("c2_bag0");
   for (const b of document.querySelectorAll("#c2seg [data-cm]")) b.classList.toggle("on", b.dataset.cm === cityMode);
@@ -1625,12 +1635,13 @@ function renderNow() {
   let pick = !nowBrowse && st && L.find((x) => x.id === st.id);
   if (!pick) { if (!L.length) { box.hidden = true; return; } nowSkip = ((nowSkip % L.length) + L.length) % L.length; pick = L[nowSkip]; }
   const w = pick.why, hm = (iso) => new Date(iso).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
-  const chips = [w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : w.today ? `<span>${esc(w.time ? t("now_at", { t: w.time }) : t("now_today"))}</span>` : `<span>${esc(t("now_in", { n: w.inDays }))}</span>`,
+  const chips = [w.urgent ? `<span class="late">${esc(t("now_urgent"))}</span>` : "", w.important ? `<span class="imp">${esc(t("now_important"))}</span>` : "", w.undated ? `<span>${esc(t("now_nodate"))}</span>` : w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : w.today ? `<span>${esc(w.time ? t("now_at", { t: w.time }) : t("now_today"))}</span>` : `<span>${esc(t("now_in", { n: w.inDays }))}</span>`,
     `<span>⏱ ${esc(t("now_min", { n: pick.minutes }))}</span>`, w.goal ? `<span${w.hard ? ' class="late"' : ""}>⚑ ${esc(t("now_goal", { g: w.goal }))}</span>` : ""].join("");
   const going = st?.id === pick.id;
   box.classList.toggle("open", nowOpen);
   if (!nowOpen) { // 0.19.1: folded by default into one row like "To the city"; tap opens, swipe moves to the next one
-    const tag = w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : `<span class="soon">${esc(w.today ? (w.time ? t("now_at", { t: w.time }) : t("now_today")) : t("now_in", { n: w.inDays }))}</span>`;
+    const when = w.undated ? t("now_nodate") : w.late ? (w.late === 1 ? t("now_late1") : t("now_late", { n: w.late })) : w.today ? (w.time ? t("now_at", { t: w.time }) : t("now_today")) : t("now_in", { n: w.inDays });
+    const tag = `<span class="${w.late || w.urgent ? "late" : "soon"}">${w.urgent ? "⚡ " : w.important ? "★ " : ""}${esc(when)}</span>`; // R47: ⚡ / ★ before the date
     box.innerHTML = `<button type="button" class="row" data-now="expand" aria-expanded="false"><i class="${going ? "ok" : ""}"></i><b>${esc(t("now_k"))}:</b><span class="rt" dir="auto">${esc(pick.title)}</span>${tag}<span class="chev" aria-hidden="true">⌄</span></button>`;
     box.hidden = false; return;
   }
@@ -1678,7 +1689,8 @@ function qcCount() {
 }
 $("qcText").addEventListener("input", qcCount);
 $("qcText").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qcSave(); } });
-$("qcClaude").addEventListener("click", () => { const b = $("qcClaude"); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
+for (const id of ["qcClaude", "qcUrgent", "qcImportant", "edUrgent", "edImportant"]) $(id).addEventListener("click", () => { const b = $(id); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
+const pressed = (id) => $(id).getAttribute("aria-pressed") === "true";
 // R98 · back to the bag (undo of a filing), with fresh suggestions.
 function toBag(ids) { for (const id of ids) { const n = store.get(id); if (n) store.update(id, { parent: "bag", suggest: suggestPlaces(n.title) }); } toast(t("backInBag")); }
 function qcAdd(lines, { claude = false, source = "text", file = false } = {}) {
@@ -1721,9 +1733,9 @@ $("qcDone").addEventListener("click", (e) => {
 });
 function qcSave(source = "text") {
   const lines = qcLines(); if (!lines.length) return;
-  const claude = $("qcClaude").getAttribute("aria-pressed") === "true";
-  const ids = qcAdd(lines, { claude, source, file: true });
-  $("qcText").value = ""; $("qcClaude").setAttribute("aria-pressed", "false"); qcCount();
+  const claude = pressed("qcClaude"), mark = (pressed("qcUrgent") ? "⚡ " : "") + (pressed("qcImportant") ? "★ " : ""); // R47
+  const ids = qcAdd(mark ? lines.map((b) => ({ title: mark + b.title, notes: b.notes })) : lines, { claude, source, file: true });
+  $("qcText").value = ""; for (const id of ["qcClaude", "qcUrgent", "qcImportant"]) $(id).setAttribute("aria-pressed", "false"); qcCount();
   showSaved(ids);
   navigator.vibrate?.(12);
 }
@@ -1734,7 +1746,7 @@ const coarsePtr = window.matchMedia?.("(pointer: coarse)").matches;
 $("qcText").addEventListener("focus", () => { if (coarsePtr) document.body.classList.add("qc-typing"); });
 $("qcText").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("qcText")) document.body.classList.remove("qc-typing"); }, 150));
 $("qcPad").addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing") && !e.target.closest("#qcCam,#qcImgs,#qcScan")) e.preventDefault(); });
-for (const id of ["qcSave", "qcClaude"]) $(id).addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing")) e.preventDefault(); }); // R104: Save moved next to the box
+for (const id of ["qcSave", "qcClaude", "qcUrgent", "qcImportant"]) $(id).addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing")) e.preventDefault(); }); // R104: Save moved next to the box
 // Text saved in the moment before the app had loaded (see index.html) is added now.
 try { const q = JSON.parse(localStorage.getItem("life-qc-queue") || "[]"); localStorage.removeItem("life-qc-queue"); for (const e of q) qcAdd(splitCapture(e.text), { claude: e.claude }); if (q.length) toast(t("inBag")); } catch (e) { /* nothing waiting */ }
 // Voice: tap = listen and write into the box; hold = talk, and letting go saves at once.
@@ -1805,6 +1817,7 @@ function saveText() {
 
 // R71 · the menu opens the Claude Code conversation that builds this app (only its owner can open it).
 // A newer conversation can replace it: localStorage "life-claude-url".
+const CODE_URL = "https://github.com/ranAIran/byClaudePlatformPublic/tree/claude/life-archipelago";
 const CLAUDE_CHAT = "https://claude.ai/code/session_01GKr3s1bJc9HBGEaemGLKSM";
 
 // R62 · a newer APK: the phone app checks once a day (and from the menu) and offers to download it;
