@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מסלול הנתונים</title>
+<meta name="claude:search" content="מפת זרימת נתונים של אפליקציית Life Archipelago: מהקלט על הטלפון, דרך פענוח, שמירה במכשיר והצפנה, לשרת Supabase, למכשירים אחרים ולאתר, לסוכן הקריאה של קלוד ובחזרה כהצעות לאישור. כוללת טבלה של מה כל מסך מציג. נראית כמו מפת קווי תחבורה ציבורית עם תחנות ממוספרות.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical diagram for the owner
+   IDEA a transit map: the data rides one line through numbered stations, four lanes = four places it lives
+   PICTURE a wide SVG lane map (you / app on device / server / Claude) with the main line and the return loop
+   COLOUR deep green ground, lime-white line, coral for Claude's return loop, white below
+   TYPE Rubik 800 titles + Rubik text (Hebrew)
+   LAYOUT title across the top, the map full width under it; below, stations as rows, then keys, then screens table */
+:root{color-scheme:light;--g:#00463c;--g2:#0b5a4e;--lime:#e6f5c8;--coral:#ff6f59;--bg:#fff;--ink:#14201d;--mute:#51605c;--line:#d7dfdc;--soft:#f1f5f3}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1716;--ink:#e8efec;--mute:#9fb0ab;--line:#2a3936;--soft:#16211f}}
+:root[data-theme=dark]{--bg:#0f1716;--ink:#e8efec;--mute:#9fb0ab;--line:#2a3936;--soft:#16211f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--g);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem)}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.lede{max-width:68ch;color:var(--lime);margin:0 0 22px;font-size:17px}
+.map{overflow-x:auto;border-radius:14px;background:var(--g2);-webkit-overflow-scrolling:touch}
+.map svg{display:block;width:100%;min-width:860px;height:auto}
+.map text{font-family:Rubik,system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;color:var(--lime);font-size:14px}
+.legend i{display:inline-block;width:28px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:8px;background:var(--lime)}
+.legend i.c{background:repeating-linear-gradient(90deg,var(--coral) 0 8px,transparent 8px 13px)}
+.legend i.o{background:#8fb7ad}
+.hint{color:#bcd3cc;font-size:13px;margin-top:6px}
+h2{font-size:28px;line-height:1.15;letter-spacing:-.015em;margin:0 0 6px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.stations{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.st{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.num{width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;border:3px solid var(--lime);box-shadow:0 0 0 2px var(--g)}
+.st.cl .num{background:var(--coral);box-shadow:0 0 0 2px var(--coral);border-color:#fff}
+.st h3{margin:2px 0 4px;font-size:18px;line-height:1.3}
+.st p{margin:0;color:var(--mute);font-size:15.5px}
+.where{display:inline-block;font-size:13px;padding:1px 8px;border-radius:20px;background:var(--soft);color:var(--ink);border:1px solid var(--line);margin-bottom:4px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;background:var(--soft);padding:0 5px;border-radius:4px;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+.alt{background:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.panel h3{margin:0 0 8px;font-size:19px}
+.panel ul{margin:0;padding-inline-start:20px}
+.panel li{margin:4px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{border-bottom:2px solid var(--ink);font-size:14px}
+td:first-child{font-weight:700;white-space:nowrap}
+.yes{color:#1a7f5a;font-weight:700}.no{color:var(--coral);font-weight:700}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-top:22px}
+.t{border-top:3px solid var(--g);padding-top:8px}
+.t b{display:block;font-size:24px;white-space:nowrap}
+.t span{color:var(--mute);font-size:14px}
+:root[data-theme=dark] .t,.dk .t{border-color:var(--lime)}
+@media(max-width:820px){.stations,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:500;flex:0 0 7em}}
+</style>
+
+<div dir="rtl" lang="he">
+<section class="band hero"><div class="wrap">
+<h1>מסלול הנתונים: מהקלט שלך, דרך השרת, אליי ובחזרה</h1>
+<p class="lede">כל פריט נוסע בקו אחד: נכתב אצלך, נשמר קודם במכשיר, יוצא לשרת רק מוצפן, ומשם מגיע לשאר המכשירים, לאתר ולסוכן הקריאה שלי. אני לא כותב ישר לנתונים: אני שולח הצעה, ואתה מחליט.</p>
+<div class="map" id="map" aria-label="מפת זרימת הנתונים"></div>
+<div class="legend"><span><i></i>הקו הראשי: הפריט שלך</span><span><i class="c"></i>הלולאה שלי: קריאה, סקירה והצעות</span><span><i class="o"></i>סנכרון למכשיר אחר / לאתר</span></div>
+<div class="hint">בטלפון: גלול את המפה הצידה.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>התחנות, אחת אחת</h2>
+<p class="sub">המספרים זהים למפה. הקו הירוק-בהיר הוא הפריט שלך, הקו המקווקו הכתום הוא אני. בכל תחנה: מה קורה, איפה, ואיזה קוד עושה את זה.</p>
+<ol class="stations" id="stations"></ol>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>מה השרת רואה, ומה לא</h2>
+<p class="sub">ההצפנה קורית במכשיר לפני שליחה (<code>core/sealable.js</code> מפריד, <code>core/crypto.js</code> מצפין). השרת שומר רק את מה שצריך כדי לסנכרן.</p>
+<div class="two">
+<div class="panel"><h3>גלוי לשרת</h3><ul>
+<li>מזהה הרשומה וסוגה (פריט, יומן, קלט גולמי, הצעה)</li>
+<li>זמן העדכון ומזהה המכשיר ששלח</li>
+<li>האם נמחק (סימן מחיקה בלבד)</li>
+<li>רשימת המכשירים המאושרים וההרשאות שלהם</li></ul></div>
+<div class="panel"><h3>מוצפן, השרת לא יכול לקרוא</h3><ul>
+<li>שם הפריט, הערות, תאריכים, מקום, עדיפות</li>
+<li>יעדים, צעדים, יומן הפעולות והקלטים הגולמיים</li>
+<li>הפרופיל (שבוע עבודה, תוכנית היום)</li>
+<li>תוכן ההצעות שלי</li></ul></div>
+</div>
+<div class="two" style="margin-top:28px">
+<div class="panel"><h3>המפתחות</h3><ul>
+<li><b>מפתח נתונים</b> AES-GCM 256: אחד לכספת, מצפין הכול.</li>
+<li><b>מפתח מכשיר</b> RSA-OAEP: נוצר בכל מכשיר, החלק הפרטי לא יכול לצאת ממנו. מפתח הנתונים עטוף בנפרד לכל מכשיר מאושר.</li>
+<li><b>קוד השחזור על הנייר</b>: 128 ביט, PBKDF2-SHA256 הופך אותו למפתח שנועל עותק של מפתח הנתונים. בלעדיו ובלי מכשיר מאושר אין דרך חזרה.</li></ul></div>
+<div class="panel"><h3>ההרשאה שלי</h3><ul>
+<li>אתה מאשר את בקשת הסוכן במסך <b>סנכרון ומכשירים</b>, לפי קוד בן 6 ספרות.</li>
+<li>קריאה בלבד: 24 שעות, או 30 יום לדוח הערב.</li>
+<li>השרת (RLS) מתיר לי רק להוסיף הצעה פתוחה. לא לעדכן, לא למחוק רשומות.</li>
+<li>הפענוח קורה במכולה שלי; קובץ הייצוא נשאר בתיקיית העבודה הזמנית ולא נכנס ל-git.</li></ul></div>
+</div>
+<div class="times">
+<div class="t"><b>4 שניות</b><span>אחרי שינוי: סנכרון</span></div>
+<div class="t"><b>כל דקה</b><span>סנכרון ברקע</span></div>
+<div class="t"><b>בחזרה לאפליקציה</b><span>סנכרון מיידי</span></div>
+<div class="t"><b>19:47</b><span>דוח הערב שלי</span></div>
+<div class="t"><b>החדש מנצח</b><span>השרת שומר את הגרסה האחרונה</span></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>איך אותם נתונים נראים בכל מסך</h2>
+<p class="sub">כל המסכים קוראים מאותו מאגר במכשיר. שום מסך לא פונה לשרת ישירות; הסנכרון מעדכן את המאגר, והמסכים מתרעננים.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>מסך</th><th>מה מוצג</th><th>מה אפשר לעשות שם</th><th>מאיפה זה מגיע</th></tr></thead><tbody id="screens"></tbody></table></div>
+</div></section>
+</div>
+
+<script>
+{
+const C = { lime: "#e6f5c8", coral: "#ff6f59", other: "#8fb7ad", box: "#063a33", boxD: "#0a4c43", ink: "#ffffff", sub: "#bcd3cc" };
+const lanes = [
+  { x: 760, t: "אתה", s: "טלפון · מחשב · אתר" },
+  { x: 510, t: "האפליקציה במכשיר", s: "פענוח · שמירה · הצפנה" },
+  { x: 260, t: "השרת", s: "Supabase · מוצפן בלבד" },
+  { x: 10, t: "קלוד", s: "סוכן קריאה + השיחה הזאת" }];
+const W = 230, H = 84;
+const B = {
+  1: [760, 90, "קלט", "הקלדה · קול · תמונה · שיתוף · סריקה"],
+  2: [510, 90, "פענוח", "⚡ ★ ✦ 🔁 · תאריך · שעה · מקום"],
+  3: [510, 215, "שמירה במכשיר", "IndexedDB · יומן · קלט גולמי"],
+  4: [510, 340, "הצפנה", "AES-GCM 256 לפני יציאה"],
+  5: [260, 340, "טבלת records", "מוצפן · החדש מנצח"],
+  6: [760, 465, "מכשיר אחר / האתר", "מושך ← מפענח ← מציג"],
+  7: [10, 340, "סוכן הקריאה", "מפענח במכולה · קריאה בלבד"],
+  8: [10, 215, "סקירה ודוח ערב", "תוכנית בעברית, בשיחה"],
+  9: [760, 215, "אתה קורא ומחליט", "מתקן בעצמך · או מבקש הצעה"],
+  10: [260, 590, "טבלת suggestions", "הצעה מוצפנת · פתוחה"],
+  11: [510, 590, "גיליון \"לקלוד\"", "קבל · דחה · מחיקה רק באישור"]};
+const cl = new Set([7, 8, 10]);
+const mid = n => [B[n][0] + W / 2, B[n][1] + H / 2];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const arrow = (d, col, dash, lab, lx, ly) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${col === C.lime ? 6 : 4}" stroke-linecap="round" ${dash ? 'stroke-dasharray="10 8"' : ""} marker-end="url(#m${col.slice(1)})"/>` + (lab ? `<text x="${lx}" y="${ly}" fill="${col}" font-size="14" text-anchor="middle" style="paint-order:stroke;stroke:#0b5a4e;stroke-width:5px">${esc(lab)}</text>` : "");
+let s = `<svg viewBox="0 0 1000 700" xmlns="http://www.w3.org/2000/svg" role="img"><defs>` +
+  [C.lime, C.coral, C.other].map(c => `<marker id="m${c.slice(1)}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="${c}"/></marker>`).join("") + `</defs>`;
+lanes.forEach((l, i) => {
+  s += `<rect x="${l.x - 5}" y="8" width="${W + 10}" height="684" rx="12" fill="${i % 2 ? "#0a5247" : "#0d5d51"}"/>`;
+  s += `<text x="${l.x + W / 2}" y="38" fill="${C.ink}" font-size="18" font-weight="800" text-anchor="middle">${esc(l.t)}</text>`;
+  s += `<text x="${l.x + W / 2}" y="60" fill="${C.sub}" font-size="13" text-anchor="middle">${esc(l.s)}</text>`;
+});
+// main line
+s += arrow(`M${B[1][0]} ${B[1][1] + H / 2} H${B[2][0] + W + 8}`, C.lime, 0);
+s += arrow(`M${mid(2)[0]} ${B[2][1] + H} V${B[3][1] - 8}`, C.lime, 0);
+s += arrow(`M${mid(3)[0]} ${B[3][1] + H} V${B[4][1] - 8}`, C.lime, 0);
+s += arrow(`M${B[4][0]} ${mid(4)[1]} H${B[5][0] + W + 8}`, C.lime, 0);
+// out to other devices
+s += arrow(`M${mid(5)[0]} ${B[5][1] + H} C${mid(5)[0]} 500 600 ${mid(6)[1]} ${B[6][0] - 8} ${mid(6)[1]}`, C.other, 0, "משיכה", 600, 494);
+// Claude loop
+s += arrow(`M${B[5][0]} ${mid(5)[1]} H${B[7][0] + W + 8}`, C.coral, 1);
+s += arrow(`M${mid(7)[0]} ${B[7][1]} V${B[8][1] + H + 8}`, C.coral, 1);
+s += arrow(`M${B[8][0] + W - 10} ${B[8][1]} Q${B[8][0] + W} 195 290 195 H790 Q805 195 805 ${B[9][1] - 8}`, C.coral, 1, "דוח / סקירה", 420, 186);
+s += arrow(`M${B[9][0] + W / 2 + 30} ${B[9][1]} V${B[1][1] + H + 8}`, C.lime, 0, "תיקון", 940, 197);
+s += arrow(`M${mid(7)[0]} ${B[7][1] + H} V${mid(10)[1] - 20} Q${mid(7)[0]} ${mid(10)[1]} ${mid(7)[0] + 30} ${mid(10)[1]} H${B[10][0] - 8}`, C.coral, 1, "הצעה", 185, 625);
+s += arrow(`M${B[10][0] + W} ${mid(10)[1]} H${B[11][0] - 8}`, C.coral, 1);
+s += arrow(`M${B[11][0] + W} ${mid(11)[1]} H752 V${mid(3)[1]} H${B[3][0] + W + 8}`, C.lime, 0);
+s += `<text x="875" y="625" fill="${C.lime}" font-size="14" text-anchor="middle">אושר ← חוזר לשמירה (3)</text><text x="875" y="647" fill="${C.lime}" font-size="14" text-anchor="middle">ונרשם כפעולה של claude</text>`;
+for (const n in B) {
+  const [x, y, t, d] = B[n], c = cl.has(+n);
+  s += `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="12" fill="${c ? "#3a2a28" : C.box}" stroke="${c ? C.coral : C.lime}" stroke-width="2"/>`;
+  s += `<circle cx="${x + W - 4}" cy="${y + 4}" r="15" fill="${c ? C.coral : C.lime}" stroke="#063a33" stroke-width="3"/><text x="${x + W - 4}" y="${y + 9}" font-size="14" font-weight="800" text-anchor="middle" fill="${c ? "#fff" : "#00463c"}">${n}</text>`;
+  s += `<text x="${x + W / 2}" y="${y + 38}" fill="${C.ink}" font-size="17" font-weight="700" text-anchor="middle">${esc(t)}</text>`;
+  s += `<text x="${x + W / 2}" y="${y + 62}" fill="${C.sub}" font-size="13" text-anchor="middle">${esc(d)}</text>`;
+}
+document.getElementById("map").innerHTML = s + `</svg>`;
+
+const ST = [
+  [1, "אתה", "קלט", "מסך הקלט: תיבה (כל פסקה = פריט; השורה הראשונה שם, השאר הערות), מיקרופון, צילום, תמונות, סריקה, הדבקה או גרירה של תמונה, ושיתוף מאפליקציה אחרת בטלפון. טקסט שנכתב לפני שהקוד נטען מחכה ב-<code>life-qc-queue</code>."],
+  [2, "במכשיר", "פענוח", "<code>store.capture</code>: קודם הסימנים (<code>prioOf</code> ⚡/!!/★, <code>markerOf</code> @קלוד, <code>routineOf</code> 🔁/שוטף:), אחר כך חזרה (<code>parseRepeat</code>), תאריך ושעה (<code>parseCapture</code>) ומקום (<code>suggestPlaces</code>; ודאי ← מתויק מיד, אחרת לתיק). כרטיס \"נשמר\" מראה לאן הלך כל פריט."],
+  [3, "במכשיר", "שמירה במכשיר", "<code>app/storage.js</code> כותב ל-IndexedDB (durability strict), עם סימן <code>life-save-pending</code> עד שהכתיבה הצליחה. כל שינוי נכנס גם ליומן הפעולות (מי, מתי, מה השתנה) וכל קלט נשמר כגולמי. בטלפון, יציאה מהאפליקציה כותבת מיד (<code>__lifeFlush</code>)."],
+  [4, "במכשיר", "הצפנה", "<code>sealable.js</code> מפריד מטא-נתונים (מזהה, סוג, זמן) מתוכן; התוכן מוצפן ב-AES-GCM 256 עם מפתח הנתונים. מפתח הנתונים לא יוצא מהמכשיר אלא עטוף."],
+  [5, "שרת", "טבלת records", "<code>core/sync.js</code>: קודם מושך, אחר כך דוחף. טריגר בשרת שומר את הגרסה החדשה ביותר. מכשיר חדש שולח פעם אחת את כל מה שיש לו, חוץ ממקומות וברירות מחדל שלא נגעת בהם."],
+  [6, "אתה", "מכשיר אחר / האתר", "כל מכשיר מאושר מושך, מפענח עם המפתח העטוף שלו ושומר אצלו. האתר (GitHub Pages) והאפליקציה הם אותו קוד, כך שהמסכים זהים."],
+  [7, "קלוד", "סוכן הקריאה", "<code>tools/claude-agent.mjs</code> הוא \"מכשיר\" עם הרשאת קריאה בלבד שאישרת. הוא מושך, מפענח במכולה ומייצא לתיקייה זמנית. הנתונים לא נכנסים לקוד ולא ל-git."],
+  [8, "קלוד", "סקירה ודוח ערב", "בשיחה הזאת אני קורא את פריטי ✦ לקלוד, את יומן הפעולות ומה פתוח. בכל ערב ב-19:47 משימה מתוזמנת כותבת דוח ותוכנית בעברית. שום דבר לא נכתב לכספת בשלב הזה."],
+  [9, "אתה", "אתה קורא ומחליט", "שתי דרכים חזרה: אתה מתקן בעצמך באפליקציה (חוזר לתחנה 1/העורך, והשינוי נרשם כשלך), או מבקש ממני הצעה."],
+  [10, "שרת", "טבלת suggestions", "<code>claude-agent.mjs suggest</code> שולח הצעה מוצפנת: עדכון שדות מרשימה מותרת, הערה, פריט חדש, או מחיקה. השרת מתיר לי רק להוסיף הצעה פתוחה; רק הטלפון והמחשב שלך יכולים לסגור אותה."],
+  [11, "במכשיר", "גיליון \"לקלוד\"", "תפריט ← \"לקלוד…\": כרטיסי \"קלוד מציע\" בניסוח שלך, עם קבל / דחה. מחיקה מבקשת אישור נוסף. קבלה מריצה <code>applySuggestion</code>, נשמרת כפעולה של claude ביומן, ומשם ממשיכה בקו הראשי (3 ← 4 ← 5) לכל המכשירים."]];
+document.getElementById("stations").innerHTML = ST.map(([n, w, t, d]) =>
+  `<li class="st${[7, 8, 10].includes(n) ? " cl" : ""}"><span class="num">${n}</span><div><span class="where">${w}</span><h3>${t}</h3><p>${d}</p></div></li>`).join("");
+
+const SC = [
+  ["קלט", "התיבה, כפתורי ⚡ דחוף, ★ חשוב, ✦ לקלוד, ואחרי שמירה: לאן הלך כל פריט", "לכתוב, לדבר, לצלם, להעביר מקום, להוסיף תזכורת, לבטל", "תחנות 1–3"],
+  ["עכשיו", "שורה מקופלת עם המשימה הבאה; פתוחה: מחוז, איחור, דקות, יעד", "התחל, סיימתי, אחר כך, החלקה למשימה הבאה", "ניקוד מ-nowList: איחור, היום, יעד, דחיפות, אנרגיה"],
+  ["העיר 2D", "כרטיס לכל קטגוריה, גם שהוספת; מאחרות במסגרת, נקיות דהויות; פס היום ומוקד עכשיו", "לפתוח קטגוריה, \"הימים שלי\", מעבר ל-3D או לשביל", "districtMood + תוכנית היום בפרופיל"],
+  ["העיר 3D", "מחוזות עם מנוף ופנס מהבהב כשיש איחור, שלט עם מספר", "לסובב, ללכת, להקיש על בניין", "אותם נתונים, מצויר"],
+  ["שביל ואבנים", "שלט לכל משימה בתור; ערימת אבנים ממוספרות מהתיק", "ללכת לאורך השביל, לגרור אבן לשולחן ולהחליט", "nowPicks + פריטי התיק"],
+  ["התיק", "פריטים בלי מקום, מקובצים לפי מקום משוער", "לתייק קבוצה, \"מיין 10\", מיון", "unplaced + bagGroups"],
+  ["קטגוריה", "פתוחים, קבוצת 🔁 שוטף, ✓ בוצעו (מקופל)", "לסמן, לערוך, להחזיר", "nodes עם parent של המקום"],
+  ["היום", "באיחור, היום, 🔁 שוטף, השבוע; ⚑ משרת יעד", "לסמן, לדחות", "todayList לפי אנרגיה"],
+  ["יעדים", "לוח יעדים עם ציור, ספירה לאחור, צעד ראשון, משימות מקושרות", "לתכנן אחורה, לקשר משימות", "nodes מסוג goal"],
+  ["העורך", "שם, הערות, תאריך, שעה, תזכורת, עדיפות, שוטף, ✦, צעדים, תמונות, מתי נכתב", "כל שינוי, להחזיר פריט שבוצע", "applyEdit ← היומן"],
+  ["לקלוד", "פריטי ✦ שלך + \"קלוד מציע (n)\"", "טופל, קבל, דחה", "forClaude + טבלת suggestions"],
+  ["יומן פעולות", "כל הוספה, עדכון, מחיקה, ומי עשה (אני / אפליקציה / claude)", "לפתוח, להחזיר", "journal + קלטים גולמיים"],
+  ["בוצעו לאחרונה", "כל מה שסומן בוצע ב-30 יום", "↩ להחזיר", "recentlyDone"],
+  ["הורדת הכול (ZIP)", "Excel, CSV, JSON מלא ותמונות", "לשמור עותק משלך", "המאגר המפוענח במכשיר"]];
+const L = ["מסך", "מה מוצג", "מה אפשר לעשות", "מקור"];
+document.getElementById("screens").innerHTML = SC.map(r => `<tr>${r.map((c, i) => `<td data-l="${L[i]}">${esc(c)}</td>`).join("")}</tr>`).join("");
+}
+</script>

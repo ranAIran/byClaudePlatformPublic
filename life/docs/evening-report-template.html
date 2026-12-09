@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דוח ערב (תבנית)</title>
+<meta name="claude:search" content="דוח ערב אישי בעברית: משימות פתוחות מחולקות להערב, מחר בבוקר, מחר במהלך היום, השבוע ואפשר לשחרר. כל סעיף מתקפל, ולכל פריט צעד ראשון, זמן משוער ותיבת סימון. נראה כמו פנקס משימות בשעת שקיעה.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a calm evening checklist
+   IDEA a pocket planner opened at dusk: tonight on top, the rest folded below
+   PICTURE the three "must" for tomorrow as large cards in the dusk band, then the foldable sections
+   COLOUR dusk plum-blue ground in the band, warm amber accent, coral for money/deadline flags, white page
+   TYPE Rubik 800 + Rubik
+   LAYOUT title + 3 musts across the band; sections as full-width folds; phone: same order stacked */
+:root{color-scheme:light;--bg:#fbfaf8;--ink:#1d1b26;--mute:#5d5a6b;--line:#e4e0ea;--card:#fff;--amber:#f2a93b;--coral:#d9483b;--dusk:#2b2344;--dusk2:#3b2f5c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14121c;--ink:#ece8f4;--mute:#a7a1b8;--line:#2c2839;--card:#1c1928;--coral:#ff7a6b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14121c;--ink:#ece8f4;--mute:#a7a1b8;--line:#2c2839;--card:#1c1928;--coral:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto}
+.top{background:linear-gradient(170deg,var(--dusk) 0%,var(--dusk2) 70%,#6a3f57 100%);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2rem);padding-bottom:28px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+.meta{color:#d8cfe9;margin:0 0 20px}
+.must{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.m{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 16px}
+.m b{display:block;font-size:30px;color:var(--amber);line-height:1}
+.m h3{margin:6px 0 4px;font-size:17px}
+.m p{margin:0;color:#ddd5ec;font-size:14.5px}
+.mustlab{font-weight:700;margin:0 0 10px;color:var(--amber)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 8px}
+.bar button{font:inherit;font-size:14px;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bar button:hover{border-color:var(--amber)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:16px 18px;font-size:19px;font-weight:700}
+summary::-webkit-details-marker{display:none}
+summary .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;background:var(--dusk);color:#fff}
+summary .cnt{font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
+summary .ch{transition:transform .2s;color:var(--mute)}
+details[open] summary .ch{transform:rotate(180deg)}
+.sec-note{margin:0;padding:0 18px 6px;color:var(--mute);font-size:15px}
+ul.items{list-style:none;margin:0;padding:0 8px 10px}
+.it{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:12px 10px;border-top:1px solid var(--line);align-items:start}
+.it input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--amber);cursor:pointer}
+.it h4{margin:0;font-size:16.5px;line-height:1.35}
+.it p{margin:3px 0 0;color:var(--mute);font-size:15px}
+.it.done h4,.it.done p{text-decoration:line-through;opacity:.55}
+.est{font-size:13.5px;white-space:nowrap;padding:2px 9px;border-radius:12px;background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--ink)}
+.flag{display:inline-block;font-size:13px;font-weight:700;color:var(--coral);margin-inline-start:6px}
+.tag{display:inline-block;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 7px;margin-inline-start:6px}
+.foot{color:var(--mute);font-size:14px;padding-block:18px 40px}
+@media(max-width:640px){.must{grid-template-columns:minmax(0,1fr)}.m{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center}.m b{grid-row:span 2;font-size:26px}.m h3{margin:0}summary{font-size:17px;padding:14px}}
+@media (prefers-reduced-motion:reduce){summary .ch{transition:none}}
+</style>
+
+<div dir="rtl" lang="he">
+<header class="top pad"><div class="wrap">
+<h1>דוח ערב, יום ה׳ D.M (דוגמה)</h1>
+<p class="meta">נכון ל-HH:MM · N פריטים פתוחים · קריאה בלבד, לא שיניתי כלום</p>
+<p class="mustlab">3 החובה למחר</p>
+<div class="must">
+<div class="m"><b>1</b><h3>לשלוח אישור לעבודה</h3><p>באיחור מאתמול. מהמחשב, לפני היציאה.</p></div>
+<div class="m"><b>2</b><h3>חברת האשראי</h3><p>שובר שעלול לפוג.</p></div>
+<div class="m"><b>3</b><h3>מונה המים</h3><p>צילום עכשיו ומחר באותה שעה.</p></div>
+</div>
+</div></header>
+
+<main class="pad"><div class="wrap">
+<div class="bar"><button id="openAll" type="button">פתח הכול</button><button id="closeAll" type="button">קפל הכול</button><button id="reset" type="button">נקה סימונים</button></div>
+<div id="secs"></div>
+<p class="foot">הסימונים נשמרים רק בדפדפן הזה ולא משנים כלום באפליקציה. כדי לסמן בוצע באמת, סמן באפליקציה. נתוני דוגמה בלבד.</p>
+</div></main>
+</div>
+
+<script>
+{
+// EXAMPLE DATA ONLY. The evening run fills this array from the owner's vault and publishes the page privately.
+// Item: [title, first concrete step, estimate, flag "money" | "deadline" | ""]
+const S = [
+ { id: "tonight", ic: "1", t: "הערב (עד 22:00)", open: true, note: "לפי הסדר. אחרי 22:00 שעות שקט.", items: [
+  ["⚡ להזמין מזון לחיית המחמד", "להיכנס לאתר החנות ולהזמין משלוח למחר.", "5 דק'", ""],
+  ["לשלוח טופס לוועד", "לפתוח מייל, לצרף ולשלוח. לפני 22:00.", "5 דק'", "deadline"],
+  ["★ לתכנן פרויקט על נייר", "דף אחד, שלוש עמודות: מה / למה / צעד ראשון.", "15 דק'", ""]]},
+ { id: "morning", ic: "2", t: "מחר בבוקר (05:00–07:00)", open: true, note: "אחרי המקלחת.", items: [
+  ["לשלוח אישור לעבודה", "היה צריך לצאת אתמול. מהמחשב, לפני היציאה.", "5 דק'", "deadline"],
+  ["אימון קצר", "10 דקות.", "10 דק'", ""]]},
+ { id: "day", ic: "3", t: "מחר במהלך היום", open: false, note: "", items: [
+  ["להתקשר לחברת האשראי", "לבקש את השירות לכרטיסי מתנה ולברר תוקף שובר.", "15 דק'", "money"]]},
+ { id: "week", ic: "4", t: "השבוע", open: false, note: "", items: [
+  ["נזילה בבית", "לצלם את מונה המים הערב ומחר באותה שעה; אחר כך אינסטלטור.", "10 דק'", "money"],
+  ["לבדוק מנוי שמתחדש", "לבדוק תאריך חידוש ולבטל חידוש אוטומטי אם לא צריך.", "10 דק'", "money"]]},
+ { id: "release", ic: "5", t: "אפשר לשחרר", open: false, note: "דברים שכבר נעשו או עבר זמנם.", items: [
+  ["הערות שכבר טופלו", "במסך \"לקלוד\": \"טופל\" על כל אחת.", "5 דק'", ""]]}];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const KEY = "evening-YYYY-MM-DD";
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+const flag = f => f === "money" ? '<span class="flag">💰 עולה כסף</span>' : f === "deadline" ? '<span class="flag">⏰ מועד</span>' : "";
+const box = document.getElementById("secs");
+box.innerHTML = S.map(s => `<details id="${s.id}"${s.open ? " open" : ""}><summary><span class="ic">${s.ic}</span><span>${esc(s.t)}</span><span class="cnt" data-c="${s.id}"></span><span class="ch">⌄</span></summary>${s.note ? `<p class="sec-note">${esc(s.note)}</p>` : ""}<ul class="items">${s.items.map((it, i) => { const k = s.id + i; return `<li class="it${done[k] ? " done" : ""}"><input type="checkbox" id="c-${k}" data-k="${k}"${done[k] ? " checked" : ""} aria-label="${esc(it[0])}"><label for="c-${k}"><h4>${esc(it[0])}${flag(it[3])}</h4><p>${esc(it[1])}</p></label><span class="est">${esc(it[2])}</span></li>`; }).join("")}</ul></details>`).join("");
+const counts = () => S.forEach(s => { const n = s.items.filter((_, i) => done[s.id + i]).length; box.querySelector(`[data-c="${s.id}"]`).textContent = `${n}/${s.items.length}`; });
+counts();
+box.addEventListener("change", e => { const k = e.target.dataset.k; if (!k) return; if (e.target.checked) done[k] = 1; else delete done[k]; e.target.closest(".it").classList.toggle("done", e.target.checked); save(); counts(); });
+const all = o => box.querySelectorAll("details").forEach(d => d.open = o);
+document.getElementById("openAll").onclick = () => all(true);
+document.getElementById("closeAll").onclick = () => all(false);
+document.getElementById("reset").onclick = () => { done = {}; save(); box.querySelectorAll("input").forEach(i => { i.checked = false; i.closest(".it").classList.remove("done"); }); counts(); };
+}
+</script>
