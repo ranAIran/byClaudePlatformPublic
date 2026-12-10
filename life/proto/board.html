@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Board preview</title>
+<!-- Preview only (example data). ?mode=cat | ?mode=time ; the 2D management board for all items. -->
+<style>
+:root{--ink:#fff;--muted:#ddd6ea;--panel:#1d1830;--panel2:#262040;--bg:#120f1f;--gold:#ffcc3d;--gold2:#ff9a10;--bad:#ff5c4d;--soon:#ffcc3d;--ok:#3ee88a;--line:#352d52}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",Arial,sans-serif}
+.app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100%}
+.sw{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;padding:18px 12px 6px;align-items:center}
+.sw .lab{color:var(--muted);font-size:13px;font-weight:700;padding-inline-end:4px}
+.sw button{font:inherit;font-weight:700;padding:9px 0;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.sw button.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1a00;border-color:#b86e00}
+.bar{display:flex;gap:8px;align-items:center;padding:4px 12px 8px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:3px}
+.seg b{padding:6px 14px;border-radius:16px;font-size:14px;color:var(--muted)}
+.seg b.on{background:#3a3160;color:#fff}
+.chip{font-size:13px;padding:5px 11px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--muted);white-space:nowrap}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.sum{margin-inline-start:auto;color:var(--muted);font-size:13px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:10px;padding:4px 12px 90px;overflow-x:auto;scroll-snap-type:x mandatory}
+.col{scroll-snap-align:start;background:var(--panel);border-radius:16px;display:flex;flex-direction:column;border-top:5px solid var(--c);max-height:100%;min-height:0}
+.col.drop{outline:2px dashed var(--gold);outline-offset:-2px;background:#2a2346}
+.ch{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.ch .ic{width:28px;height:28px;border-radius:9px;background:var(--c);display:grid;place-items:center;font-size:16px;color:#1b1530}
+.ch h3{margin:0;font-size:16px;flex:1}
+.ch .n{font-size:13px;color:var(--muted)}
+.ch .late{font-size:12px;font-weight:800;color:#fff;background:var(--bad);border-radius:10px;padding:1px 7px}
+.list{padding:4px 8px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.card{position:relative;background:var(--panel2);border-radius:12px;padding:9px 10px 8px 10px;border-inline-start:4px solid var(--c);box-shadow:0 1px 0 #0006}
+.card.big{padding-block:13px}
+.card.sm{padding-block:6px}
+.card.late{background:linear-gradient(90deg,#3d2030,var(--panel2) 60%)}
+.card.sel{outline:2px solid var(--gold)}
+.card.drag{transform:rotate(-3deg) scale(1.04);box-shadow:0 14px 30px #000a;z-index:3;opacity:.96}
+.card.ghost{opacity:.25;border-style:dashed}
+.t{font-weight:700;font-size:15px;display:flex;gap:6px;align-items:flex-start}
+.t .pr{color:var(--gold)}
+.ind{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.i{font-size:12px;padding:1px 7px;border-radius:9px;background:#ffffff14;color:var(--muted);white-space:nowrap}
+.i.bad{background:#ff5c4d33;color:#ff9c92;font-weight:700}
+.i.soon{background:#ffcc3d2a;color:var(--gold)}
+.i.money{background:#3ee88a22;color:var(--ok)}
+.i.act{background:#6f9cf033;color:#b8cdff;font-weight:700}
+.i.cl{background:#b48cff33;color:#d6c2ff}
+.ring{position:absolute;inset-inline-end:8px;top:8px;width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),#ffffff22 0);display:grid;place-items:center;font-size:10px;font-weight:800}
+.ring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--panel2)}
+.ring span{position:relative;z-index:1}
+.has-ring .t{padding-inline-end:30px}
+.wr{font-size:11.5px;color:#a99fc2;margin-top:4px}
+.sel-bar{position:fixed;inset-inline:12px;bottom:12px;background:#2c2450;border:1px solid var(--gold);border-radius:16px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px #000a}
+.sel-bar b{color:var(--gold);margin-inline-end:4px}
+.sel-bar span{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--panel2)}
+.hint{position:fixed;inset-inline-start:16px;top:auto;bottom:80px;background:#000c;color:#fff;font-size:12.5px;padding:6px 10px;border-radius:10px}
+.tag{position:fixed;inset-inline-start:12px;top:4px;font-size:11px;color:#a99fc2}
+@media(max-width:600px){.board{grid-auto-columns:86%}.sum{display:none}}
+</style>
+<div class="app">
+  <div class="sw">
+    <span class="lab">עיר</span><button>2D</button><button>3D</button>
+    <span class="lab">שביל</span><button class="on" id="b2">2D · לוח</button><button>3D</button>
+  </div>
+  <div class="bar">
+    <div class="seg"><b id="mCat">לפי קטגוריה</b><b id="mTime">לפי זמן</b></div>
+    <span class="chip on">הכול</span><span class="chip">⚡ דחוף</span><span class="chip">💰 כסף</span><span class="chip">📞 להתקשר</span><span class="chip">✦ לקלוד</span>
+    <span class="sum" id="sum"></span>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+<div class="sel-bar"><b>2 נבחרו</b><span>📅 היום</span><span>📅 מחר</span><span>📍 לקטגוריה…</span><span>🔗 קשר יחד</span><span>✓ בוצע</span></div>
+<div class="tag">הדמיה · נתוני דוגמה</div>
+<script>
+{
+const COL = { bag: "#c9b8ff", home: "#ffc94d", work: "#b48cff", health: "#4ee08a", family: "#ff8fb1", paperwork: "#7ad1ff", shopping: "#ff9f6b", money: "#f2c14e", studies: "#6f9cf0" };
+const PL = { bag: ["🎒", "התיק"], paperwork: ["🏛", "בירוקרטיה"], money: ["₪", "כסף"], home: ["🏠", "בית"], health: ["💪", "בריאות"], family: ["👨‍👩‍👧", "משפחה"], work: ["💼", "עבודה"], studies: ["📘", "לימודים"], shopping: ["🛒", "צרכנות"] };
+// [title, place, when: late-n | today | tomorrow | week | none, size s/m/b, flags, steps [done,total] or null, prio]
+const IT = [
+ ["לשלוח אישור נוכחות לעבודה", "work", "late-1", "s", ["deadline"], null, "⚡"],
+ ["להתקשר לחברת האשראי על שובר", "money", "today", "m", ["call:*1234", "money", "exp:3"], [1, 3], "★"],
+ ["לחדש ביטוח רכב", "paperwork", "tomorrow", "m", ["link", "money", "exp:5"], null, ""],
+ ["להזמין מזון לחיית המחמד", "shopping", "today", "s", ["link"], null, "⚡"],
+ ["נזילה במים חמים", "home", "late-4", "b", ["call", "money"], [0, 2], ""],
+ ["אבחון לבית הספר", "studies", "week", "b", ["call", "cl"], [1, 4], "★"],
+ ["אימון 30 דק'", "health", "today", "m", ["rep"], null, ""],
+ ["דרקונים ומבוכים לילדים", "family", "week", "b", ["cl"], [0, 3], ""],
+ ["לקרוא את המדריך מהקישור", "bag", "none", "m", ["link", "cl"], null, ""],
+ ["תמונה · 5.12", "bag", "none", "s", ["photo"], null, ""],
+ ["מתנה לאמא", "family", "week", "m", ["similar"], null, ""],
+ ["לבדוק מצב בנק והלוואות", "money", "week", "b", ["link", "money"], [0, 3], "⚡"],
+ ["קורס קריאה מהירה", "studies", "none", "s", ["rep", "link"], null, ""],
+ ["לסדר את המטבח", "home", "none", "m", [], null, ""],
+ ["שובר סופרפארם", "shopping", "none", "s", ["exp:2", "similar"], null, ""],
+ ["לשלוח תלוש לוועד", "paperwork", "today", "s", ["mail", "deadline"], null, ""]];
+const mode = new URLSearchParams(location.search).get("mode") || "cat";
+document.getElementById(mode === "cat" ? "mCat" : "mTime").classList.add("on");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const whenChip = w => w.startsWith("late") ? `<span class="i bad">🔥 באיחור ${w.split("-")[1]} ימ׳</span>` : w === "today" ? `<span class="i soon">⏰ היום</span>` : w === "tomorrow" ? `<span class="i">מחר</span>` : w === "week" ? `<span class="i">השבוע</span>` : "";
+const fl = f => f.startsWith("call:") ? `<span class="i act">📞 ${f.slice(5)}</span>` : f === "call" ? `<span class="i act">📞 חייג</span>` : f === "link" ? `<span class="i act">🔗 פתח</span>` : f === "mail" ? `<span class="i act">✉ שלח</span>` : f === "money" ? `<span class="i money">💰</span>` : f.startsWith("exp:") ? `<span class="i bad">פג בעוד ${f.slice(4)} ימ׳</span>` : f === "deadline" ? `<span class="i soon">⏳ מועד</span>` : f === "cl" ? `<span class="i cl">✦ לקלוד</span>` : f === "rep" ? `<span class="i">🔁</span>` : f === "photo" ? `<span class="i">🖼</span>` : f === "similar" ? `<span class="i cl">⧉ דומה ל-1</span>` : "";
+const card = (it, k, showPlace, extra = "") => {
+  const [t, p, w, sz, f, st, pr] = it;
+  const ring = st ? `<div class="ring" style="--p:${Math.round(st[0] / st[1] * 100)}"><span>${st[0]}/${st[1]}</span></div>` : "";
+  const place = showPlace ? `<span class="i" style="color:${COL[p]}">${PL[p][0]} ${PL[p][1]}</span>` : "";
+  const sizeTxt = { s: "5 דק'", m: "15 דק'", b: "30+ דק'" }[sz];
+  return `<div class="card ${sz === "b" ? "big" : sz === "s" ? "sm" : ""}${w.startsWith("late") ? " late" : ""}${st ? " has-ring" : ""} ${extra}" style="--c:${COL[p]}">${ring}<div class="t">${pr ? `<span class="pr">${pr}</span>` : ""}<span>${esc(t)}</span></div><div class="ind">${place}${showPlace ? "" : whenChip(w)}${f.map(fl).join("")}<span class="i">${sizeTxt}</span></div></div>`;
+};
+let cols;
+if (mode === "cat") cols = Object.keys(PL).map(p => ({ id: p, ic: PL[p][0], t: PL[p][1], c: COL[p], items: IT.filter(i => i[1] === p).sort((a, b) => (a[2] > b[2] ? 1 : -1)) }));
+else cols = [["late", "🔥", "באיחור", "#ff5c4d"], ["today", "⏰", "היום", "#ffcc3d"], ["tomorrow", "🌅", "מחר", "#ff9f6b"], ["week", "📅", "השבוע", "#6f9cf0"], ["none", "🎒", "בלי תאריך", "#c9b8ff"]].map(([id, ic, t, c]) => ({ id, ic, t, c, items: IT.filter(i => i[2].startsWith(id)) }));
+const late = IT.filter(i => i[2].startsWith("late")).length;
+document.getElementById("sum").textContent = `${IT.length} פתוחים · ${late} באיחור · גרור כרטיס בין עמודות`;
+document.getElementById("board").innerHTML = cols.map((c, ci) => {
+  const lateN = c.items.filter(i => i[2].startsWith("late")).length;
+  const drop = (mode === "cat" && c.id === "home") || (mode === "time" && c.id === "tomorrow");
+  let body = c.items.map((it, k) => {
+    const isDrag = (mode === "cat" && it[0].startsWith("לסדר")) || (mode === "time" && it[0].startsWith("לבדוק מצב"));
+    const sel = it[0].startsWith("מתנה") || it[0].startsWith("שובר");
+    return card(it, k, mode === "time", (isDrag ? "ghost" : "") + (sel ? " sel" : ""));
+  }).join("");
+  if (drop) {
+    const d = mode === "cat" ? IT.find(i => i[0].startsWith("לסדר")) : IT.find(i => i[0].startsWith("לבדוק מצב"));
+    body = card(d, 0, mode === "time", "drag") + body;
+  }
+  return `<section class="col${drop ? " drop" : ""}" style="--c:${c.c}"><div class="ch"><span class="ic">${c.ic}</span><h3>${c.t}</h3>${lateN && mode === "cat" ? `<span class="late">${lateN} באיחור</span>` : ""}<span class="n">${c.items.length}</span></div><div class="list">${body || '<div class="wr" style="padding:10px">ריק. גרור לכאן.</div>'}</div></section>`;
+}).join("");
+}
+</script>
