@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מפת המסכים</title>
+<meta name="claude:search" content="מפת מסכים של אפליקציית Life Archipelago: איך עוברים בין קלט מהיר, העיר 2D ו-3D, השביל, הלוח, היום, התיק, היעדים, העורך והתפריט, כולל כניסות מהטלפון. תרשים זרימה עם קופסאות וחצים.">
+<style>
+:root{--bg:#120f1f;--ink:#fff;--mute:#cfc6e4}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif;padding:24px max(4vw,16px) 40px}
+h1{font-size:clamp(26px,4vw,38px);margin:0 0 6px}
+p{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.k{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute);margin-bottom:12px}
+.k i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px}
+.wrap{overflow-x:auto;background:#1b1630;border-radius:14px;padding:12px}
+.mermaid{min-width:900px;direction:ltr}
+</style>
+<h1>מפת המסכים</h1>
+<p>מאיפה מגיעים לכל מסך. החצים הם הכפתורים. זהב = המסכים הראשיים, סגול = גיליונות שנפתחים מעל, מקווקו = בהדמיה ועוד לא בנוי, ירוק = כניסות מהטלפון.</p>
+<div class="k"><span><i style="background:#e8a21a"></i>מסך ראשי</span><span><i style="background:#4a3a7a"></i>גיליון / חלון</span><span><i style="background:#2f6d4a"></i>כניסה מהטלפון</span><span><i style="border:2px dashed #ffcc3d"></i>מתוכנן (הדמיה)</span></div>
+<div class="wrap"><pre class="mermaid">
+flowchart LR
+  classDef main fill:#e8a21a,stroke:#b86e00,color:#2a1a00,font-weight:bold
+  classDef sheet fill:#4a3a7a,stroke:#8f7bd0,color:#fff
+  classDef phone fill:#2f6d4a,stroke:#5fe09a,color:#fff
+  classDef plan fill:#1b1630,stroke:#ffcc3d,stroke-dasharray:6 4,color:#ffcc3d
+
+  splash([פתיחה · גרסה]) --> QC
+  QC["קלט מהיר<br/>תיבה · מיקרופון · צילום · תמונות · סריקה · שמור<br/>שורת 'עכשיו' · כרטיס 'נשמר לאן'"]:::main
+  QC -- "לעיר" --> C2
+  QC -- "⋯" --> MENU
+  QC -- "עכשיו ▸ הקשה" --> NOW[כרטיס עכשיו<br/>התחל · בוצע · אחר כך · החלקה]:::sheet
+  QC -. "הדמיה" .-> QCE[קלט באליפסה<br/>פלחים סביב]:::plan
+
+  C2["עיר 2D<br/>כרטיס לכל קטגוריה · פס היום"]:::main
+  C2 -- "3D" --> C3["עיר 3D<br/>מחוזות · הליכה · מטבעות"]:::main
+  C3 -- "2D" --> C2
+  C2 -- "🛤 שביל" --> PATH["שביל 3D<br/>שלטים · לשונית אבנים · שולחן"]:::main
+  C2 -. "הדמיה" .-> BOARD[לוח 2D<br/>לפי קטגוריה / לפי זמן · גרירה]:::plan
+  C2 & C3 & PATH -- "✚ חזרה לקלט" --> QC
+  C2 -- "מקום · הימים שלי" --> HERE[איפה אני · אנרגיה<br/>עורך תוכנית היום]:::sheet
+
+  C2 & C3 -- "קטגוריה" --> CAT[רשימת קטגוריה<br/>פתוחים · 🔁 שוטף · ✓ בוצעו]:::sheet
+  C2 -- "התיק" --> BAG[התיק<br/>לפי מקום · מיין 10]:::sheet
+  BAG --> TRI[מיין 10<br/>פריט אחד בכל פעם]:::sheet
+  C2 -- "היום" --> TODAY[היום<br/>באיחור · היום · שוטף · השבוע]:::sheet
+  C2 -- "⚑ יעדים" --> GOALS[לוח יעדים]:::sheet
+  GOALS --> GPLAN[תכנון אחורה · שאלות תקיעה]:::sheet
+  GOALS --> GMAP[מה משרת מה<br/>יעדים ↔ משימות]:::sheet
+
+  CAT & BAG & TODAY & GOALS & PATH & NOW --> ED["עורך פריט<br/>תאריך · שעה · תזכורת · עדיפות · צעדים · תמונות · ✦"]:::sheet
+
+  MENU[תפריט ⋯]:::sheet --> CL[לקלוד<br/>פריטי ✦ · קלוד מציע: קבל/דחה]:::sheet
+  MENU --> SYNC[סנכרון ומכשירים<br/>צירוף · אישור קלוד · שחזור]:::sheet
+  MENU --> LOG[יומן פעולות · קלט גולמי]:::sheet
+  MENU --> DONE[בוצעו לאחרונה ↩]:::sheet
+  MENU --> MISC[קטגוריות · צבעים · גרפיקה · שפה<br/>הורדת הכול ZIP · עדכונים · משוב · אודות · קוד ב-GitHub · שיחת Claude]:::sheet
+
+  SHARE([שיתוף תמונה/טקסט]):::phone --> QC
+  WID([ווידג'ט · אריח · קיצורי דרך]):::phone --> QC
+  LINK([קישור lifearchipelago://]):::phone --> QC
+  NOTIF([התראה · שעון מעורר]):::phone --> ED
+</pre></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>try{mermaid.initialize({startOnLoad:true,theme:"dark",flowchart:{curve:"basis"}})}catch(e){}</script>
