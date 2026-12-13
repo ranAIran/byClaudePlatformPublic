@@ -73,13 +73,20 @@ export function createPath({ rtl = true } = {}) {
   const postM = std({ color: "#3a2f28", roughness: 0.6, metalness: 0.2 });
   let stations = [], stationGroup = new THREE.Group(); scene.add(stationGroup);
   const stopsFor = (n) => Array.from({ length: n }, (_, i) => 0.1 + (n === 1 ? 0 : (i * 0.78) / (n - 1)));
-  const signTex = (s) => canvasTex(512, 256, (x, w, h) => {
+  const MK = { bad: ["#c62f22", "#fff"], soon: ["#e09a00", "#2a1a00"], money: ["#1f9a55", "#fff"], act: ["#2f5fd0", "#fff"], cl: ["#7446c9", "#fff"], "": ["#5a5f78", "#fff"] };
+  const signTex = (s) => canvasTex(512, 320, (x, w, h) => {
     x.fillStyle = s.now ? "#fff6dc" : "#fbf4e8"; x.beginPath(); x.roundRect(6, 6, w - 12, h - 12, 28); x.fill();
     x.fillStyle = s.color; x.fillRect(6, 6, w - 12, 22);
     x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; const tx = rtl ? w - 34 : 34;
-    x.fillStyle = "#1c2033"; x.font = "bold 50px Rubik, system-ui, sans-serif"; x.fillText(fitText(x, s.title, w - 70), tx, 110);
-    x.font = "600 38px Rubik, system-ui, sans-serif"; x.fillStyle = s.late ? "#c0392b" : s.now ? "#b26a00" : "#5a6488"; x.fillText(fitText(x, s.when, w - 110), tx, 186);
-    if (s.now) { x.fillStyle = "#1c2033"; x.font = "bold 44px sans-serif"; x.textAlign = rtl ? "left" : "right"; x.fillText("▶", rtl ? 36 : w - 36, 186); }
+    x.fillStyle = "#1c2033"; x.font = "bold 50px Rubik, system-ui, sans-serif"; x.fillText(fitText(x, s.title, w - 70), tx, 100);
+    x.font = "600 38px Rubik, system-ui, sans-serif"; x.fillStyle = s.late ? "#c0392b" : s.now ? "#b26a00" : "#5a6488"; x.fillText(fitText(x, s.when, w - 110), tx, 168);
+    if (s.now) { x.fillStyle = "#1c2033"; x.font = "bold 44px sans-serif"; x.textAlign = rtl ? "left" : "right"; x.fillText("▶", rtl ? 36 : w - 36, 168); }
+    // R108 · the same marks as on the board's cards: chips along the bottom (📞 number, ⏳, 💰, ✦…)
+    x.font = "bold 34px Rubik, system-ui, sans-serif"; x.textAlign = "left"; x.direction = "ltr";
+    const fit = []; let used = 0; // the chips that fit, in order of importance; laid out from the reading side
+    for (const m of s.marks || []) { const cw = x.measureText(m.text).width + 30; if (used + cw <= w - 56) { fit.push({ ...m, w: cw }); used += cw + 10; } }
+    let cx = rtl ? w - 28 : 28;
+    for (const c of fit) { const [bg, fg] = MK[c.cls] || MK[""]; const left = rtl ? cx - c.w : cx; x.fillStyle = bg; x.beginPath(); x.roundRect(left, 210, c.w, 56, 28); x.fill(); x.fillStyle = fg; x.fillText(c.text, left + 15, 250); cx += rtl ? -(c.w + 10) : c.w + 10; }
   });
   const pulse = [];
   function setStations(list) {
@@ -91,9 +98,9 @@ export function createPath({ rtl = true } = {}) {
       const g = new THREE.Group(); g.position.set(p.x + n.x * side * 1.75, 0, p.z + n.z * side * 1.75); g.rotation.y = Math.atan2(d.x, d.z) + Math.PI + side * 0.35; stationGroup.add(g);
       g.add(at(mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.1, 10), postM), 0, 1.05, 0));
       const tex = signTex(s), face = std({ map: tex, roughness: 0.6, emissive: new THREE.Color(s.now ? "#ffcf70" : "#ffe9c8"), emissiveMap: tex, emissiveIntensity: s.now ? 0.55 : 0.28 });
-      const board = mesh(new THREE.BoxGeometry(1.9, 0.95, 0.07), [postM, postM, postM, postM, face, postM]); board.userData.station = s.id; g.add(at(board, 0, 1.75, 0.06));
+      const board = mesh(new THREE.BoxGeometry(1.9, 1.19, 0.07), [postM, postM, postM, postM, face, postM]); board.userData.station = s.id; g.add(at(board, 0, 1.82, 0.06));
       if (s.now) g.scale.setScalar(1.2);
-      const lamp = at(new THREE.Mesh(new THREE.SphereGeometry(s.now ? 0.17 : 0.11, 16, 12), std({ color: "#fff", emissive: new THREE.Color(s.color), emissiveIntensity: s.now ? 3 : 2 })), 0, 2.35, 0); g.add(lamp);
+      const lamp = at(new THREE.Mesh(new THREE.SphereGeometry(s.now ? 0.17 : 0.11, 16, 12), std({ color: "#fff", emissive: new THREE.Color(s.color), emissiveIntensity: s.now ? 3 : 2 })), 0, 2.55, 0); g.add(lamp);
       const ring = at(new THREE.Mesh(new THREE.TorusGeometry(s.now ? 0.75 : 0.5, 0.05, 8, 40), std({ color: s.color, emissive: new THREE.Color(s.color), emissiveIntensity: s.now ? 2.4 : 1.2 })), p.x, 0.11, p.z); ring.rotation.x = Math.PI / 2; stationGroup.add(ring);
       if (s.now) pulse.push({ ring, lamp });
       return { ...s, t, board };
@@ -172,5 +179,5 @@ export function createPath({ rtl = true } = {}) {
   }
   return { scene, cam, resize, frame, setStations, setStones, walk, goTo, focused, pick, startDrag, dragTo, endDrag, nearDesk,
     get mode() { return mode; }, set mode(m) { mode = m; }, get s() { return s; }, dragging: () => !!drag,
-    count: () => ({ stations: stations.length, stones: stones.length, table: tableId }) };
+    count: () => ({ stations: stations.length, stones: stones.length, table: tableId, signs: stations.map((x) => (x.marks || []).map((m) => m.text)) }) };
 }

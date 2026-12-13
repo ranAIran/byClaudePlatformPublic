@@ -4,6 +4,11 @@
 export const LANGS = { en: "English", he: "עברית" };
 
 const en = {
+  sw_city: "City", sw_path: "Path", sw_board: "2D · board", bd_aria: "Board", bd_time: "By time", bd_cat: "By category", bd_all: "All", bd_urgent: "⚡ Urgent", bd_money: "💰 Money", bd_call: "📞 Call", bd_claude: "✦ Claude",
+  bd_late: "Late", bd_today: "Today", bd_tomorrow: "Tomorrow", bd_week: "This week", bd_later: "Later", bd_none: "No date", bd_sum: "{n} open · {l} late · drag a card between columns", bd_lateN: "{n} late", bd_empty: "Empty. Drag here.",
+  mk_late: "🔥 {n}d late", mk_late1: "🔥 1 day late", mk_today: "⏰ today", mk_todayAt: "⏰ {t}", mk_deadline: "⏳ deadline", mk_expires: "expires in {n}d", mk_expires0: "expires today", mk_call: "📞 call", mk_link: "🔗 open", mk_mail: "✉ write", mk_visit: "🗺 visit", mk_similar: "⧉ like {n}", mk_claude: "✦ Claude", mk_min: "{n} min",
+  bd_moved: "Moved: {t} → {c}", bd_selN: "{n} selected", bd_selPlace: "📍 To a category…", bd_selLink: "🔗 Link together", bd_selDone: "✓ Done", bd_selClear: "✕", bd_selToday: "📅 Today", bd_selTom: "📅 Tomorrow", bd_doneN: "{n} done", bd_placeQ: "Move {n} to…", bd_linked: "Linked: they show as similar", bd_hold: "Hold a card to select several",
+  qc_speak: "Speak", qc_toCityW: "To the city", qc_marks: "Mark", qc_marksQ: "Mark the next save as…", ac_call: "Call", ac_visit: "Map", ac_mail: "Write", ac_step: "First step: {t}",
   dp_edit: "My days…", dp_menu: "My days…", dp_k_work: "Work", dp_k_evening: "Evening", dp_k_errands: "Errands", dp_k_rest: "Health & rest", dp_k_family: "Family & rest",
   dp_offToday: "Day off: no focus today", dp_none: "No plan for today", dp_now: "now: {b}", dp_title: "My days", dp_sub: "Each day is made of blocks. Every morning you get the day from this template, and can change it for that day.",
   dp_todayT: "Today only", dp_todaySub: "Changes here hold for today; the template stays as it is.", dp_dull: "Not interesting: the city doesn't focus on it (e.g. work)", dp_add: "Add a block", dp_copy: "Use {d} for Sun–Thu", dp_copied: "Copied to Sun–Thu (save to keep)", dp_bad: "Blocks must not overlap, and each must end after it starts",
@@ -109,6 +114,11 @@ const en = {
 };
 
 const he = {
+  sw_city: "עיר", sw_path: "שביל", sw_board: "2D · לוח", bd_aria: "לוח", bd_time: "לפי זמן", bd_cat: "לפי קטגוריה", bd_all: "הכול", bd_urgent: "⚡ דחוף", bd_money: "💰 כסף", bd_call: "📞 להתקשר", bd_claude: "✦ לקלוד",
+  bd_late: "באיחור", bd_today: "היום", bd_tomorrow: "מחר", bd_week: "השבוע", bd_later: "אחר כך", bd_none: "בלי תאריך", bd_sum: "{n} פתוחים · {l} באיחור · גרור כרטיס בין עמודות", bd_lateN: "{n} באיחור", bd_empty: "ריק. גרור לכאן.",
+  mk_late: "🔥 באיחור {n} ימ׳", mk_late1: "🔥 באיחור יום", mk_today: "⏰ היום", mk_todayAt: "⏰ {t}", mk_deadline: "⏳ מועד", mk_expires: "פג בעוד {n} ימ׳", mk_expires0: "פג היום", mk_call: "📞 חייג", mk_link: "🔗 פתח", mk_mail: "✉ שלח", mk_visit: "🗺 ניווט", mk_similar: "⧉ דומה ל-{n}", mk_claude: "✦ לקלוד", mk_min: "{n} דק׳",
+  bd_moved: "הועבר: {t} ← {c}", bd_selN: "{n} נבחרו", bd_selPlace: "📍 לקטגוריה…", bd_selLink: "🔗 קשר יחד", bd_selDone: "✓ בוצע", bd_selClear: "✕", bd_selToday: "📅 היום", bd_selTom: "📅 מחר", bd_doneN: "{n} בוצעו", bd_placeQ: "להעביר {n} אל…", bd_linked: "קושרו: יופיעו כדומים", bd_hold: "לחיצה ארוכה על כרטיס בוחרת כמה",
+  qc_speak: "דבר", qc_toCityW: "לעיר", qc_marks: "סימון", qc_marksQ: "לסמן את השמירה הבאה כ…", ac_call: "חייג", ac_visit: "מפה", ac_mail: "כתוב", ac_step: "צעד ראשון: {t}",
   dp_edit: "הימים שלי…", dp_menu: "הימים שלי…", dp_k_work: "עבודה", dp_k_evening: "ערב", dp_k_errands: "סידורים", dp_k_rest: "בריאות ומנוחה", dp_k_family: "משפחה ומנוחה",
   dp_offToday: "יום חופש: אין מוקד היום", dp_none: "אין תוכנית להיום", dp_now: "עכשיו: {b}", dp_title: "הימים שלי", dp_sub: "כל יום בנוי מבלוקים. כל בוקר תקבל את היום מהתבנית, ואפשר לשנות אותו לאותו יום.",
   dp_todayT: "רק להיום", dp_todaySub: "שינויים כאן תקפים להיום בלבד; התבנית נשארת כמו שהיא.", dp_dull: "לא מעניין: העיר לא תתמקד בו (למשל עבודה)", dp_add: "הוספת בלוק", dp_copy: "להחיל את יום {d} על א׳–ה׳", dp_copied: "הועתק לא׳–ה׳ (לשמור כדי לקבע)", dp_bad: "בלוקים לא יכולים לחפוף, וכל בלוק חייב להסתיים אחרי שהוא מתחיל",

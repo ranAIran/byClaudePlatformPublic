@@ -481,7 +481,7 @@ html[data-theme="faded"] .item .t .ulink{color:#1f6fb8}
 
 /* R95 · quick capture first, 2D city, 3D only on demand */
 body:not(.scr-c3) #viewCtl,body:not(.scr-c3) #dock,body:not(.scr-c3) #hint,body:not(.scr-c3) #labels,body:not(.scr-c3) #back,body.scr-qc #quests{display:none!important}
-body.scr-c3 #qc,body.scr-c3 #city2d{display:none!important}
+body.scr-c3 #qc,body.scr-c3 #city2d,body.scr-c3 #boardScr{display:none!important}
 .scr{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:calc(var(--hudH,84px) + 6px) 14px calc(84px + var(--bot));background:radial-gradient(120% 60% at 50% 0%,#2c2452,#14111c 62%)}
 html[data-theme="faded"] .scr{background:linear-gradient(180deg,#5d62a8 0%,#8f6e9e 55%,#b9839a 100%)}
 .scr[hidden]{display:none}
@@ -514,7 +514,7 @@ body.qc-typing .qcpri{height:48px}
 #qcSave svg{width:24px;height:24px}
 #qcSave small{font-weight:600;font-size:13px;opacity:.75}
 #qcSave:disabled{filter:saturate(.4) brightness(.8)}
-body.scr-qc #toast,body.scr-c2 #toast{top:calc(8px + var(--top));max-width:calc(100vw - 24px)}
+body.scr-qc #toast,body.scr-c2 #toast,body.scr-board #toast{top:calc(8px + var(--top));max-width:calc(100vw - 24px)}
 .item .wr{font-size:11.5px;color:var(--faint);margin-top:2px;cursor:pointer}
 /* R98 · a big Undo, the bag in groups, the after-save card, Sort 10 */
 #toast.big{white-space:normal;display:flex;align-items:center;gap:10px;padding:12px 12px 14px 18px;border-radius:18px;border:2px solid #ffc94d;font-size:15px;max-width:calc(100vw - 24px);width:max-content;overflow:hidden}
@@ -590,7 +590,7 @@ body.scr-qc:not(.qc-typing) #toast{top:auto;bottom:calc(12px + var(--bot))}
 #backQc{display:none;position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--bot));align-items:center;gap:9px;padding:13px 24px 13px 18px;border-radius:999px;border:0;background:radial-gradient(circle at 35% 30%,#ffe9a6,#ffb22e 60%,#e0800c);color:#3b2500;font:inherit;font-size:17px;font-weight:800;white-space:nowrap;box-shadow:0 0 0 8px rgba(255,201,77,.14),0 12px 30px rgba(0,0,0,.45)}
 #backQc svg{width:24px;height:24px}
 #backQc:active{transform:translateX(-50%) scale(.96)}
-body.scr-c2 #backQc,body.scr-c3 #backQc{display:flex}
+body.scr-c2 #backQc,body.scr-c3 #backQc,body.scr-board #backQc{display:flex}
 body.scr-c3 #backQc{left:var(--side);transform:none;bottom:calc(132px + var(--bot))}
 body.scr-c3 #backQc:active{transform:scale(.96)}
 body.qc-typing #qcTop{display:none}
@@ -636,9 +636,61 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
 .blk input[type=text]{flex:1;min-width:110px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:4px 2px;outline:none}
 .blk .ds{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} .blk .ds button{border-radius:999px;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:12px} .blk .ds button.on{color:#10131c;font-weight:700;border-color:transparent}
 .blk label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:7px} .blk .x{margin-inline-start:auto;background:none;border:0;color:var(--muted);font-size:18px}
-#c2seg{display:flex;gap:6px;flex:none}
-#c2seg button{flex:1;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--muted);font:inherit;font-size:13px}
-#c2seg button.on{background:#ffc94d;border-color:#ffc94d;color:#3b2500;font-weight:700}
+/* R106 · two rows, two buttons each: City 2D | 3D, Path 2D · board | 3D (same switcher on the 2D city and on the board) */
+.scrsw{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center;flex:none}
+.scrsw .lab{color:var(--muted);font-size:13px;font-weight:700;padding-inline-end:2px}
+.scrsw button{min-height:40px;padding:6px 4px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--ink);font:inherit;font-size:14.5px;font-weight:700}
+.scrsw button.on{background:linear-gradient(180deg,var(--gold),var(--gold-2));color:#2a1a00;border-color:var(--gold-edge)}
+/* R107 · the 2D board */
+#boardScr{padding-left:10px;padding-right:10px;padding-bottom:calc(70px + var(--bot))}
+.bdbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0 6px;flex:none}
+.bdseg{display:inline-flex;background:var(--well);border:1px solid var(--line);border-radius:20px;padding:3px}
+.bdseg button{padding:6px 13px;border-radius:16px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700}
+.bdseg button.on{background:#3a3160;color:#fff}
+.bdf{display:flex;gap:6px;flex-wrap:wrap}
+.bdf button{font:inherit;font-size:13px;padding:5px 11px;border-radius:14px;border:1px solid var(--line);background:var(--well);color:var(--muted);white-space:nowrap}
+.bdf button.on{border-color:var(--gold);color:var(--gold)}
+#bdSum{margin-inline-start:auto;color:var(--muted);font-size:13px}
+#bdDots{display:none;gap:5px;overflow-x:auto;flex:none;margin-bottom:6px;scrollbar-width:none}
+#bdDots button{flex:none;font:inherit;font-size:12.5px;padding:4px 10px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);white-space:nowrap}
+#bdDots button.on{background:var(--c);color:#1b1530;border-color:transparent;font-weight:800}
+#board{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:4px}
+.bcol{scroll-snap-align:start;background:var(--panel-solid);border-radius:16px;display:flex;flex-direction:column;border-top:5px solid var(--c);min-height:0;border-inline:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bcol.drop{outline:2px dashed var(--gold);outline-offset:-2px;background:#2a2346}
+.bch{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.bch .ic{width:28px;height:28px;border-radius:9px;background:var(--c);display:grid;place-items:center;font-size:16px;color:#1b1530;flex:none}
+.bch .ic svg{width:18px;height:18px}
+.bch h3{margin:0;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bch .n{font-size:13px;color:var(--muted)}
+.bch .late{font-size:12px;font-weight:800;color:#fff;background:var(--bad);border-radius:10px;padding:1px 7px}
+.blist{padding:4px 8px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;min-height:60px}
+.bempty{font-size:12.5px;color:var(--faint);padding:10px}
+.bcard{position:relative;background:var(--well);border-radius:12px;padding:9px 10px 8px;border-inline-start:4px solid var(--c);box-shadow:0 1px 0 #0006;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
+.bcard.big{padding-block:14px 12px;min-height:92px}.bcard.sm{padding-block:6px}
+.bcard.late{background:linear-gradient(90deg,rgba(255,92,77,.22),var(--well) 60%)}
+.bcard.sel{outline:2px solid var(--gold)}
+.bcard.ghost{opacity:.25;border-style:dashed}
+#bdGhost{position:fixed;z-index:20;pointer-events:none;transform:rotate(-3deg) scale(1.04);box-shadow:0 14px 30px #000a;opacity:.96;margin:0}
+.bcard .t{font-weight:700;font-size:15px;display:flex;gap:6px;align-items:flex-start;overflow-wrap:anywhere}
+.bcard .t .pr{color:var(--gold)}
+.bcard.has-ring{padding-inline-end:40px}
+.bcard .ind{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mk{font:inherit;font-size:12px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--muted);white-space:nowrap;border:0;line-height:1.5}
+.mk.bad{background:rgba(255,92,77,.2);color:#ff9c92;font-weight:700}
+.mk.soon{background:rgba(255,204,61,.16);color:var(--gold)}
+.mk.money{background:rgba(62,232,138,.14);color:var(--ok)}
+.mk.act{background:rgba(111,156,240,.25);color:#b8cdff;font-weight:700;cursor:pointer;direction:ltr}
+.mk.act.he{direction:rtl}
+.mk.cl{background:rgba(180,140,255,.2);color:#d6c2ff}
+.bring{position:absolute;inset-inline-end:8px;top:8px;width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),rgba(255,255,255,.14) 0);display:grid;place-items:center;font-size:10px;font-weight:800}
+.bring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#262040}
+.bring span{position:relative;z-index:1}
+#bdSel{position:fixed;z-index:6;inset-inline:12px;bottom:calc(12px + var(--bot));background:#2c2450;border:1px solid var(--gold);border-radius:16px;padding:10px 12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px #000a}
+#bdSel[hidden]{display:none}
+#bdSel b{color:var(--gold);margin-inline-end:4px}
+#bdSel button{font:inherit;font-size:13.5px;padding:7px 11px;border-radius:12px;background:var(--well-2);color:var(--ink);border:0;font-weight:700}
+body:has(#bdSel:not([hidden])) #backQc{display:none!important}
+@media (max-width:600px){#board{grid-auto-columns:88%}#bdSum{display:none}#bdDots{display:flex}}
 #c2grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;overflow:auto;padding:6px 6px 8px}
 .c2d{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:112px;padding:10px 9px 9px;border-radius:18px;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 0 rgba(0,0,0,.28);color:#fff;font:inherit;text-align:start;transition:transform .12s}
 .c2d:active{transform:scale(.96)} .c2d svg{width:26px;height:26px} .c2d b{font-size:14.5px;text-shadow:0 1px 2px rgba(0,0,0,.35)} .c2d small{font-size:11.5px;opacity:.9}
@@ -647,6 +699,44 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
 .c2d[data-state="overdue"]{outline:3px solid #fff;box-shadow:0 0 20px rgba(255,122,107,.55),0 6px 0 rgba(0,0,0,.28)}
 .c2d[data-state="clear"]{opacity:.6;filter:saturate(.6)}
 #c2bag{margin-top:10px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-radius:14px;background:var(--panel-solid);border:1px dashed rgba(255,201,77,.5);color:var(--ink);font:inherit;font-size:14px}
+/* R109 · quick capture as an ellipse: the box in the middle, eight wedges to the screen edges (layout in app.js, layoutQc) */
+#qc.qce{padding:0;overflow:hidden;background:#120f1f}
+#qcWedges{position:absolute;inset:0}
+#qc .wd{position:absolute;left:0;top:0;margin:0;padding:0;border:0;border-radius:0;min-width:0;box-shadow:none;background:var(--wc,#2a2347);color:#fff;font:inherit;cursor:pointer;transition:filter .12s;aspect-ratio:auto;display:block}
+#qc .wd:active{filter:brightness(1.18)}
+#qc .wd[hidden]{display:none}
+#qc .wd .wl{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+#qc .wd .wi{font-size:30px;line-height:1;display:flex;gap:3px}
+#qc .wd .wi svg{width:34px;height:34px}
+#qc #qcSave .wi svg,#qc #qcMic .wi svg{width:46px;height:46px}
+#qc #qcSave{--wc:#e8a21a;color:#2a1a00;text-shadow:none}
+#qc #qcSave:disabled{filter:saturate(.45) brightness(.75)}
+#qc #qcSave small{font-weight:600;font-size:13px;opacity:.8}
+#qc #qcMic{--wc:#b8324a}
+#qc #qcMic.live{animation:wlive 1s ease-in-out infinite}
+@keyframes wlive{50%{filter:brightness(1.35)}}
+#qc #toCity{--wc:#3a2f63} #qc #qcMenu{--wc:#2a2347;width:auto;height:auto} #qc #qcCam{--wc:#2f6d8a;color:#fff} #qc #qcImgs{--wc:#2b5a74;color:#fff} #qc #qcScan{--wc:#2b5a74;color:#fff} #qc #qcMarkW{--wc:#4a3a7a}
+#qc #toCity b{background:var(--bad);color:#fff;border-radius:99px;font-size:12.5px;padding:1px 8px}
+#qc #qcMarkW .wi{font-size:24px} #qc #qcMarkW .wi i{font-style:normal;opacity:.55}
+#qc #qcMarkW .wi i.on{opacity:1;filter:drop-shadow(0 0 6px #fff)}
+#qc #qcMarkW.on{--wc:#6a4fb0}
+#qcGaps{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#qc #qcCard{position:absolute;z-index:2;margin:0;padding:0;min-height:0;flex:none;border-radius:50%;background:#221c3a;border:3px solid #ffcc3d;box-shadow:0 0 0 7px #120f1f,0 12px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#qc #qcText{flex:none;width:78%;height:62%;min-height:0;text-align:center;font-size:19px;font-weight:600;line-height:1.45}
+#qc #qcCount{color:#ffcc3d;font-size:13px;font-weight:700;min-height:18px;flex:none;margin:0}
+#qcMarkOn{font-size:13px;color:#e7c6ff;min-height:18px}
+#qcMarks{position:absolute;z-index:6;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:var(--panel-solid);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.6);min-width:210px}
+#qcMarks[hidden]{display:none}
+#qcMarks .qmq{font-size:13px;color:var(--muted);font-weight:700}
+#qcMarks .qcpri{width:100%;height:50px}
+#qcClaude{border:2px solid #d9a6ffaa;color:#e7c6ff;background:rgba(217,166,255,.08)}
+#qcClaude[aria-pressed="true"]{background:#d9a6ff;color:#2a1640}
+#qc #morning{position:absolute;z-index:4;top:calc(8px + var(--top));left:12px;right:12px;margin:0}
+#qc #qcDone{position:absolute;z-index:5;left:12px;right:12px;width:auto;bottom:calc(12px + var(--bot));max-height:48%;margin:0 auto}
+body.qc-typing #qc #qcDone{display:none} /* R109: while typing only Save and Speak; a toast confirms */
+.chip.act{background:rgba(111,156,240,.22);border-color:rgba(111,156,240,.55);color:#cfdcff;font-weight:700}
+#edActs{display:flex;flex-wrap:wrap;gap:6px}#edActs[hidden]{display:none}
+.edstep .chip.act{flex:none;padding:6px 10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -677,35 +767,46 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
 </div>
 
 <!-- R95 · the first screen: quick capture. The 3D city starts only when the City is opened. -->
-<section id="qc" class="scr" aria-label="Capture" data-i18n-aria="s_capture">
-  <div id="qcTop">
-    <button type="button" id="toCity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6-4v15M9 21V4l6 3v14M15 21V9l6 2v10"/></svg><span data-i18n="nav_toCity">To the city</span><b id="toCityN" hidden></b><i aria-hidden="true">›</i></button>
-    <button type="button" class="hudbtn" id="qcMenu" aria-label="Menu" data-i18n-aria="s_menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-    <div id="nowCard" hidden aria-live="polite"></div>
+<section id="qc" class="scr qce" aria-label="Capture" data-i18n-aria="s_capture">
+  <!-- R109 · the text in an ellipse in the middle; the rest of the screen is cut into eight wedges, one per action (layoutQc in app.js) -->
+  <div id="qcWedges">
+    <button type="button" class="wd" id="toCity" data-w="city"><span class="wl"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6-4v15M9 21V4l6 3v14M15 21V9l6 2v10"/></svg></span><span class="wt"><span data-i18n="qc_toCityW">To the city</span> <b id="toCityN" hidden></b></span></span></button>
+    <button type="button" class="wd" id="qcMenu" data-w="menu" aria-label="Menu" data-i18n-aria="s_menu"><span class="wl"><span class="wi">⋯</span><span class="wt" data-i18n="s_menu">Menu</span></span></button>
+    <button type="button" class="wd" id="qcCam" data-w="cam" aria-label="Photo" data-i18n-aria="s_photo"><span class="wl"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="wt" data-i18n="qc_cam">Photo</span></span></button>
+    <button type="button" class="wd" id="qcImgs" data-w="imgs" aria-label="Images" data-i18n-aria="qc_imgs"><span class="wl"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="15" height="13" rx="2"/><path d="M6 21h15V8M5 16l4-4 3 3 2-2 4 4"/></svg></span><span class="wt" data-i18n="qc_imgs">Images</span></span></button>
+    <button type="button" class="wd" id="qcSave" data-w="save" aria-label="Save to the bag" data-i18n-aria="qc_save"><span class="wl"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="wt"><span data-i18n="qc_saveL">Save</span> <small id="qcSaveN"></small></span></span></button>
+    <button type="button" class="wd" id="qcScan" data-w="scan" aria-label="Scan a document" data-i18n-aria="s_scan"><span class="wl"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10"/></svg></span><span class="wt" data-i18n="qc_scan">Scan</span></span></button>
+    <button type="button" class="wd" id="qcMic" data-w="mic" aria-label="Speak" data-i18n-aria="s_speak"><span class="wl"><span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="wt" data-i18n="qc_speak">Speak</span></span></button>
+    <button type="button" class="wd" id="qcMarkW" data-w="mark" aria-haspopup="true" aria-expanded="false"><span class="wl"><span class="wi"><i data-m="qcUrgent">⚡</i><i data-m="qcImportant">★</i><i data-m="qcClaude">✦</i></span><span class="wt" data-i18n="qc_marks">Mark</span></span></button>
   </div>
-  <div id="morning" hidden></div>
+  <svg id="qcGaps" aria-hidden="true"></svg>
   <div id="qcCard">
+    <span id="qcCount"></span>
     <textarea id="qcText" rows="4" placeholder="What's on your mind? One line = one item." data-i18n-ph="qc_ph" aria-label="Capture" data-i18n-aria="s_capture"></textarea>
-    <div class="qcrow"><button type="button" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button><button type="button" class="qcpri" id="qcUrgent" aria-pressed="false" data-i18n="qc_urgent">⚡ Urgent</button><button type="button" class="qcpri" id="qcImportant" aria-pressed="false" data-i18n="qc_important">★ Important</button><span id="qcCount"></span></div>
+    <span id="qcMarkOn" aria-live="polite"></span>
   </div>
-  <div id="qcSaveRow"><button type="button" id="qcSave" aria-label="Save to the bag" data-i18n-aria="qc_save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span data-i18n="qc_saveL">Save</span><small id="qcSaveN"></small></button></div>
-  <div id="qcPad">
-    <div class="ring"></div>
-    <button type="button" class="qb" id="qcCam" aria-label="Photo" data-i18n-aria="s_photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="ql" data-i18n="qc_cam">Photo</span></button>
-    <button type="button" class="qb" id="qcImgs" aria-label="Images" data-i18n-aria="qc_imgs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="15" height="13" rx="2"/><path d="M6 21h15V8M5 16l4-4 3 3 2-2 4 4"/></svg><span class="ql" data-i18n="qc_imgs">Images</span></button>
-    <button type="button" class="qb" id="qcScan" aria-label="Scan a document" data-i18n-aria="s_scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10"/></svg><span class="ql" data-i18n="qc_scan">Scan</span></button>
-    <button type="button" class="qb" id="qcMic" aria-label="Speak" data-i18n-aria="s_speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="ql" data-i18n="qc_hold">Hold to talk</span></button>
-  </div>
+  <div id="qcMarks" hidden><div class="qmq" data-i18n="qc_marksQ">Mark the next save as…</div><button type="button" class="qcpri" id="qcUrgent" aria-pressed="false" data-i18n="qc_urgent">⚡ Urgent</button><button type="button" class="qcpri" id="qcImportant" aria-pressed="false" data-i18n="qc_important">★ Important</button><button type="button" class="qcpri" id="qcClaude" aria-pressed="false" data-i18n="qc_claude">✦ For Claude</button></div>
+  <div id="morning" hidden></div>
+  <div id="nowCard" hidden aria-live="polite"></div>
   <input type="file" id="qcImgInput" accept="image/*" multiple hidden>
   <div id="qcDone" hidden aria-live="polite"></div>
 </section>
 <section id="city2d" class="scr" hidden aria-label="City">
-  <div id="c2seg"><button type="button" data-cm="2d" data-i18n="c2_2d">2D city · saver</button><button type="button" data-cm="3d" data-i18n="c2_3d">3D city</button><button type="button" id="toPath" data-i18n="c2_path">🛤 Path</button></div>
+  <div id="c2seg" class="scrsw"><span class="lab" data-i18n="sw_city">City</span><button type="button" data-go="c2" data-cm="2d">2D</button><button type="button" data-go="c3" data-cm="3d">3D</button><span class="lab" data-i18n="sw_path">Path</span><button type="button" data-go="board" data-i18n="sw_board">2D · board</button><button type="button" data-go="path" id="toPath">3D</button></div>
   <div class="hererow"><button type="button" id="hereChip"></button><button type="button" class="chip" id="planOpen" data-i18n="dp_edit">My days…</button></div>
   <div class="dayplan" id="dayBar"></div>
   <div id="c2grid"></div>
   <button type="button" id="c2bag"><span id="c2bagT"></span><u data-i18n="c2_open">Open</u></button>
 </section>
+<!-- R107 · the 2D board: every open item as a card, by time or by category; drag between columns -->
+<section id="boardScr" class="scr" hidden aria-label="Board" data-i18n-aria="bd_aria">
+  <div class="scrsw" id="bdSw"><span class="lab" data-i18n="sw_city">City</span><button type="button" data-go="c2">2D</button><button type="button" data-go="c3">3D</button><span class="lab" data-i18n="sw_path">Path</span><button type="button" data-go="board" data-i18n="sw_board">2D · board</button><button type="button" data-go="path">3D</button></div>
+  <div class="bdbar"><div class="bdseg" id="bdMode"><button type="button" data-bm="time" data-i18n="bd_time">By time</button><button type="button" data-bm="cat" data-i18n="bd_cat">By category</button></div>
+    <div class="bdf" id="bdFilt"><button type="button" data-bf="all" data-i18n="bd_all">All</button><button type="button" data-bf="urgent" data-i18n="bd_urgent">⚡ Urgent</button><button type="button" data-bf="money" data-i18n="bd_money">💰 Money</button><button type="button" data-bf="call" data-i18n="bd_call">📞 Call</button><button type="button" data-bf="claude" data-i18n="bd_claude">✦ Claude</button></div><span id="bdSum"></span></div>
+  <div id="bdDots"></div>
+  <div id="board"></div>
+</section>
+<div id="bdSel" hidden></div>
 <!-- The path and the stone pile (9.12): the 3D scene is drawn on the shared canvas; these bars float over it. -->
 <section id="pathScr" class="scr" hidden aria-label="Path" data-i18n-aria="pt_aria">
   <div id="ptTop"><button type="button" id="ptBack" aria-label="Back to the city" data-i18n-aria="pt_back">‹</button>
@@ -822,6 +923,7 @@ body.qc-typing #qcSave,body.qc-typing #qcClaude{height:48px}
     <label class="fld" id="edRepeatRow"><span data-i18n="e_repeats">Repeats</span><select id="edRepeat"><option value="" data-i18n="e_never">Never</option><option value="1:day" data-i18n="r_day">Every day</option><option value="1:week" data-i18n="r_week">Every week</option><option value="2:week" data-i18n="r_2week">Every 2 weeks</option><option value="1:month" data-i18n="r_month">Every month</option><option value="3:month" data-i18n="r_3month">Every 3 months</option><option value="6:month" data-i18n="r_6month">Every 6 months</option><option value="1:year" data-i18n="r_year">Every year</option></select></label>
     <div class="fld" id="edEffortRow"><span data-i18n="e_effort">Effort</span><div id="edEffort" class="row" style="gap:5px" data-v="1"><button type="button" class="chip" data-v="1">1</button><button type="button" class="chip" data-v="2">2</button><button type="button" class="chip" data-v="3">3</button><button type="button" class="chip" data-v="4">4</button><button type="button" class="chip" data-v="5">5</button></div></div>
     <div class="fld" id="edPrioRow"><span data-i18n="e_prio">Priority</span><div class="row" style="gap:8px"><button type="button" class="qcpri" style="height:44px" id="edUrgent" aria-pressed="false" data-i18n="qc_urgent">⚡ Urgent</button><button type="button" class="qcpri" style="height:44px" id="edImportant" aria-pressed="false" data-i18n="qc_important">★ Important</button></div></div>
+    <div class="fld acts" id="edActs" hidden></div>
     <div class="fld" id="edStepsRow"><span data-i18n="e_steps">Steps</span><div id="edSteps"></div><button type="button" class="chip" id="edAddStep" style="justify-self:start" data-i18n="e_addStep">+ Add a step</button></div>
     <label class="fld" id="edUrlRow"><span data-i18n="e_link">Link</span><input id="edUrl" type="url" inputmode="url" placeholder="https://"></label>
     <label class="fld"><span data-i18n="e_notes">Notes</span><textarea id="edNotes" rows="3" dir="auto"></textarea></label>

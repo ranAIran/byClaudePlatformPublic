@@ -45,7 +45,11 @@ export function marksOf(store, n, now = new Date(), { all = null } = {}) {
   const urls = [...new Set([...(n.url ? [n.url] : []), ...urlsIn(text)])];
   if (urls.length) out.push({ k: "link", href: urls[0], n: urls.length });
   if (n.images?.length) out.push({ k: "photo", n: n.images.length });
-  if (all) { const sim = all.filter((x) => x.id !== n.id && similarTo(x.title, n.title)).length; if (sim) out.push({ k: "similar", n: sim }); }
+  if (all) { // ⧉ similar words, or linked together on the board (a shared "with:" tag)
+    const mine = (n.tags || []).filter((x) => x.startsWith("with:"));
+    const sim = all.filter((x) => x.id !== n.id && (similarTo(x.title, n.title) || (x.tags || []).some((g) => mine.includes(g)))).length;
+    if (sim) out.push({ k: "similar", n: sim });
+  }
   if (n.forClaude) out.push({ k: "claude" });
   if (n.routine || n.repeat) out.push({ k: "routine" });
   return out;
@@ -105,7 +109,7 @@ export function dropPatch(store, id, mode, col, now = new Date()) {
 // The same marks for a sign on the 3D path (R108): short texts, at most four.
 export function signMarks(marks) {
   const pick = [], has = (k) => marks.find((m) => m.k === k);
-  for (const k of ["late", "today", "expires", "deadline", "money", "tel", "call", "mail", "visit", "link", "similar", "claude", "routine"]) { const m = has(k); if (m) pick.push(m); }
+  for (const k of ["late", "today", "tel", "call", "mail", "visit", "expires", "deadline", "money", "link", "similar", "claude", "routine"]) { const m = has(k); if (m) pick.push(m); }
   return pick.slice(0, 4);
 }
 

@@ -25,6 +25,8 @@ import { pickQuality, canChooseQuality } from "./core/quality.js";
 import { categories, addCategory, renameCategory, removeCategory } from "./core/categories.js";
 import { isRoutine, splitRoutine } from "./core/routine.js";
 import { createPath, MAX_STONES } from "./path.js";
+import { boardColumns, dropPatch, signMarks, marksOf } from "./core/board.js";
+import { actionsOf, stepFor } from "./core/contact.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
 import { versionLabel, newerBuild, shouldCheck } from "./core/version.js";
@@ -42,7 +44,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.22.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.23.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -260,7 +262,7 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
   const steps = n.steps ? `<div class="steps">${n.steps.map((s, i) => `<button class="step ${s.done ? "on" : ""}" data-act="step" data-id="${n.id}" data-i="${i}"><i></i><span>${esc(s.title)}</span></button>`).join("")}</div>` : "";
   // R86 · addresses in the title are tappable in place; ones in the notes (and the item's own link) get a chip.
   const inTitle = new Set(urlsIn(n.title)), chips = [...new Set([n.url, ...urlsIn(n.notes)].filter((u) => u && !inTitle.has(u)))];
-  const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("");
+  const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("") + (n.done ? "" : actChips(`${n.title}\n${n.notes}`)); // R110 · 📞 ✉ 🗺 from the text
   const claudeMark = n.forClaude && !n.done ? `<span class="clmark" title="${esc(t("cl_title"))}">✦</span>` : ""; // R93
   const prioMark = n.done ? "" : (n.urgent ? `<span class="pmark u" title="${esc(t("now_urgent"))}">⚡</span>` : "") + (n.important ? `<span class="pmark i" title="${esc(t("now_important"))}">★</span>` : ""); // R47
   const rMark = !n.done && isRoutine(n) ? `<span class="pmark r" title="${esc(t("routine"))}">🔁</span>` : "";
@@ -269,6 +271,9 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
   const back = n.done ? `<button class="chip on reopen" data-act="reopen" data-id="${n.id}">↩ ${esc(t("jr_reopen"))}</button>` : ""; // R99
   return `<div class="item ${n.done ? "done" : ""}">${lead}<div class="main"><button class="t" data-act="edit" data-id="${n.id}" aria-label="${esc(t("editX", { t: n.title }))}">${titleHtml}</button>${meta ? `<div class="meta" data-act="edit" data-id="${n.id}">${meta}</div>` : ""}${wr ? `<div class="wr" data-act="edit" data-id="${n.id}">${esc(t("ed_added", { t: wr }))}</div>` : ""}${goalBadges(n, goals)}${steps}${link}${sug}${back}</div><button class="x ghost edit" data-act="edit" data-id="${n.id}" aria-label="${t("edit")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>`;
 }
+// R110 · buttons from the text, no AI: a phone number → 📞 the number, an address → ✉, "call…" → 📞 Call, "visit…" → 🗺 Map.
+function actLabel(a) { return a.kind === "tel" ? "📞 " + a.label : a.kind === "mail" ? "✉ " + a.label : a.kind === "call" ? `📞 ${t("ac_call")}` : `🗺 ${t("ac_visit")}`; }
+function actChips(text) { return actionsOf(text).map((a) => `<button class="chip act" data-act="open" data-url="${esc(a.href)}" dir="auto">${esc(actLabel(a))}</button>`).join(""); }
 // R60 · a task that serves a goal says so; red when missing it has a price.
 function goalBadges(n, goals) {
   if (n.type !== "task" || n.done) return "";
@@ -953,7 +958,16 @@ $("edTitle").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.sh
 $("edTitle").addEventListener("input", () => { const v = $("edTitle").value; if (/[\r\n]/.test(v)) $("edTitle").value = v.replace(/\s*[\r\n]+\s*/g, " "); });
 function setEffort(v) { $("edEffort").dataset.v = v; for (const b of $("edEffort").children) b.classList.toggle("on", +b.dataset.v === v); }
 function renderSteps(list) {
-  $("edSteps").innerHTML = list.map((st, i) => `<div class="edstep" data-from="${st.from ?? ""}"><button type="button" class="ck${st.done ? " on" : ""}" data-act="ckstep" aria-pressed="${!!st.done}" aria-label="${esc(t("stepDone"))}"></button><input value="${esc(st.title)}" aria-label="${t("stepN", { n: i + 1 })}"><button type="button" class="x ghost" data-act="rmstep" aria-label="${t("removeStep")}">✕</button></div>`).join("");
+  $("edSteps").innerHTML = list.map((st, i) => { const a = actionsOf(st.title)[0]; // R110 · a "call…/visit…" step gets its action button
+    return `<div class="edstep" data-from="${st.from ?? ""}"><button type="button" class="ck${st.done ? " on" : ""}" data-act="ckstep" aria-pressed="${!!st.done}" aria-label="${esc(t("stepDone"))}"></button><input value="${esc(st.title)}" aria-label="${t("stepN", { n: i + 1 })}">${a ? `<button type="button" class="chip act" data-act="stepact" data-url="${esc(a.href)}">${esc(a.kind === "tel" || a.kind === "call" ? "📞" : a.kind === "mail" ? "✉" : "🗺")}</button>` : ""}<button type="button" class="x ghost" data-act="rmstep" aria-label="${t("removeStep")}">✕</button></div>`; }).join("");
+  renderEdActs();
+}
+// R110 · in the editor: the item's action buttons, and when it says "call…/visit…" with no steps yet, a one-tap first step.
+function renderEdActs() {
+  const box = $("edActs"); if (!box) return; const text = `${$("edTitle").value}\n${$("edNotes").value}`, st = stepFor($("edTitle").value, lang);
+  const hasStep = readSteps().some((x) => x.title.trim());
+  box.innerHTML = actChips(text) + (st && !hasStep && $("edType").value === "task" ? `<button type="button" class="chip" data-act="addactstep" data-t="${esc(st.title)}">+ ${esc(t("ac_step", { t: st.title }))}</button>` : "");
+  box.hidden = !box.innerHTML;
 }
 function readSteps() { return [...$("edSteps").children].map((r) => ({ from: r.dataset.from === "" ? null : +r.dataset.from, title: r.querySelector("input").value, done: r.querySelector(".ck").classList.contains("on") })); }
 function editorTypeChanged() { const task = $("edType").value === "task"; for (const id of ["edDueRow", "edTimeRow", "edEffortRow", "edStepsRow", "edRepeatRow"]) $(id).hidden = !task; $("edUrlRow").hidden = $("edType").value !== "link" && !$("edUrl").value; }
@@ -963,7 +977,14 @@ $("edRemind").addEventListener("change", () => { $("edAlarmHelp").hidden = $("ed
 $("edEffort").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setEffort(+b.dataset.v); });
 $("edDueChips").addEventListener("click", (e) => { const b = e.target.closest("[data-days]"); if (b) $("edDue").value = b.dataset.days === "" ? "" : isoIn(+b.dataset.days); });
 $("edRoutine").addEventListener("change", () => { if ($("edRoutine").checked && $("edType").value !== "task") { $("edType").value = "task"; editorTypeChanged(); } }); // שוטף is something to do
+$("edActs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "open") bridge.openExternal(b.dataset.url);
+  if (b.dataset.act === "addactstep") renderSteps([...readSteps().filter((x) => x.title.trim()), { from: null, title: b.dataset.t }]);
+});
+for (const id of ["edTitle", "edNotes"]) $(id).addEventListener("input", () => renderEdActs());
 $("edSteps").addEventListener("click", (e) => {
+  const sa = e.target.closest('[data-act="stepact"]'); if (sa) { bridge.openExternal(sa.dataset.url); return; }
   if (e.target.closest('[data-act="rmstep"]')) e.target.closest(".edstep").remove();
   const ck = e.target.closest('[data-act="ckstep"]'); if (ck) { const on = !ck.classList.contains("on"); ck.classList.toggle("on", on); ck.setAttribute("aria-pressed", on); navigator.vibrate?.(10); }
 });
@@ -1244,6 +1265,7 @@ function onBack(key = false) {
   if (!$("sheet").hidden) { closeSheet(); return true; }
   if (screen === "c3" && view === "home") { fly("map"); return true; }
   if (screen === "path") { if (pathTable) { pathTable = null; renderPath(); } else showScreen("c2"); return true; }
+  if (screen === "board") { if (bdSel.size) { bdSel.clear(); renderBoard(); } else showScreen("c2"); return true; }
   if (screen !== "qc" && !key) { showScreen("qc"); return true; } // Android back leaves the city; Escape only closes things
   return false;
 }
@@ -1587,10 +1609,13 @@ setInterval(() => { renderHere(); applyFocus(); }, 60000);
 function showScreen(to) {
   if (to === "city") to = cityMode === "2d" ? "c2" : "c3";
   screen = to;
-  document.body.classList.remove("scr-qc", "scr-c2", "scr-c3", "scr-path"); document.body.classList.add("scr-" + to);
-  $("qc").hidden = to !== "qc"; $("city2d").hidden = to !== "c2"; $("pathScr").hidden = to !== "path";
+  document.body.classList.remove("scr-qc", "scr-c2", "scr-c3", "scr-path", "scr-board"); document.body.classList.add("scr-" + to);
+  $("qc").hidden = to !== "qc"; $("city2d").hidden = to !== "c2"; $("pathScr").hidden = to !== "path"; $("boardScr").hidden = to !== "board";
+  if (to !== "board" && bdSel) { bdSel.clear(); $("bdSel").hidden = true; }
   stop3d(); if (to === "c3") start3d(); else if (to === "path") startPath(); // one loop at a time: the city or the path
   if (to === "c2") render2d();
+  if (to === "board") renderBoard();
+  markSw();
   if (to !== "c3") $("splash")?.remove();
   measureHud();
 }
@@ -1615,12 +1640,17 @@ function render2d() {
     return `<button class="c2d" data-c2="${id}" data-state="${state}" style="background:linear-gradient(160deg,${catColor(id)},color-mix(in srgb,${catColor(id)} 55%,#1b1530))">${pIcon(id)}<b>${esc(title(id))}</b><span class="badge">${esc(badge)}</span><small>${esc(sub)}</small></button>`;
   }).join("");
   const bag = store.unplaced().length; $("c2bagT").textContent = bag ? t("c2_bagN", { n: bag }) : t("c2_bag0");
-  for (const b of document.querySelectorAll("#c2seg [data-cm]")) b.classList.toggle("on", b.dataset.cm === cityMode);
   renderHere(); applyFocus();
 }
 $("c2grid").addEventListener("click", (e) => { const b = e.target.closest("[data-c2]"); if (!b) return; const id = b.dataset.c2; if (id === "home") { cityMode = "3d"; showScreen("c3"); openIsland("home"); } else openSheet(id); });
 $("c2bag").addEventListener("click", () => openSheet("bag"));
-$("c2seg").addEventListener("click", (e) => { const b = e.target.closest("[data-cm]"); if (b) setCityMode(b.dataset.cm); });
+// R106 · the switcher (2D city, board): City 2D | 3D · Path 2D board | 3D
+function markSw() { for (const b of document.querySelectorAll(".scrsw [data-go]")) b.classList.toggle("on", b.dataset.go === screen); }
+for (const sw of document.querySelectorAll(".scrsw")) sw.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-go]"); if (!b) return; const go = b.dataset.go;
+  if (go === "c2" || go === "c3") { cityMode = go === "c3" ? "3d" : "2d"; try { localStorage.setItem("life-city", cityMode); } catch (err) { /* ignore */ } }
+  showScreen(go);
+});
 $("to2d").addEventListener("click", () => setCityMode("2d"));
 // R96 · capture → always the 2D city (3D is one tap further); every city view has a big way back.
 $("toCity").addEventListener("click", () => { cityMode = "2d"; try { localStorage.setItem("life-city", "2d"); } catch (e) { /* ignore */ } showScreen("c2"); });
@@ -1631,6 +1661,133 @@ function renderNav() {
   $("toCityN").textContent = t("nav_today", { n: due }); $("toCityN").hidden = !due;
   render2d(); measureHud(); renderNow();
 }
+// ---------- R107 · the 2D board: every open item, by time or by category; drag a card to change its date or place ----------
+var bdSel = new Set(), bdDrag = null;
+let bdMode = lsGet("life-board-mode") === "cat" ? "cat" : "time", bdFilter = "all", bdShown = null;
+const BD_TIME = { late: ["🔥", "#ff5c4d"], today: ["⏰", "#ffcc3d"], tomorrow: ["🌅", "#ff9f6b"], week: ["📅", "#6f9cf0"], later: ["🗓", "#9aa0c8"], none: ["🎒", "#c9b8ff"] };
+const isHe = (s) => /[֐-׿]/.test(s || "");
+// One mark as a small chip (R107; the same words feed the path signs, R108). Action marks are buttons that open the dialer, mail, map or link.
+function markPart(m) {
+  switch (m.k) {
+    case "late": return { text: m.n === 1 ? t("mk_late1") : t("mk_late", { n: m.n }), cls: "bad" };
+    case "today": return { text: m.time ? t("mk_todayAt", { t: m.time }) : t("mk_today"), cls: "soon" };
+    case "expires": return { text: m.n ? t("mk_expires", { n: m.n }) : t("mk_expires0"), cls: "bad" };
+    case "deadline": return { text: t("mk_deadline"), cls: "soon" };
+    case "money": return { text: "💰", cls: "money" };
+    case "tel": return { text: "📞 " + m.label, cls: "act", url: m.href };
+    case "call": return { text: t("mk_call"), cls: "act", url: m.href };
+    case "mail": return { text: t("mk_mail"), cls: "act", url: m.href };
+    case "visit": return { text: t("mk_visit"), cls: "act", url: m.href };
+    case "link": return { text: t("mk_link"), cls: "act", url: m.href };
+    case "photo": return { text: "🖼" + (m.n > 1 ? " " + m.n : ""), cls: "" };
+    case "similar": return { text: t("mk_similar", { n: m.n }), cls: "cl" };
+    case "claude": return { text: t("mk_claude"), cls: "cl" };
+    case "routine": return { text: "🔁", cls: "" };
+    default: return null;
+  }
+}
+function markHtml(m) {
+  const p = markPart(m); if (!p) return "";
+  return p.url ? `<button type="button" class="mk act${isHe(p.text) ? " he" : ""}" data-url="${esc(p.url)}">${esc(p.text)}</button>` : `<span class="mk ${p.cls}">${esc(p.text)}</span>`;
+}
+function bdCardHtml(c) {
+  const ring = c.steps ? `<div class="bring" style="--p:${Math.round(c.steps[0] / c.steps[1] * 100)}"><span>${c.steps[0]}/${c.steps[1]}</span></div>` : "";
+  const place = bdMode === "time" ? `<span class="mk" style="color:${c.district === "bag" ? "#c9b8ff" : catColor(c.district)}">${esc(title(c.district))}</span>` : "";
+  const marks = c.marks.map(markHtml).join("");
+  return `<div class="bcard ${c.size}${c.when === "late" ? " late" : ""}${c.steps ? " has-ring" : ""}${bdSel.has(c.id) ? " sel" : ""}" data-bid="${c.id}" style="--c:${c.district === "bag" ? "#c9b8ff" : catColor(c.district)}">${ring}`
+    + `<div class="t" dir="auto">${c.urgent ? `<span class="pr">⚡</span>` : c.important ? `<span class="pr">★</span>` : ""}<span>${esc(c.title || t("untitled"))}</span></div>`
+    + `<div class="ind">${place}${marks}<span class="mk">${esc(t("mk_min", { n: c.minutes }))}</span></div></div>`;
+}
+function renderBoard() {
+  if (screen !== "board" || bdDrag?.lifted) return;
+  const cats = categories(store).map((c) => c.id), cols = boardColumns(store, { mode: bdMode, filter: bdFilter, cats });
+  const all = boardColumns(store, { mode: "time", cats }).flatMap((c) => c.cards);
+  for (const id of [...bdSel]) if (!all.some((c) => c.id === id)) bdSel.delete(id);
+  for (const b of document.querySelectorAll("#bdMode [data-bm]")) b.classList.toggle("on", b.dataset.bm === bdMode);
+  for (const b of document.querySelectorAll("#bdFilt [data-bf]")) b.classList.toggle("on", b.dataset.bf === bdFilter);
+  $("bdSum").textContent = t("bd_sum", { n: all.length, l: all.filter((c) => c.when === "late").length });
+  const head = (c) => bdMode === "time" ? { ic: BD_TIME[c.id][0], name: t("bd_" + c.id), color: BD_TIME[c.id][1] } : { ic: pIcon(c.id), name: title(c.id), color: c.id === "bag" ? "#c9b8ff" : catColor(c.id) };
+  const sx = $("board").scrollLeft;
+  $("board").innerHTML = cols.map((c) => { const h = head(c); return `<section class="bcol" data-col="${c.id}" style="--c:${h.color}"><div class="bch"><span class="ic">${h.ic}</span><h3>${esc(h.name)}</h3>${c.late ? `<span class="late">${esc(t("bd_lateN", { n: c.late }))}</span>` : ""}<span class="n">${c.cards.length}</span></div><div class="blist">${c.cards.map(bdCardHtml).join("") || `<div class="bempty">${esc(t("bd_empty"))}</div>`}</div></section>`; }).join("");
+  $("board").scrollLeft = sx;
+  $("bdDots").innerHTML = cols.map((c, i) => `<button type="button" data-dot="${i}" style="--c:${head(c).color}">${esc(head(c).name)} ${c.cards.length}</button>`).join("");
+  bdShown = cols; bdDotsOn(); renderBdSel();
+}
+function bdDotsOn() {
+  const b = $("board"), cols = b.querySelectorAll(".bcol"); if (!cols.length) return;
+  const w = cols[0].getBoundingClientRect().width + 10, i = Math.round(Math.abs(b.scrollLeft) / w);
+  $("bdDots").querySelectorAll("button").forEach((x, k) => x.classList.toggle("on", k === i));
+}
+$("board").addEventListener("scroll", bdDotsOn, { passive: true });
+$("bdDots").addEventListener("click", (e) => { const d = e.target.closest("[data-dot]"); if (d) $("board").querySelectorAll(".bcol")[+d.dataset.dot]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" }); });
+$("bdMode").addEventListener("click", (e) => { const b = e.target.closest("[data-bm]"); if (!b) return; bdMode = b.dataset.bm; lsSet("life-board-mode", bdMode); $("board").scrollLeft = 0; renderBoard(); });
+$("bdFilt").addEventListener("click", (e) => { const b = e.target.closest("[data-bf]"); if (!b) return; bdFilter = b.dataset.bf; renderBoard(); });
+$("board").addEventListener("click", (e) => { const u = e.target.closest("[data-url]"); if (u) { e.stopPropagation(); bridge.openExternal(u.dataset.url); } });
+function colName(id) { return bdMode === "time" ? t("bd_" + id) : title(id); }
+// Moves one card (or all the selected ones, when the dragged card is selected) to a column; one Undo brings them all back.
+function bdMove(ids, col) {
+  const marks = [], now = new Date();
+  for (const id of ids) { const p = dropPatch(store, id, bdMode, col, now); if (!p) continue; marks.push(store.mark(id)); store.update(id, p); }
+  if (!marks.length) return renderBoard();
+  const one = marks.length === 1 ? (store.get(marks[0].id)?.title || "") : t("bd_selN", { n: marks.length });
+  toast(t("bd_moved", { t: one, c: colName(col) }), () => { for (const m of marks.reverse()) store.undoTo(m); toast(t("undoneT")); }, t("undo"), { big: true, ms: 8000 });
+  navigator.vibrate?.(10);
+}
+// Drag: a mouse picks a card up after a small move; a finger after holding it (the board still scrolls sideways with a swipe).
+// Let go on the same spot after holding = select it (several selected → the action bar). A short tap opens the editor.
+$("board").addEventListener("pointerdown", (e) => {
+  const card = e.target.closest(".bcard"); if (!card || e.target.closest("[data-url]") || e.button > 0) return;
+  bdDrag = { id: card.dataset.bid, card, x: e.clientX, y: e.clientY, pid: e.pointerId, mouse: e.pointerType === "mouse", lifted: false, moved: false, over: null };
+  bdDrag.timer = setTimeout(() => bdLift(), 380);
+});
+function bdLift() {
+  const d = bdDrag; if (!d || d.lifted) return; d.lifted = true; clearTimeout(d.timer);
+  try { d.card.setPointerCapture(d.pid); } catch (err) { /* ignore */ }
+  const r = d.card.getBoundingClientRect(), g = d.card.cloneNode(true); g.id = "bdGhost"; g.style.width = r.width + "px"; g.style.left = r.left + "px"; g.style.top = r.top + "px";
+  d.dx = d.x - r.left; d.dy = d.y - r.top; document.body.appendChild(g); d.card.classList.add("ghost"); navigator.vibrate?.(12);
+}
+function bdEnd() { const d = bdDrag; if (!d) return; clearTimeout(d.timer); $("bdGhost")?.remove(); d.card.classList.remove("ghost"); for (const c of document.querySelectorAll(".bcol.drop")) c.classList.remove("drop"); bdDrag = null; }
+$("board").addEventListener("pointermove", (e) => {
+  const d = bdDrag; if (!d || e.pointerId !== d.pid) return;
+  const dist = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+  if (!d.lifted) { if (dist > (d.mouse ? 6 : 10)) { if (d.mouse) bdLift(); else { clearTimeout(d.timer); bdDrag = null; } } return; }
+  if (dist > 8) d.moved = true;
+  const g = $("bdGhost"); if (g) { g.style.left = e.clientX - d.dx + "px"; g.style.top = e.clientY - d.dy + "px"; }
+  const col = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList?.contains("bcol"));
+  for (const c of document.querySelectorAll(".bcol.drop")) if (c !== col) c.classList.remove("drop");
+  d.over = col && col.dataset.col !== d.card.closest(".bcol").dataset.col ? col.dataset.col : null; if (d.over) col.classList.add("drop");
+  const b = $("board"), r = b.getBoundingClientRect(), edge = 40; // near an edge: the board scrolls to the next column
+  if (e.clientX < r.left + edge) b.scrollLeft -= 14; else if (e.clientX > r.right - edge) b.scrollLeft += 14;
+});
+$("board").addEventListener("touchmove", (e) => { if (bdDrag?.lifted) e.preventDefault(); }, { passive: false });
+$("board").addEventListener("contextmenu", (e) => { if (e.target.closest(".bcard")) e.preventDefault(); });
+$("board").addEventListener("pointerup", (e) => {
+  const d = bdDrag; if (!d || e.pointerId !== d.pid) return;
+  const { id, lifted, moved, over } = d; bdEnd();
+  if (lifted && moved) { if (over) bdMove(bdSel.has(id) ? [...bdSel] : [id], over); return; }
+  if (lifted || bdSel.size || e.ctrlKey || e.metaKey || e.shiftKey) { bdSel.has(id) ? bdSel.delete(id) : bdSel.add(id); renderBoard(); return; }
+  openEditor(id);
+});
+$("board").addEventListener("pointercancel", () => bdEnd());
+function renderBdSel() {
+  const el = $("bdSel"); if (!bdSel.size || screen !== "board") { el.hidden = true; return; }
+  el.innerHTML = `<b>${esc(t("bd_selN", { n: bdSel.size }))}</b><button data-bs="today">${esc(t("bd_selToday"))}</button><button data-bs="tomorrow">${esc(t("bd_selTom"))}</button><button data-bs="place">${esc(t("bd_selPlace"))}</button><button data-bs="link">${esc(t("bd_selLink"))}</button><button data-bs="done">${esc(t("bd_selDone"))}</button><button data-bs="clear" aria-label="Clear">${esc(t("bd_selClear"))}</button>`;
+  el.hidden = false;
+}
+$("bdSel").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-bs]"); if (!b) return; const k = b.dataset.bs, ids = [...bdSel];
+  if (k === "clear") { bdSel.clear(); return renderBoard(); }
+  if (k === "today" || k === "tomorrow") { const was = bdMode; bdMode = "time"; bdMove(ids, k); bdMode = was; bdSel.clear(); return renderBoard(); }
+  if (k === "place") {
+    const menu = [{ id: "bag" }, ...categories(store)];
+    $("bdSel").innerHTML = `<b>${esc(t("bd_placeQ", { n: ids.length }))}</b>` + menu.map((c) => `<button data-bp="${c.id}">${esc(title(c.id))}</button>`).join("") + `<button data-bs="back">↩</button>`; return;
+  }
+  if (k === "back") return renderBdSel();
+  if (k === "link") { const tag = "with:" + ids[0]; const marks = ids.map((id) => store.mark(id)); for (const id of ids) { const n = store.get(id); if (!n.tags.includes(tag)) store.update(id, { tags: [...n.tags, tag] }); } toast(t("bd_linked"), () => { for (const m of marks.reverse()) store.undoTo(m); }, t("undo"), { big: true, ms: 8000 }); bdSel.clear(); return renderBoard(); }
+  if (k === "done") { const marks = ids.map((id) => store.mark(id)); for (const id of ids) store.complete(id); toast(t("bd_doneN", { n: ids.length }), () => { for (const m of marks.reverse()) store.undoTo(m); toast(t("undoneT")); }, t("undo"), { big: true, ms: 10000 }); bdSel.clear(); return renderBoard(); }
+});
+$("bdSel").addEventListener("click", (e) => { const p = e.target.closest("[data-bp]"); if (!p) return; const was = bdMode; bdMode = "cat"; bdMove([...bdSel], p.dataset.bp); bdMode = was; bdSel.clear(); renderBoard(); });
+store.on(() => { if (screen === "board") renderBoard(); });
 // ---------- the path and the stone pile (owner's ✦ note of 9.12, preview approved) ----------
 // The path: the Now list as lantern signs along a path (slide to walk). The stones: the bag's open items as a pile
 // of numbered stones (1 = waiting longest, red); drag or tap one onto the work table, then decide what it becomes.
@@ -1657,7 +1814,9 @@ function renderPath(rebuild = true) {
   $("ptNPath").textContent = st.length; $("ptNStones").textContent = stones.length;
   for (const b of document.querySelectorAll("#ptTabs [data-pm]")) b.classList.toggle("on", b.dataset.pm === (pathW?.mode || "path"));
   if (pathW && rebuild && !pathW.dragging()) {
-    pathW.setStations(st.map((x, i) => ({ id: x.id, title: x.title, when: ptWhen(x.why), late: !!x.why.late, now: i === 0, color: catColor(x.district || "home") })));
+    const all = store.all().filter((n) => !n.done && n.type !== "place" && n.type !== "goal"); // R108 · the board's marks on each sign (the date is already its own line)
+    pathW.setStations(st.map((x, i) => ({ id: x.id, title: x.title, when: ptWhen(x.why), late: !!x.why.late, now: i === 0, color: catColor(x.district || "home"),
+      marks: signMarks(marksOf(store, store.get(x.id), new Date(), { all }).filter((m) => m.k !== "late" && m.k !== "today")).map(markPart).filter(Boolean) })));
     const shown = stones.slice(0, MAX_STONES); if (pathTable && !shown.some((n) => n.id === pathTable)) shown.push(stones.find((n) => n.id === pathTable));
     pathW.setStones(shown.map((n) => ({ id: n.id, n: stones.indexOf(n) + 1, hot: stones.indexOf(n) === 0, title: n.title })), pathTable);
   }
@@ -1687,7 +1846,6 @@ function renderPathBar() {
   bar.hidden = false;
 }
 function setPathMode(m) { if (!pathW) return; pathW.mode = m; if (m === "path") pathTable = null; renderPath(false); }
-$("toPath").addEventListener("click", () => showScreen("path"));
 $("ptBack").addEventListener("click", () => showScreen("c2"));
 $("ptTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-pm]"); if (b) setPathMode(b.dataset.pm); });
 $("ptBar").addEventListener("click", (e) => {
@@ -1744,7 +1902,7 @@ const nowStarted = () => { try { return JSON.parse(localStorage.getItem("life-no
 function nowPicks() { const f = dayFocus(); return nowList(store, new Date(), { focus: f.off ? [] : f.districts, energy: hereNow().energy, later: nowLater() }); }
 function renderNow() {
   const box = $("nowCard"); if (!box || !window.__nowReady) return; // the helpers it uses are declared further down
-  if (params.has("nonow")) { box.hidden = true; return; }
+  if (params.has("nonow") || box.closest("#qc")) { box.hidden = true; return; } // R109 · owner: no "Now" row on the capture screen (the Now list lives on the path)
   const L = nowPicks(), st = nowStarted();
   let pick = !nowBrowse && st && L.find((x) => x.id === st.id);
   if (!pick) { if (!L.length) { box.hidden = true; return; } nowSkip = ((nowSkip % L.length) + L.length) % L.length; pick = L[nowSkip]; }
@@ -1849,18 +2007,63 @@ function qcSave(source = "text") {
   const lines = qcLines(); if (!lines.length) return;
   const claude = pressed("qcClaude"), mark = (pressed("qcUrgent") ? "⚡ " : "") + (pressed("qcImportant") ? "★ " : ""); // R47
   const ids = qcAdd(mark ? lines.map((b) => ({ title: mark + b.title, notes: b.notes })) : lines, { claude, source, file: true });
-  $("qcText").value = ""; for (const id of ["qcClaude", "qcUrgent", "qcImportant"]) $(id).setAttribute("aria-pressed", "false"); qcCount();
-  showSaved(ids);
+  $("qcText").value = ""; for (const id of ["qcClaude", "qcUrgent", "qcImportant"]) $(id).setAttribute("aria-pressed", "false"); qcCount(); renderMarksW();
+  if (document.body.classList.contains("qc-typing")) { // R109 · keyboard up: Save and Speak keep the screen; a toast says it, with Undo
+    $("qcDone").hidden = true; toast(ids.length > 1 ? t("qc_savedMany", { n: ids.length }) : t("qc_saved1"), () => { for (const x of ids) store.remove(x); toast(t("undoneT")); });
+  } else showSaved(ids);
   navigator.vibrate?.(12);
 }
 $("qcSave").addEventListener("click", () => qcSave());
 // On a phone the keyboard takes half the screen: fold the buttons into one row while typing (CSS body.qc-typing).
 // A tap on a folded button keeps the box focused, so the keyboard stays up for the next line.
 const coarsePtr = window.matchMedia?.("(pointer: coarse)").matches;
-$("qcText").addEventListener("focus", () => { if (coarsePtr) document.body.classList.add("qc-typing"); });
+$("qcText").addEventListener("focus", () => { if (coarsePtr) { document.body.classList.add("qc-typing"); $("qcMarks").hidden = true; } });
 $("qcText").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("qcText")) document.body.classList.remove("qc-typing"); }, 150));
-$("qcPad").addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing") && !e.target.closest("#qcCam,#qcImgs,#qcScan")) e.preventDefault(); });
-for (const id of ["qcSave", "qcClaude", "qcUrgent", "qcImportant"]) $(id).addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing")) e.preventDefault(); }); // R104: Save moved next to the box
+for (const id of ["qcSave", "qcMic", "qcMarkW", "qcClaude", "qcUrgent", "qcImportant"]) $(id).addEventListener("pointerdown", (e) => { if (document.body.classList.contains("qc-typing")) e.preventDefault(); }); // R104: Save moved next to the box
+// ---------- R109 · the capture screen as an ellipse with eight wedges to the screen edges ----------
+// Angles in degrees, 0 = right, counter-clockwise (as in the approved preview life/proto/qc-ellipse.html).
+const QC_WEDGES = [["toCity", 68, 112], ["qcMenu", 112, 140], ["qcCam", 140, 220], ["qcImgs", 220, 248], ["qcSave", 248, 292], ["qcScan", 292, 320], ["qcMic", 320, 400], ["qcMarkW", 40, 68]];
+const QC_TYPING = [["qcSave", 90, 270], ["qcMic", 270, 450]]; // keyboard open: the ellipse goes up, only Save and Speak stay
+function layoutQc() {
+  if (screen !== "qc") return;
+  const typing = document.body.classList.contains("qc-typing"), vv = window.visualViewport, W = innerWidth, H = Math.round(typing && vv ? vv.height : innerHeight);
+  const rx = typing ? W * 0.44 : Math.min(W * 0.36, 340), ry = typing ? Math.min(H * 0.24, 130) : Math.min(H * 0.18, 190);
+  const cx = W / 2, cy = typing ? ry + 14 : H * 0.5, rad = (a) => a * Math.PI / 180;
+  const hit = (a) => { const dx = Math.cos(a), dy = -Math.sin(a); const k = Math.min(dx ? (dx > 0 ? W - cx : -cx) / dx : 1e9, dy ? (dy > 0 ? H - cy : -cy) / dy : 1e9); return [cx + dx * k, cy + dy * k]; };
+  const corners = [[W, 0], [0, 0], [0, H], [W, H]].map(([x, y]) => [x, y, (Math.atan2(-(y - cy), x - cx) * 180 / Math.PI + 360) % 360]);
+  const list = typing ? QC_TYPING : QC_WEDGES, shown = new Set(list.map((w) => w[0])); let gaps = "";
+  for (const [id] of QC_WEDGES) $(id).hidden = !shown.has(id);
+  for (const [id, a1, a2] of list) {
+    const pts = [[cx, cy], hit(rad(a1))];
+    corners.map((k) => [k, k[2] < a1 ? k[2] + 360 : k[2]]).filter(([, d]) => d > a1 && d < a2).sort((p, q) => p[1] - q[1]).forEach(([k]) => pts.push([k[0], k[1]]));
+    pts.push(hit(rad(a2)));
+    const el = $(id); Object.assign(el.style, { width: W + "px", height: H + "px", clipPath: `polygon(${pts.map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",")})` });
+    // the label: halfway between the ellipse and the screen edge along the middle of the wedge (typing: under the ellipse)
+    const m = rad((a1 + a2) / 2), e = hit(m), D = Math.hypot(e[0] - cx, e[1] - cy), re = 1 / Math.sqrt((Math.cos(m) / rx) ** 2 + (Math.sin(m) / ry) ** 2), d = re + (D - re) * 0.5;
+    let lx = cx + Math.cos(m) * d, ly = cy - Math.sin(m) * d;
+    if (typing) { lx = id === "qcSave" ? W * 0.27 : W * 0.73; ly = (cy + ry + H) / 2; }
+    Object.assign(el.querySelector(".wl").style, { left: lx + "px", top: ly + "px" });
+    gaps += `<line x1="${cx}" y1="${cy}" x2="${hit(rad(a1))[0]}" y2="${hit(rad(a1))[1]}"/>`;
+  }
+  if (typing) gaps += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${H}"/>`;
+  $("qcGaps").setAttribute("viewBox", `0 0 ${W} ${innerHeight}`); $("qcGaps").innerHTML = `<g stroke="#120f1f" stroke-width="6" stroke-linecap="round">${gaps}</g>`;
+  Object.assign($("qcCard").style, { left: cx - rx + "px", top: cy - ry + "px", width: rx * 2 + "px", height: ry * 2 + "px" });
+  $("qcDone").style.maxHeight = typing ? "" : Math.max(160, H - (cy + ry) - 24) + "px"; // the after-save card stays below the ellipse
+  if (!$("qcMarks").hidden) placeMarks();
+}
+function placeMarks() { const r = $("qcMarkW").querySelector(".wl").getBoundingClientRect(), m = $("qcMarks"), w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; m.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.bottom + 8)) + "px"; }
+function renderMarksW() {
+  const on = ["qcUrgent", "qcImportant", "qcClaude"].filter(pressed);
+  for (const i of $("qcMarkW").querySelectorAll("[data-m]")) i.classList.toggle("on", on.includes(i.dataset.m));
+  $("qcMarkW").classList.toggle("on", !!on.length);
+  $("qcMarkOn").textContent = on.map((id) => $(id).textContent).join(" · ");
+}
+$("qcMarkW").addEventListener("click", () => { const m = $("qcMarks"); m.hidden = !m.hidden; $("qcMarkW").setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden) placeMarks(); });
+for (const id of ["qcUrgent", "qcImportant", "qcClaude"]) $(id).addEventListener("click", () => renderMarksW());
+document.addEventListener("pointerdown", (e) => { if (!$("qcMarks").hidden && !e.target.closest("#qcMarks,#qcMarkW")) { $("qcMarks").hidden = true; $("qcMarkW").setAttribute("aria-expanded", "false"); } }, true);
+window.addEventListener("resize", layoutQc); window.visualViewport?.addEventListener("resize", layoutQc);
+new MutationObserver(layoutQc).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+layoutQc(); renderMarksW();
 // Text saved in the moment before the app had loaded (see index.html) is added now.
 try { const q = JSON.parse(localStorage.getItem("life-qc-queue") || "[]"); localStorage.removeItem("life-qc-queue"); for (const e of q) qcAdd(splitCapture(e.text), { claude: e.claude }); if (q.length) toast(t("inBag")); } catch (e) { /* nothing waiting */ }
 // Voice: tap = listen and write into the box; hold = talk, and letting go saves at once.

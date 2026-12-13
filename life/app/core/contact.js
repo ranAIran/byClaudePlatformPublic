@@ -29,8 +29,9 @@ export function mailsIn(text) {
 // "להתקשר לאינסטלטור", "להתקשר לחברת האשראי על שובר", "call the bank", "לבקר בעירייה", "visit grandma"
 const CALL_HE = /(?:^|\s)(?:ל|ו)?(?:התקשר|להתקשר|תתקשר|לצלצל|להרים טלפון)\s+(?:ל|אל\s+)?(.+)/;
 const VISIT_HE = /(?:^|\s)(?:ל|ו)?(?:בקר|לבקר|לקפוץ|לגשת|ללכת)\s+(?:ב|אצל\s+|ל|אל\s+)?(.+)/;
-const CALL_EN = /\b(?:call|phone|ring)\s+(?:to\s+)?(.+)/i;
-const VISIT_EN = /\b(?:visit|go to|drop by|stop by)\s+(.+)/i;
+// English verbs count only at the start of a line or after a dash/colon ("vet visit in March" is not a visit to make)
+const CALL_EN = /(?:^|[\n:;–-]\s*)(?:call|phone|ring)\s+(?:to\s+)?(.+)/i;
+const VISIT_EN = /(?:^|[\n:;–-]\s*)(?:visit|go to|drop by|stop by)\s+(.+)/i;
 const clean = (s) => s.replace(/\s+(?:מחר|היום|הערב|בבוקר|בערב|בצהריים|השבוע|ביום|עד|tomorrow|today|tonight|this \w+)(?=\s|$).*$/i, "").replace(/[\s.,;:!?]+$/, "").replace(/\s+(?:על|בעניין|about|re)\s+.*$/i, "").trim().slice(0, 60);
 
 export function intentOf(text) {

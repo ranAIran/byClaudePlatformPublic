@@ -30,6 +30,17 @@ const warmth = async (p, cx = 0.5, cy = 0.52) => p.evaluate(async ([b64, cx, cy]
 const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const ctx = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" }); // 1× keeps the software renderer quick; Israel time catches time-zone bugs (R40)
 const p = await ctx.newPage(); const errs = [];
+// R109 · the capture actions are wedges cut to the screen edges (clip-path): a click goes to the wedge's label, and the
+// three marks (⚡ ★ ✦) sit in the "Mark" wedge's little menu, opened first when needed.
+{
+  const P = Object.getPrototypeOf(p), click0 = P.click;
+  P.click = async function (sel, opts) {
+    const w = /^#(toCity|qcMenu|qcCam|qcImgs|qcSave|qcScan|qcMic|qcMarkW)$/.exec(sel);
+    if (w) { const r = await this.locator(`#${w[1]} .wl`).boundingBox(); if (r) return this.mouse.click(r.x + r.width / 2, r.y + r.height / 2); }
+    if (/^#qc(Claude|Urgent|Important)$/.test(sel) && await this.evaluate(() => document.getElementById("qcMarks").hidden)) { await this.evaluate(() => document.activeElement?.blur()); await this.waitForTimeout(250); await this.evaluate(() => document.getElementById("qcMarkW").click()); }
+    return click0.call(this, sel, opts);
+  };
+}
 p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/net::ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 200)); }); // ERR_FAILED = a request the R93 check aborts on purpose (the sync poll can fire then)
 await p.goto(base); await p.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await p.waitForTimeout(800);
 await p.screenshot({ path: `${out}/v-map.png` });
@@ -542,17 +553,17 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.fill("#qcText", "call the dentist tomorrow\n\nbuy batteries"); await q.click("#qcClaude"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const s1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => /^call the dentist/i.test(n.title)), b = L.find((n) => /^buy batteries$/i.test(n.title)); return { a: !!a?.forClaude && !!a?.due, b: !!b?.forClaude, empty: document.getElementById("qcText").value === "" }; });
   await q.screenshot({ path: `${out}/v-r95-capture.png` });
-  const s1b = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r("qcDone"); const hit = (y) => !(t.right <= y.left || y.right <= t.left || t.bottom <= y.top || y.bottom <= t.top); return { covers: ["qcCard", "toCity"].filter((id) => hit(r(id))), inside: t.bottom <= innerHeight, shown: !document.getElementById("qcDone").hidden }; });
+  const s1b = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), t = r("qcDone"); const hit = (y) => !(t.right <= y.left || y.right <= t.left || t.bottom <= y.top || y.bottom <= t.top); return { covers: ["qcCard"].filter((id) => hit(r(id))), inside: t.bottom <= innerHeight, shown: !document.getElementById("qcDone").hidden }; });
   await q.focus("#qcText"); await q.setViewportSize({ width: 412, height: 520 }); await q.waitForTimeout(200); // the keyboard takes the lower part of the screen
-  const s1c = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); return { typing: document.body.classList.contains("qc-typing"), top: getComputedStyle(document.getElementById("qcTop")).display, save: Math.round(r("qcSave").bottom), mic: Math.round(r("qcMic").bottom), h: innerHeight }; });
+  const s1c = await q.evaluate(() => { const r = (id) => document.querySelector(`#${id} .wl`).getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect(); return { typing: document.body.classList.contains("qc-typing"), others: ["toCity", "qcMenu", "qcCam", "qcImgs", "qcScan", "qcMarkW"].filter((id) => !document.getElementById(id).hidden), save: Math.round(r("qcSave").bottom), mic: Math.round(r("qcMic").bottom), h: innerHeight, boxTop: Math.round(box.top), below: r("qcSave").top >= box.bottom - 2 && r("qcMic").top >= box.bottom - 2 }; });
   await q.screenshot({ path: `${out}/v-r95-typing.png` });
   await q.fill("#qcText", "one more"); await q.click("#qcSave"); await q.waitForTimeout(200);
   const s1d = await q.evaluate(() => ({ focused: document.activeElement?.id, saved: window.__life.store.all().some((n) => /^one more$/i.test(n.title)) }));
   await q.evaluate(() => document.activeElement.blur()); await q.setViewportSize({ width: 412, height: 915 }); await q.waitForTimeout(300);
-  check(s1b.shown && s1b.inside && s1b.covers.length === 0, `R95/R98 the after-save card covers neither the box nor the city button (${JSON.stringify(s1b)})`);
-  check(s1c.typing && s1c.top === "none" && s1c.save <= s1c.h && s1c.mic <= s1c.h && s1d.saved && s1d.focused === "qcText", `R95 typing folds the buttons into a row above the keyboard; Save keeps the keyboard up (${JSON.stringify({ ...s1c, ...s1d })})`);
+  check(s1b.shown && s1b.inside && s1b.covers.length === 0, `R95/R98 the after-save card does not cover the box (${JSON.stringify(s1b)})`);
+  check(s1c.typing && !s1c.others.length && s1c.boxTop <= 20 && s1c.below && s1c.save <= s1c.h && s1c.mic <= s1c.h && s1d.saved && s1d.focused === "qcText", `R109 typing: the ellipse goes up and only Save and Speak stay, above the keyboard; Save keeps the keyboard up (${JSON.stringify({ ...s1c, ...s1d })})`);
   // R96 · capture stands alone (no top bar, no bottom bar); one big button to the 2D city, one big button back
-  const v0 = await q.evaluate(() => { const r = document.getElementById("toCity").getBoundingClientRect(); return { hud: getComputedStyle(document.getElementById("hud")).display, nav: !!document.getElementById("qnav"), cityH: Math.round(r.height), cityW: Math.round(r.width), back: getComputedStyle(document.getElementById("backQc")).display }; });
+  const v0 = await q.evaluate(() => { const r = document.querySelector("#toCity .wl").getBoundingClientRect(); return { hud: getComputedStyle(document.getElementById("hud")).display, nav: !!document.getElementById("qnav"), top: Math.round(r.top), label: document.querySelector("#toCity .wt").textContent.trim(), back: getComputedStyle(document.getElementById("backQc")).display, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button")?.id }; });
   await q.click("#toCity"); await q.waitForTimeout(300);
   const v1 = await q.evaluate(() => { const r = document.getElementById("backQc").getBoundingClientRect(); return { screen: window.__life.screen(), gpu: window.__life.gpuStarted(), shown: r.height > 0 && getComputedStyle(document.getElementById("backQc")).display !== "none", inside: r.bottom <= innerHeight && r.top >= 0, h: Math.round(r.height) }; });
   await q.screenshot({ path: `${out}/v-r96-city2d.png` });
@@ -561,7 +572,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.screenshot({ path: `${out}/v-r96-city3d.png` });
   await q.click("#backQc"); await q.waitForTimeout(300);
   const v3 = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping() }));
-  check(v0.hud === "none" && !v0.nav && v0.cityH >= 48 && v0.cityW >= 200 && v0.back === "none", `R96 capture stands alone: no top bar, no bottom bar, a big "to the city" button (${JSON.stringify(v0)})`);
+  check(v0.hud === "none" && !v0.nav && v0.top < 300 && v0.hit === "toCity" && /לעיר|city/i.test(v0.label) && v0.back === "none", `R96/R109 capture stands alone: no top bar, no bottom bar; the top wedge goes to the city (${JSON.stringify(v0)})`);
   check(v1.screen === "c2" && !v1.gpu && v1.shown && v1.inside && v1.h >= 44, `R96 "to the city" opens the 2D city (no GPU) with a big "back to capture" button (${JSON.stringify(v1)})`);
   check(v2.shown && !v2.dock && !v2.ctl && v3.screen === "qc" && !v3.looping, `R96 in 3D the back button clears the dock and controls and returns to capture, stopping 3D (${JSON.stringify({ ...v2, ...v3 })})`);
   await q.click("#toCity"); await q.click('#c2seg [data-cm="3d"]'); await q.waitForFunction(() => window.__life.looping(), null, { timeout: 120000 });
@@ -583,7 +594,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await hc.addInitScript(() => { localStorage.setItem("life-lang", "he"); });
   const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R98 " + e.message));
   await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
-  await q.fill("#qcText", "לחדש דרכון\n\nמשהו כללי לבדוק"); await q.click("#qcSave"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(500);
+  await q.fill("#qcText", "לחדש דרכון\n\nמשהו כללי לבדוק"); await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(250); await q.click("#qcSave"); await q.waitForTimeout(500); // R109: the card shows once the keyboard is down
   const c1 = await q.evaluate(() => { const L = window.__life.store.all(); const a = L.find((n) => n.title === "לחדש דרכון"), b = L.find((n) => n.title === "משהו כללי לבדוק"); const r = document.getElementById("qcDone").getBoundingClientRect(); return { a: a?.parent, b: b?.parent, shown: !document.getElementById("qcDone").hidden && r.height > 60, inside: r.bottom <= innerHeight, rows: document.querySelectorAll("#qcDone .sv").length, bid: b?.id }; });
   await q.screenshot({ path: `${out}/v-r98-saved.png` });
   await q.click(`#qcDone [data-sv="due"][data-id="${c1.bid}"] >> nth=1`); await q.waitForTimeout(200);
@@ -652,7 +663,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const early = await q.evaluate(() => { const vis = [...document.querySelectorAll("[data-i18n]")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).visibility === "visible" && /[A-Za-z]{3}/.test(e.textContent); }).map((e) => e.textContent.trim()); return { dir: document.documentElement.dir, english: vis.slice(0, 5) }; });
   await q.screenshot({ path: `${out}/v-r100-early.png` });
   release(); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(200);
-  const late = await q.evaluate(() => ({ wait: document.documentElement.classList.contains("i18n-wait"), city: document.querySelector("#toCity span").textContent, vis: getComputedStyle(document.querySelector("#toCity span")).visibility }));
+  const late = await q.evaluate(() => ({ wait: document.documentElement.classList.contains("i18n-wait"), city: document.querySelector("#toCity [data-i18n]").textContent, vis: getComputedStyle(document.querySelector("#toCity [data-i18n]")).visibility }));
   await hc.close();
   check(early.dir === "rtl" && early.english.length === 0, `R100 while loading: right-to-left and no English shown (${JSON.stringify(early)})`);
   check(!late.wait && late.city === "לעיר" && late.vis === "visible", `R100 once loaded the Hebrew texts show (${JSON.stringify(late)})`);
@@ -690,7 +701,17 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await hc.addInitScript(() => { if (!sessionStorage.getItem("r104")) { sessionStorage.setItem("r104", "1"); localStorage.setItem("life-lang", "he"); } });
   const q = await hc.newPage(); q.on("pageerror", (e) => errs.push("R104 " + e.message));
   await q.goto(base.replace("?city=3d", "?nomorning&notoday")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
-  const lay = await q.evaluate(() => { const c = document.getElementById("qcCard").getBoundingClientRect(), s = document.getElementById("qcSave").getBoundingClientRect(), k = document.getElementById("qcClaude").getBoundingClientRect(), m = document.getElementById("qcMic").getBoundingClientRect(); return { inCard: s.top >= c.bottom && s.bottom <= m.top, saveH: s.height, claudeH: k.height, claudeIn: k.bottom <= c.bottom }; });
+  const lay = await q.evaluate(() => { const c = document.getElementById("qcCard").getBoundingClientRect(), ids = ["toCity", "qcMenu", "qcCam", "qcImgs", "qcSave", "qcScan", "qcMic", "qcMarkW"];
+    const own = ids.filter((id) => { const r = document.querySelector(`#${id} .wl`).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button")?.id === id; });
+    const L = (id) => document.querySelector(`#${id} .wl`).getBoundingClientRect();
+    return { own: own.length, centred: Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 2 && Math.abs((c.top + c.bottom) / 2 - innerHeight / 2) < 2, round: getComputedStyle(document.getElementById("qcCard")).borderRadius, saveBelow: L("qcSave").top > c.bottom, cityAbove: L("toCity").bottom < c.top, boxHit: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id, now: !document.getElementById("nowCard").hidden }; });
+  await q.screenshot({ path: `${out}/v-r109-capture.png` });
+  await q.click("#qcMarkW"); await q.waitForTimeout(150);
+  const mk = await q.evaluate(() => ({ open: !document.getElementById("qcMarks").hidden, three: [...document.querySelectorAll("#qcMarks .qcpri")].map((b) => b.id) }));
+  await q.click("#qcUrgent"); await q.waitForTimeout(100);
+  const mk2 = await q.evaluate(() => ({ on: document.querySelector('#qcMarkW [data-m="qcUrgent"]').classList.contains("on"), wedge: document.getElementById("qcMarkW").classList.contains("on") }));
+  await q.click("#qcUrgent"); await q.click("#qcMarkW"); await q.waitForTimeout(100);
+
   await q.fill("#qcText", "להתקשר לישראכרט\nלשאול על השובר\n\nלקנות חלב"); await q.click("#qcSave"); await q.waitForTimeout(300);
   const two = await q.evaluate(() => { const a = window.__life.store.all(); const x = a.find((n) => n.title === "להתקשר לישראכרט"), y = a.find((n) => n.title === "לקנות חלב"); return { x: x?.notes, y: !!y, loose: a.some((n) => n.title === "לשאול על השובר") }; });
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -702,7 +723,8 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.evaluate((id) => window.__life.ui.openEditor(id), pic?.id); await q.waitForTimeout(800);
   const ed = await q.evaluate(() => [...document.querySelectorAll("#edPics img")].filter((i) => i.naturalWidth > 0).length);
   await hc.close();
-  check(lay.inCard && lay.claudeIn && lay.saveH >= 44 && lay.claudeH >= 44, `R104/R105 Save sits below the box and above the microphone; ✦ stays inside the box; both at least 44 px (${JSON.stringify(lay)})`);
+  check(lay.own === 8 && lay.centred && lay.saveBelow && lay.cityAbove && lay.boxHit === "qcText" && !lay.now, `R109 capture: the box is an ellipse in the middle, eight wedges each take their own taps, Save below, the city above, no Now row (${JSON.stringify(lay)})`);
+  check(mk.open && mk.three.join() === "qcUrgent,qcImportant,qcClaude" && mk2.on && mk2.wedge, `R109 one "Mark" wedge opens ⚡ urgent / ★ important / ✦ for Claude (${JSON.stringify({ ...mk, ...mk2 })})`);
   check(two.x === "לשאול על השובר" && two.y && !two.loose, `R104 lines stay one item (the rest are notes); an empty line starts the next (${JSON.stringify(two)})`);
   check(pic?.type === "photo" && pic.imgs === 1 && ed === 1, `R104 a pasted picture becomes a photo item and the editor shows it (${JSON.stringify(pic)}, editor ${ed})`);
 }
@@ -715,36 +737,14 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.evaluate(() => { const s = window.__life.store, x = new Date(Date.now() - 2 * 864e5), d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
     s.add({ type: "task", title: "דבר דחוף באיחור", parent: "paperwork", due: d, effort: 1 }); s.add({ type: "task", title: "משימה שנייה להיום", parent: "home", due: d, effort: 1 }); });
   await q.waitForTimeout(400);
-  const f0 = await q.evaluate(() => { const c = document.getElementById("nowCard"), r = c.getBoundingClientRect(), city = document.getElementById("toCity").getBoundingClientRect(), menu = document.getElementById("qcMenu").getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect();
-    return { folded: !c.classList.contains("open") && !!c.querySelector(".row"), title: c.querySelector(".rt")?.textContent, late: !!c.querySelector(".row .late"), h: Math.round(r.height), cityH: Math.round(city.height), inTop: !!c.closest("#qcTop"), menuSpan: Math.round(menu.bottom - r.bottom) === 0 && Math.round(menu.top - city.top) === 0, above: r.bottom <= box.top, boxH: Math.round(box.height) }; });
-  await q.screenshot({ path: `${out}/v-r105-folded.png` });
-  const cr = await q.evaluate(() => { const r = document.getElementById("nowCard").getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
-  await q.mouse.move(cr.x + cr.w * 0.8, cr.y); await q.mouse.down(); await q.mouse.move(cr.x + cr.w * 0.5, cr.y, { steps: 4 }); await q.mouse.move(cr.x + cr.w * 0.2, cr.y, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(300);
-  const sw = await q.evaluate(() => ({ t: document.querySelector("#nowCard .rt")?.textContent, folded: !document.getElementById("nowCard").classList.contains("open") }));
-  await q.mouse.move(cr.x + cr.w * 0.2, cr.y); await q.mouse.down(); await q.mouse.move(cr.x + cr.w * 0.8, cr.y, { steps: 8 }); await q.mouse.up(); await q.waitForTimeout(600);
-  const sw2 = await q.evaluate(() => document.querySelector("#nowCard .rt")?.textContent);
-  await q.click("#nowCard .row"); await q.waitForTimeout(200);
-  const n0 = await q.evaluate(() => { const c = document.getElementById("nowCard"), r = c.getBoundingClientRect(), box = document.getElementById("qcCard").getBoundingClientRect(); return { shown: !c.hidden, open: c.classList.contains("open"), title: c.querySelector(".t")?.textContent, late: !!c.querySelector(".why .late"), above: r.bottom <= box.top, boxH: Math.round(box.height) }; });
-  await q.screenshot({ path: `${out}/v-r105-open.png` });
-  await q.click('#nowCard [data-now="start"]'); await q.waitForTimeout(200);
-  const n1 = await q.evaluate(() => ({ going: /בתהליך/.test(document.querySelector("#nowCard .k").textContent), finish: !!document.querySelector('#nowCard .go[data-now="done"]') }));
-  const xp0 = await q.evaluate(() => window.__life.store.level().xp ?? window.__life.store.state?.().xp ?? 0);
-  await q.click('#nowCard [data-now="done"]'); await q.waitForTimeout(500);
-  const n2 = await q.evaluate(() => ({ done: window.__life.store.all().find((n) => n.title === "דבר דחוף באיחור")?.done, next: document.querySelector("#nowCard .t")?.textContent || "" }));
-  const first = await q.evaluate(() => document.querySelector("#nowCard .t")?.textContent || "");
-  if (first) { await q.click('#nowCard [data-now="later"]'); await q.waitForTimeout(200); }
-  const n3 = await q.evaluate(() => document.querySelector("#nowCard .t")?.textContent || "");
+  // R109 · the owner chose no "Now" row on the capture screen; the Now list still orders the path (R105 logic)
+  const f0 = await q.evaluate(() => ({ hidden: document.getElementById("nowCard").hidden, first: window.__life.nowPicks()[0]?.title }));
   await q.click("#qcMenu"); await q.click('#menu [data-act="about"]'); await q.waitForTimeout(300);
   const ab = await q.evaluate(() => { const el = document.getElementById("toast"), r = el.getBoundingClientRect(), tt = el.querySelector(".tt"); return { multi: el.classList.contains("multi"), lines: tt.textContent.split("\n").length, h: Math.round(r.height), cut: tt.scrollWidth > tt.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, text: tt.textContent }; });
   await q.screenshot({ path: `${out}/v-r105-about.png` });
   await hc.close();
-  check(f0.folded && f0.title === "דבר דחוף באיחור" && f0.late && f0.inTop && Math.abs(f0.h - f0.cityH) <= 6 && f0.menuSpan && f0.above && f0.boxH >= 140, `0.19.1 the Now card starts folded into one row like "To the city", and ⋯ is as tall as both rows (${JSON.stringify(f0)})`);
-  check(sw.t && sw.t !== f0.title && sw.folded && sw2 === f0.title, `0.19.1 a sideways swipe moves to the next and back, still folded (${JSON.stringify({ sw, sw2 })})`);
+  check(f0.hidden && f0.first === "דבר דחוף באיחור", `R109/R105 no Now row on the capture screen; the Now list still puts the late task first (${JSON.stringify(f0)})`);
   check(ab.multi && ab.lines >= 3 && ab.h >= 70 && !ab.cut && ab.inside, `0.19.1 About shows one fact per line, nothing cut (${JSON.stringify(ab)})`);
-  check(n0.shown && n0.open && n0.title === "דבר דחוף באיחור" && n0.late && n0.above && n0.boxH >= 140, `R105 the Now card shows the late task first, above the box, and the box keeps its room (${JSON.stringify(n0)})`);
-  check(n1.going && n1.finish, `R105 Start marks it started and offers "I finished" (${JSON.stringify(n1)})`);
-  check(n2.done && n2.next !== "דבר דחוף באיחור", `R105 Done completes it and the card moves on (${JSON.stringify(n2)})`);
-  check(!first || n3 !== first, `R105 Later hides the current one (${JSON.stringify({ first, n3 })})`);
 }
 // 0.20.0 · the owner's notes of 9.12: an added category (PC) has a card in the 2D city; a step can be ticked in the
 // editor; ⚡ urgent / ★ important on the capture screen; the menu links to the code.
@@ -755,7 +755,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.goto(base.replace("?city=3d", "?nomorning")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
   // ⚡ + ★ on the capture screen
   await q.fill("#qcText", "לבדוק את הבנק"); await q.click("#qcUrgent"); await q.click("#qcImportant");
-  const row = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), box = r("qcCard"); return ["qcClaude", "qcUrgent", "qcImportant"].every((id) => r(id).left >= box.left - 1 && r(id).right <= box.right + 1 && r(id).height >= 44); });
+  const row = await q.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), box = r("qcMarks"); return ["qcClaude", "qcUrgent", "qcImportant"].every((id) => r(id).left >= box.left - 1 && r(id).right <= box.right + 1 && r(id).height >= 44); });
   await q.screenshot({ path: `${out}/v-r47-capture.png` });
   await q.click("#qcSave"); await q.waitForTimeout(400);
   const pri = await q.evaluate(() => { const n = window.__life.store.all().find((x) => x.title === "לבדוק את הבנק"); return { type: n?.type, urgent: n?.urgent, important: n?.important, now: window.__life.nowPicks()[0]?.title, off: [document.getElementById("qcUrgent"), document.getElementById("qcImportant")].every((b) => b.getAttribute("aria-pressed") === "false") }; });
@@ -825,9 +825,55 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const back = await q.evaluate(() => ({ screen: window.__life.screen(), looping: window.__life.looping() }));
   await pc.close();
   check(p0.stations >= 3 && p0.stones >= 1 && p0.mode === "path" && /לשלם חשבון חשמל/.test(p0.bar || "") && col0 > 40, `0.22.0 the path opens from the 2D city: signs for Now tasks, the first in the bar, picture not blank (${JSON.stringify({ ...p0, col0 })})`);
+  check(p0.signs?.flat().some((x) => /📞/.test(x)) && p0.signs.flat().includes("💰"), `R108 the path signs carry the board's marks (📞 call, 💰) (${JSON.stringify(p0.signs)})`);
   check(p1.s > p0.s + 0.05, `0.22.0 a swipe up walks forward (${p0.s.toFixed(2)} → ${p1.s.toFixed(2)})`);
   check(t1.table === target && /מה עם הגג/.test(t1.bar) && t2.parent !== "bag" && !t2.table, `0.22.0 a stone on the table gets its choices; a place takes it off the pile (${JSON.stringify({ t1, t2 })})`);
   check(back.screen === "c2" && !back.looping && !pe.length, `0.22.0 back to the 2D city stops the 3D loop (${JSON.stringify(back)}) ${pe.join(" | ")}`);
+}
+// R106 · the 2D city switcher: two rows (City 2D | 3D, Path 2D · board | 3D). R107 · the board: by time / by category,
+// filters, marks on the cards, a drag between columns changes the date (with Undo), a long hold selects, the bar acts on all.
+{
+  const bc = await b.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
+  await bc.addInitScript(() => { if (!sessionStorage.getItem("r107")) { sessionStorage.setItem("r107", "1"); localStorage.setItem("life-lang", "he"); localStorage.removeItem("life-board-mode"); } });
+  const q = await bc.newPage(); const be = []; q.on("pageerror", (e) => be.push(e.message));
+  await q.goto(base.replace("?city=3d", "?nomorning&nonow")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  await q.evaluate(() => { const s = window.__life.store, d = (k) => { const x = new Date(Date.now() + k * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    s.add({ type: "task", title: "לשלוח אישור נוכחות", parent: "work", due: d(-2), urgent: true });
+    s.add({ type: "task", title: "להתקשר לחברת האשראי 03-6178888", parent: "money", due: d(0), time: "16:00", effort: 2, steps: [{ title: "א", done: true }, { title: "ב" }] });
+    s.add({ type: "task", title: "שובר סופרפארם", parent: "shopping", due: d(1) });
+    s.add({ type: "note", title: "לבקר בעירייה", parent: "bag", forClaude: true });
+    window.__life.showScreen("c2"); });
+  await q.waitForTimeout(300);
+  const sw = await q.evaluate(() => { const g = document.getElementById("c2seg"), bs = [...g.querySelectorAll("button")].map((x) => x.getBoundingClientRect()); return { n: bs.length, rows: new Set(bs.map((r) => Math.round(r.top))).size, labs: [...g.querySelectorAll(".lab")].map((x) => x.textContent), on: g.querySelector(".on")?.dataset.go }; });
+  await q.click('#c2seg [data-go="board"]'); await q.waitForTimeout(300);
+  const b0 = await q.evaluate(() => ({ screen: window.__life.screen(), cols: [...document.querySelectorAll("#board .bcol")].map((c) => c.dataset.col), on: document.querySelector("#bdSw .on")?.dataset.go, mode: document.querySelector("#bdMode .on")?.dataset.bm,
+    marks: Object.fromEntries([...document.querySelectorAll("#board .bcard")].map((c) => [c.querySelector(".t").textContent, [...c.querySelectorAll(".mk")].map((m) => m.textContent).join(" ")])), ring: !!document.querySelector(".bcard .bring") }));
+  await q.screenshot({ path: `${out}/v-board-time.png` });
+  const id = await q.evaluate(() => window.__life.store.all().find((n) => n.title === "לבקר בעירייה").id);
+  await q.locator(`[data-bid="${id}"]`).scrollIntoViewIfNeeded();
+  const c = await q.locator(`[data-bid="${id}"]`).boundingBox(), col = await q.locator('[data-col="tomorrow"] .blist').boundingBox();
+  await q.mouse.move(c.x + 40, c.y + 15); await q.mouse.down(); await q.mouse.move(c.x + 60, c.y + 20, { steps: 3 }); await q.mouse.move(col.x + 60, col.y + 200, { steps: 12 }); await q.mouse.up(); await q.waitForTimeout(300);
+  const d1 = await q.evaluate((id) => ({ due: window.__life.store.get(id).due, type: window.__life.store.get(id).type, inCol: !!document.querySelector(`[data-col="tomorrow"] [data-bid="${id}"]`) }), id);
+  await q.click("#toast button"); await q.waitForTimeout(200);
+  const d2 = await q.evaluate((id) => window.__life.store.get(id).due, id);
+  for (const tt of ["שובר סופרפארם", "לבקר בעירייה"]) { const i = await q.evaluate((tt) => window.__life.store.all().find((n) => n.title === tt).id, tt); await q.locator(`[data-bid="${i}"]`).scrollIntoViewIfNeeded(); const r = await q.locator(`[data-bid="${i}"]`).boundingBox(); await q.mouse.move(r.x + 30, r.y + 12); await q.mouse.down(); await q.waitForTimeout(500); await q.mouse.up(); await q.waitForTimeout(150); }
+  const s1 = await q.evaluate(() => ({ bar: !document.getElementById("bdSel").hidden, txt: document.querySelector("#bdSel b")?.textContent }));
+  await q.click('#bdSel [data-bs="today"]'); await q.waitForTimeout(300);
+  const s2 = await q.evaluate(() => window.__life.store.all().filter((n) => ["שובר סופרפארם", "לבקר בעירייה"].includes(n.title)).map((n) => n.due));
+  await q.click('#bdFilt [data-bf="call"]'); await q.waitForTimeout(200);
+  const f1 = await q.evaluate(() => [...document.querySelectorAll("#board .bcard .t")].map((x) => x.textContent));
+  await q.click('#bdFilt [data-bf="all"]'); await q.click('#bdMode [data-bm="cat"]'); await q.waitForTimeout(300);
+  const c1 = await q.evaluate(() => [...document.querySelectorAll("#board .bcol")].map((c) => c.dataset.col));
+  await q.screenshot({ path: `${out}/v-board-cat.png` });
+  await bc.close();
+  const today = new Date(), iso = (k) => { const x = new Date(today.getFullYear(), today.getMonth(), today.getDate() + k); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  check(sw.n === 4 && sw.rows === 2 && sw.labs.join("|") === "עיר|שביל" && sw.on === "c2", `R106 the 2D city switcher has two rows of two (${JSON.stringify(sw)})`);
+  check(b0.screen === "board" && b0.on === "board" && b0.mode === "time" && b0.cols.slice(0, 4).join() === "late,today,tomorrow,week" && b0.cols.at(-1) === "none", `R107 the board opens by time: late/today/tomorrow/week/…/no date (${b0.cols})`);
+  check(/באיחור 2/.test(b0.marks["⚡לשלוח אישור נוכחות"] || "") && /📞 03-6178888/.test(b0.marks["להתקשר לחברת האשראי 03-6178888"] || "") && /⏰ 16:00/.test(b0.marks["להתקשר לחברת האשראי 03-6178888"] || "") && /💰/.test(b0.marks["להתקשר לחברת האשראי 03-6178888"] || "") && /פג בעוד 1/.test(b0.marks["שובר סופרפארם"] || "") && /✦/.test(b0.marks["לבקר בעירייה"] || "") && /ניווט/.test(b0.marks["לבקר בעירייה"] || "") && b0.ring, `R107 the cards carry their marks (${JSON.stringify(b0.marks)})`);
+  check(d1.due === iso(1) && d1.type === "task" && d1.inCol && d2 === null, `R107 a drag to "tomorrow" sets the date; Undo takes it back (${JSON.stringify({ d1, d2 })})`);
+  check(s1.bar && /2/.test(s1.txt || "") && s2.every((x) => x === iso(0)), `R107 holding selects; the bar moves all selected to today (${JSON.stringify({ s1, s2 })})`);
+  check(f1.some((x) => /03-6178888/.test(x)) && !f1.includes("שובר סופרפארם") && !f1.includes("לשלוח אישור נוכחות"), `R107 the 📞 filter keeps only items to call (${f1})`);
+  check(c1[0] === "bag" && c1.includes("money") && !be.length, `R107 by category: the bag first (${c1}) ${be.join(" | ")}`);
 }
 // 0.19.2 · a picture shared to the phone app while it was closed: Kotlin hands it over on ready(); it used to arrive
 // before app.js had finished and was lost ("Cannot access 'toastT' before initialization").
