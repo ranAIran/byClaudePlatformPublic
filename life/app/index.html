@@ -912,6 +912,7 @@ body.qc-typing #qc #qcDone{display:none} /* R109: while typing only Save and Spe
 <div id="editor" class="panel" hidden role="dialog" aria-label="Edit">
   <form id="editorForm" autocomplete="off">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:19px" data-i18n="e_title">Edit</h2><button type="button" class="x" id="edClose" aria-label="Close" data-i18n-aria="s_close">✕</button></div>
+    <button type="button" class="btn" id="edMarkDone" style="width:100%;margin-bottom:8px;font-weight:800;border-color:rgba(95,224,154,.6);color:#5fe09a">✓ <span data-i18n="ed_markDone">Mark done</span></button>
     <div id="edDoneBar" hidden><b data-i18n="ed_isDone">✓ Marked done</b><button type="button" class="btn primary" id="edReopen">↩ <span data-i18n="jr_reopen">Bring back</span></button></div>
     <label class="fld"><span data-i18n="e_name">Name</span><textarea id="edTitle" maxlength="200" rows="1" dir="auto" enterkeyhint="done"></textarea></label>
     <div class="fgrid">

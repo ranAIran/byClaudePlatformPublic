@@ -44,7 +44,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.23.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.23.1"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -871,6 +871,7 @@ $("sheetBody").addEventListener("click", (e) => {
 const refreshSheet = () => { if (sheetFor === "triage" && !$("sheet").hidden) return renderTriage(); if (sheetFor && !$("sheet").hidden) openSheet(sheetFor); };
 function closeSheet() { $("sheet").hidden = true; sheetFor = null; document.body.classList.remove("sheet-open"); releaseCoins(); }
 $("sheetClose").addEventListener("click", closeSheet);
+$("edMarkDone").addEventListener("click", (e) => { if (!editing) return; const id = editing; closeEditor(); finish(id, e.currentTarget, () => store.complete(id)); }); /* owner 14.12: mark any item done from the editor */
 $("edReopen").addEventListener("click", () => { if (!editing) return; store.reopen(editing); $("edDoneBar").hidden = true; toast(t("jr_back", { t: store.get(editing)?.title || "" })); });
 $("sheetTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-room]"); if (b) { if (b.dataset.room === "home") openSheet("home"); else selectRoom(b.dataset.room); } });
 $("sheetBody").addEventListener("submit", (e) => {
@@ -945,7 +946,7 @@ function openEditor(id) {
   $("edClaude").checked = !!n.forClaude; // R93
   $("edRoutine").checked = !!n.routine;
   for (const [id, on] of [["edUrgent", n.urgent], ["edImportant", n.important]]) $(id).setAttribute("aria-pressed", on ? "true" : "false"); // R47
-  $("edDoneBar").hidden = !n.done; // R99 · a done item says so, with a way back
+  $("edDoneBar").hidden = !n.done; $("edMarkDone").hidden = !!n.done || n.type === "place" || n.type === "goal"; // R99 · a done item says so, with a way back
   renderEdPics(n);
   const sl = stampLine(n, lang); $("edStamp").textContent = sl.created ? t("ed_added", { t: sl.created }) + (sl.updated ? " · " + t("ed_changed", { t: sl.updated }) : "") : ""; // R67
   $("edError").textContent = ""; $("editor").hidden = false; editorTypeChanged(); grow($("edTitle")); grow($("edNotes"));
@@ -1483,7 +1484,7 @@ function frame() {
   if (++frames === 20) exposeLife();
 }
 // R95 · Today no longer opens by itself at start: the first screen is for capturing. Its count shows on the nav.
-function exposeLife() { window.__life = { ready: true, path: () => pathW && { ...pathW.count(), mode: pathW.mode, s: pathW.s, table: pathTable, focus: pathFocus, looping }, nowPicks: () => nowPicks(), checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
+function exposeLife() { window.__life = { ready: true, path: () => pathW && { ...pathW.count(), mode: pathW.mode, s: pathW.s, table: pathTable, focus: pathFocus, looping }, nowPicks: () => nowPicks(), checkVersion: () => { verCheckedAt = 0; return checkWebVersion(true); }, loadedBuild: () => loadedBuild, focus: () => dayFocus(), here: () => hereNow(), openPlan, openHere, screen: () => screen, cityMode: () => cityMode, gpuStarted: () => !!gpuReady, looping: () => looping, showScreen, store, sync, doSync, openDevices, openProfile, openJournal, goals: () => goalBoard(store), openGoals, openGoal, openEditor, theme: () => document.documentElement.dataset.theme, view: () => view, backendName,
     quality: () => quality,
     today: () => todayList(store), link: (u) => onLink(u), storage: () => ({ kind: saved.kind, migrated: saved.migrated, status: saved.status?.(), text: saveText() }), flush: () => saved.flush(),
     ui: { openSheet: (id) => openSheet(id), openEditor: (id) => openEditor(id), closeSheet: () => closeSheet() },
