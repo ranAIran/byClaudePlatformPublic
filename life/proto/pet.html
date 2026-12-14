@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pet card preview</title>
+<!-- Preview only, example data: a search result opens a collectible-style card with the pet turning on a pedestal.
+     ?name=… sets the name shown (default: an example name). -->
+<script type="importmap">{ "imports": { "three": "../../quest/vendor/three.webgpu.min.js", "three/webgpu": "../../quest/vendor/three.webgpu.min.js" } }</script>
+<style>
+:root{--ink:#fff;--mute:#cfc6e4;--gold:#ffcc3d;--g:#5fe09a;--bad:#ff6b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#2b2350,#120f1f 70%);color:var(--ink);font:15px/1.45 system-ui,Arial,sans-serif}
+.top{display:flex;gap:8px;padding:12px 14px 6px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:#1d1830;border:1px solid #3a3160;border-radius:22px;padding:9px 14px;font-size:16px}
+.search b{color:var(--gold)}
+.hits{display:flex;gap:6px;padding:0 14px 8px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.hits span{background:#ffffff12;border-radius:12px;padding:3px 9px}
+.hits .on{background:var(--gold);color:#2a1a00;font-weight:800}
+.card{margin:4px 14px 14px;border-radius:22px;padding:3px;background:linear-gradient(160deg,#ffe08a,#c98a12 40%,#5fe09a 100%);box-shadow:0 18px 40px #000a}
+.in{border-radius:19px;background:linear-gradient(180deg,#1f3b33,#141b2c 55%);overflow:hidden}
+.head{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
+.head h1{margin:0;font-size:28px;flex:1}
+.rar{font-size:12px;font-weight:800;color:#2a1a00;background:var(--gold);border-radius:10px;padding:2px 9px}
+.sp{padding:0 14px;color:var(--mute);font-size:14px}
+.stage{position:relative;height:330px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.turn{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#ffffff99}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 12px 10px}
+.st{background:#ffffff0f;border-radius:12px;padding:7px 6px;text-align:center}
+.st b{display:block;font-size:18px}
+.st span{font-size:11.5px;color:var(--mute)}
+.st.warn b{color:var(--bad)}
+.bars{padding:2px 14px 10px;display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.bar i{display:block;height:9px;border-radius:5px;background:#ffffff1a;overflow:hidden}
+.bar i u{display:block;height:100%;background:linear-gradient(90deg,var(--g),#b8f5d3);text-decoration:none}
+.bar.low i u{background:linear-gradient(90deg,var(--bad),#ffb3a8)}
+.care{margin:0 12px 12px;background:#0d1322;border-radius:14px;padding:10px 12px}
+.care h3{margin:0 0 6px;font-size:15px;color:var(--gold)}
+.care ul{margin:0;padding-inline-start:18px;font-size:13.5px}
+.care li{margin:3px 0}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px 14px}
+.acts span{text-align:center;padding:11px 4px;border-radius:14px;font-weight:800;background:#ffffff14}
+.acts .p{background:linear-gradient(180deg,var(--gold),#ff9a10);color:#2a1a00}
+.tag{position:fixed;left:8px;bottom:4px;font-size:10px;color:#a99fc2}
+</style>
+<div class="top"><div class="search">🔍 <b id="q"></b></div></div>
+<div class="hits"><span class="on">🦎 כרטיס חיה</span><span>3 משימות</span><span>2 הזמנות</span><span>1 הערה</span></div>
+<div class="card"><div class="in">
+  <div class="head"><h1 id="nm"></h1><span class="rar">★ חיית בית</span></div>
+  <div class="sp">זיקית מצועפת · Chamaeleo calyptratus</div>
+  <div class="stage"><canvas id="cv"></canvas><div class="turn">↻ גרור לסובב</div></div>
+  <div class="stats">
+    <div class="st"><b>1.5</b><span>שנים</span></div>
+    <div class="st"><b>22</b><span>ס״מ</span></div>
+    <div class="st warn"><b>אתמול</b><span>אכלה</span></div>
+    <div class="st"><b>3</b><span>ימים לקניה</span></div>
+  </div>
+  <div class="bars">
+    <div class="bar"><span>🦗 מזון במלאי</span><i><u style="width:30%"></u></i><b>30%</b></div>
+    <div class="bar"><span>💧 ריסוס היום</span><i><u style="width:66%"></u></i><b>2/3</b></div>
+    <div class="bar low"><span>💡 נורת UVB</span><i><u style="width:15%"></u></i><b>להחליף</b></div>
+  </div>
+  <div class="care"><h3>טיפול ותחזוקה</h3><ul>
+    <li><b>אוכל:</b> צרצרים / זחלים, 3–5 כל יומיים (בוגרת); לאבק בסידן ברוב הארוחות, D3 פעמיים בחודש.</li>
+    <li><b>מים:</b> שותה טיפות: ריסוס 2–3 פעמים ביום או טפטפת. לחות 50–70%.</li>
+    <li><b>חום ואור:</b> אי חימום 32–35°, רקע 24–28°, לילה עד 18°. UVB 10–12 שעות; להחליף נורה כל 6–12 חודשים.</li>
+    <li><b>ניקיון:</b> הפרשות כל יום, ניקוי טרריום יסודי פעם בחודש.</li>
+  </ul></div>
+  <div class="acts"><span class="p">🦗 האכלתי</span><span>💧 ריססתי</span><span>🛒 להזמין</span></div>
+</div></div>
+<div class="tag">הדמיה · נתוני דוגמה · ערכי טיפול כלליים, לבדוק מול וטרינר</div>
+<script type="module">
+import * as THREE from "three/webgpu";
+const name = new URLSearchParams(location.search).get("name") || "זיקית לדוגמה";
+document.getElementById("q").textContent = name; document.getElementById("nm").textContent = "🦎 " + name;
+const cv = document.getElementById("cv");
+const r = new THREE.WebGPURenderer({ canvas: cv, antialias: true, alpha: true, forceWebGL: true });
+await r.init(); r.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+cam.position.set(0, 1.5, 6.2); cam.lookAt(0, 0.75, 0);
+scene.add(new THREE.HemisphereLight(0xfff4dd, 0x203040, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(3, 5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9effd0, 1.6); rim.position.set(-4, 2, -3); scene.add(rim);
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
+// pedestal
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.85, 0.32, 64), M(0x2a2346, { metalness: 0.3 })); ped.position.y = -0.16; scene.add(ped);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.035, 8, 96), M(0xffcc3d, { emissive: 0xffaa22, emissiveIntensity: 1.2 })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
+const spin = new THREE.Group(); scene.add(spin);
+// branch
+const bc = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.6, 0.25, 0.3), new THREE.Vector3(-0.6, 0.62, 0.1), new THREE.Vector3(0.5, 0.7, -0.1), new THREE.Vector3(1.6, 1.05, -0.2)]);
+spin.add(new THREE.Mesh(new THREE.TubeGeometry(bc, 40, 0.09, 10), M(0x6b4a2e, { roughness: 0.9 })));
+for (const [x, y, z, a] of [[-1.2, 0.0, 0.32, 0.4], [1.5, 0.75, -0.18, -0.5]]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.6, 8), M(0x6b4a2e)); leg.position.set(x, y, z); leg.rotation.z = a; spin.add(leg); }
+for (const [x, y, z] of [[-1.3, 0.38, 0.3], [1.2, 1.0, -0.15], [0.9, 0.86, 0.15]]) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), M(0x3fae5c)); lf.scale.set(1.6, 0.25, 0.8); lf.position.set(x, y, z); spin.add(lf); }
+// chameleon
+const ch = new THREE.Group(); ch.position.set(0.05, 0.92, 0); spin.add(ch);
+const skin = M(0x47c46a, { roughness: 0.45 }), belly = M(0xc9e86a), band = M(0x2f8f8a), dark = M(0x1d5a3b);
+const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 24), skin); body.scale.set(1.35, 0.95, 0.55); ch.add(body);
+const crest = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), dark);
+for (let i = 0; i < 9; i++) { const c = crest.clone(); c.position.set(-0.55 + i * 0.13, 0.46 - Math.abs(i - 4) * 0.012, 0); spin && ch.add(c); }
+for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), i === 1 ? band : M(0xe8d34a, { roughness: 0.45 })); s.scale.set(0.09, 0.97, 0.565); s.position.set(-0.3 + i * 0.28, 0.01, 0); ch.add(s); }
+const bel = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), belly); bel.scale.set(1.3, 0.5, 0.5); bel.position.y = -0.22; ch.add(bel);
+// head + casque
+const head = new THREE.Group(); head.position.set(0.72, 0.12, 0); ch.add(head);
+const hd = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), skin); hd.scale.set(1.25, 1, 0.85); head.add(hd);
+const casque = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.62, 16), skin); casque.position.set(-0.08, 0.38, 0); casque.rotation.z = 0.35; casque.scale.z = 0.55; head.add(casque);
+const cband = new THREE.Mesh(new THREE.ConeGeometry(0.245, 0.2, 16, 1, true), band); cband.position.set(-0.03, 0.26, 0); cband.rotation.z = 0.35; cband.scale.z = 0.56; head.add(cband);
+const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.012, 6, 24, 1.6), dark); mouth.position.set(0.16, -0.06, 0); mouth.rotation.z = -2.2; head.add(mouth);
+const eyes = [];
+for (const s of [1, -1]) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), skin); t.position.set(0.12, 0.08, 0.2 * s); head.add(t);
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), M(0x111111, { roughness: 0.1 })); p.position.set(0.21, 0.1, 0.28 * s); head.add(p); eyes.push(p); }
+// curled tail
+const tp = []; for (let i = 0; i <= 60; i++) { const k = i / 60, a = k * Math.PI * 3.1, rr = 0.42 * (1 - k * 0.8); tp.push(new THREE.Vector3(-0.62 - (k < 0.25 ? k * 1.6 : 0.4) - Math.sin(a) * rr * 0.2, -0.05 - (1 - Math.cos(a)) * rr * 0.9 + k * 0.1, 0)); }
+const tc = new THREE.CatmullRomCurve3(tp), tg = new THREE.TubeGeometry(tc, 80, 0.1, 10);
+const pos = tg.attributes.position; // taper
+for (let i = 0; i < pos.count; i++) { const seg = Math.floor(i / 11) / 80, c = tc.getPointAt(Math.min(1, seg)), v = new THREE.Vector3().fromBufferAttribute(pos, i); v.sub(c).multiplyScalar(1 - seg * 0.8).add(c); pos.setXYZ(i, v.x, v.y, v.z); }
+ch.add(new THREE.Mesh(tg, skin));
+// legs (zygodactyl feet gripping the branch)
+for (const [x, z, ry] of [[0.42, 0.18, 0.3], [0.42, -0.18, -0.3], [-0.38, 0.18, -0.2], [-0.38, -0.18, 0.2]]) {
+  const up = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.38, 10), skin); up.position.set(x, -0.3, z); up.rotation.set(z > 0 ? 0.35 : -0.35, 0, x > 0 ? -0.25 : 0.25); ch.add(up);
+  const ft = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), dark); ft.scale.set(1.4, 0.6, 1); ft.position.set(x + (x > 0 ? -0.06 : 0.06), -0.5, z * 0.6); ch.add(ft); }
+ch.rotation.z = 0.08;
+// spots
+const spot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xf0b43a));
+for (const [x, y, z] of [[0.15, 0.2, 0.27], [-0.2, 0.15, 0.28], [0.05, -0.05, 0.29], [0.15, 0.2, -0.27], [-0.2, 0.15, -0.28]]) { const s = spot.clone(); s.position.set(x, y, z); s.scale.z = 0.4; ch.add(s); }
+let drag = null, extra = 0;
+cv.addEventListener("pointerdown", (e) => { drag = e.clientX; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", (e) => { if (drag != null) { extra += (e.clientX - drag) * 0.01; drag = e.clientX; } });
+cv.addEventListener("pointerup", () => { drag = null; });
+const size = () => { const w = cv.clientWidth, h = cv.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+size(); addEventListener("resize", size);
+const t0 = performance.now(), fixed = new URLSearchParams(location.search).get("t");
+r.setAnimationLoop(() => {
+  const t = fixed != null ? +fixed : (performance.now() - t0) / 1000;
+  spin.rotation.y = t * 0.45 + extra + 0.6;
+  eyes.forEach((e, i) => { e.position.x = 0.21 + Math.sin(t * 1.3 + i * 2) * 0.03; });
+  ch.position.y = 0.92 + Math.sin(t * 2) * 0.006;
+  r.render(scene, cam);
+});
+window.__ready = true;
+</script>
