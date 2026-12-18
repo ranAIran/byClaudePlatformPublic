@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Item actions preview</title>
+<style>
+:root{--bg:#120f1c;--card:#1b1726;--line:#3b3450;--ink:#f1eefa;--mut:#a39cb8;--gold:#f6b73c;--green:#5fe09a;--red:#ff7a6b;--blue:#7cc4ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#3a2f62,#120f1c 60%);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;padding:18px}
+.wrap{display:flex;gap:22px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.col{width:370px}
+.cap{font-weight:800;font-size:15px;color:var(--gold);margin:0 4px 8px}
+.panel{background:linear-gradient(#1d1830,#151221);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.hd b{font-size:20px}.x{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;color:var(--mut)}
+.done{border:1px solid rgba(95,224,154,.55);color:var(--green);border-radius:12px;text-align:center;padding:11px;font-weight:800;margin-bottom:12px}
+label{display:block;color:var(--mut);font-size:13px;margin:10px 2px 5px}
+.in{background:#221d33;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:42px}
+.in.big{min-height:62px;color:#d9d3ea}
+.sel{display:flex;justify-content:space-between}
+.sel::after{content:"⌄";color:var(--mut)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pri{display:flex;gap:8px}.pri span{border-radius:99px;padding:6px 14px;font-weight:700;border:1px solid}
+.u{border-color:#ff7a6b;color:#ffb3a8;background:#3a1f26}.i{border-color:#e7c46a;color:#f3d998}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.a{background:#262040;border:1px solid #4a4170;border-radius:14px;padding:9px 6px;text-align:center;font-weight:700;font-size:14px}
+.a i{display:block;font-style:normal;font-size:20px;line-height:1.2}
+.a small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a.call{border-color:#3f8a62;background:#17352a}.a.web{border-color:#3d6c99;background:#172a3d}.a.wa{border-color:#2f8f5b;background:#123323}
+.new{display:inline-block;background:var(--gold);color:#2a1d00;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
+.hint{color:var(--mut);font-size:12.5px;margin:6px 2px 0}
+.gone{border:1px dashed #6b4b4b;border-radius:12px;padding:8px 12px;color:#b98a8a;font-size:13px;margin-top:10px;text-decoration:line-through}
+.foot{display:flex;gap:8px;margin-top:14px}.foot span{flex:1;text-align:center;border-radius:14px;padding:11px;font-weight:800;border:1px solid var(--line)}
+.save{background:linear-gradient(#ffc95a,#f0a21f);color:#2a1d00;border:0!important}
+.del{color:var(--red);border-color:#7a3a3a!important}
+/* list */
+.list{display:flex;flex-direction:column;gap:10px}
+.it{background:#1e1930;border:1px solid var(--line);border-radius:16px;padding:11px 12px}
+.top{display:flex;gap:10px;align-items:flex-start}
+.ck{width:24px;height:24px;border:2px solid #6e6590;border-radius:7px;flex:none;margin-top:2px}
+.ic{font-size:18px;flex:none}
+.tt{font-weight:700;flex:1}
+.meta{color:var(--mut);font-size:12.5px;margin-top:2px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-inline-start:34px}
+.btns span{background:#2a2346;border:1px solid #4a4170;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700}
+.btns .c{background:#17352a;border-color:#3f8a62}.btns .w{background:#172a3d;border-color:#3d6c99}.btns .g{background:#123323;border-color:#2f8f5b}
+.thumb{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#7b5cc9,#e07a9a);flex:none}
+.tag{font-size:11.5px;color:#2a1d00;background:var(--gold);border-radius:6px;padding:0 6px;font-weight:800}
+.note{width:770px;max-width:100%;margin:16px auto 0;color:var(--mut);font-size:12.5px;text-align:center}
+</style></head><body>
+<div class="wrap">
+ <div class="col">
+  <div class="cap">1 · עריכת פריט, אחרי השינוי</div>
+  <div class="panel">
+   <div class="hd"><b>עריכה</b><span class="x">✕</span></div>
+   <div class="done">✓ סמן כבוצע</div>
+   <label>שם</label>
+   <div class="in">להתקשר לחברת הביטוח לגבי החזר</div>
+   <label>מקום</label>
+   <div class="in sel">כסף</div>
+   <div class="gone">סוג: משימה / הערה / חפץ…  ← יורד</div>
+   <label>פעולות <span class="new">חדש</span></label>
+   <div class="acts">
+    <div class="a call"><i>📞</i>חיוג<small>03-555-0123</small></div>
+    <div class="a wa"><i>💬</i>וואטסאפ<small>050-555-0188</small></div>
+    <div class="a web"><i>🔗</i>לאתר<small>example.co.il</small></div>
+    <div class="a"><i>📋</i>העתקה<small>פוליסה 48213</small></div>
+    <div class="a"><i>🗺</i>ניווט<small>רח׳ הדוגמה 5</small></div>
+    <div class="a"><i>🔍</i>חיפוש<small>"חברת הביטוח"</small></div>
+   </div>
+   <p class="hint">הכפתורים נבנים לבד מהשם, מההערות ומהתמונות. אין מה לבחור.</p>
+   <label>מתי</label>
+   <div class="row2"><div class="in sel">מחר</div><div class="in sel">⏰ 12:30</div></div>
+   <label>עדיפות</label>
+   <div class="pri"><span class="u">⚡ דחוף</span><span class="i">★ חשוב</span></div>
+   <label>הערות</label>
+   <div class="in big">מספר פוליסה 48213. אפשר גם בוואטסאפ 050-555-0188. www.example.co.il</div>
+   <div class="foot"><span class="del">מחיקה</span><span>ביטול</span><span class="save">שמירה</span></div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">2 · רשימה (תיק / היום / קטגוריה)</div>
+  <div class="list">
+   <div class="it"><div class="top"><span class="ck"></span><span class="ic">📞</span><div class="tt">להתקשר לחברת הביטוח לגבי החזר<div class="meta">מחר 12:30 · כסף · <span class="tag">⚡</span></div></div></div>
+    <div class="btns"><span class="c">📞 חיוג</span><span class="g">💬 וואטסאפ</span><span class="w">🔗 לאתר</span><span>📋 פוליסה</span></div></div>
+   <div class="it"><div class="top"><span class="ck"></span><span class="ic">🔍</span><div class="tt">לבדוק ולקדם את האתר בלובבל<div class="meta">היום 09:00 · התיק</div></div></div>
+    <div class="btns"><span class="w">🔗 lovable.dev</span><span>🔍 חיפוש</span></div></div>
+   <div class="it"><div class="top"><span class="ck"></span><div class="thumb"></div><div class="tt">שובר מתנה מהעבודה<div class="meta">נוסף אתמול · כסף · יפוג בעוד 9 ימים</div></div></div>
+    <div class="btns"><span>🖼 תמונה</span><span>📋 קוד 7731-2290</span><span class="w">🔗 מימוש</span></div></div>
+   <div class="it"><div class="top"><span class="ck"></span><span class="ic">🗺</span><div class="tt">לבקר בדואר לאסוף חבילה<div class="meta">שישי · בירוקרטיה</div></div></div>
+    <div class="btns"><span>🗺 ניווט</span><span>🔍 שעות פתיחה</span></div></div>
+   <div class="it"><div class="top"><span class="ck"></span><span class="ic">📝</span><div class="tt">רעיון: מעמד לשעון יד בהדפסת תלת־ממד<div class="meta">בלי תאריך · משרד</div></div></div></div>
+  </div>
+ </div>
+</div>
+<p class="note">הדמיה · נתוני דוגמה · האייקון בשורה נגזר מהתוכן: טלפון ← 📞, קישור או שם חברה ← 🔍, תמונה ← תמונה ממוזערת, כתובת או "לבקר ב…" ← 🗺, בלי כלום ← 📝</p>
+</body></html>
