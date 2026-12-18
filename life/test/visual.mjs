@@ -704,7 +704,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const lay = await q.evaluate(() => { const c = document.getElementById("qcCard").getBoundingClientRect(), ids = ["toCity", "qcMenu", "qcCam", "qcImgs", "qcSave", "qcScan", "qcMic", "qcMarkW"];
     const own = ids.filter((id) => { const r = document.querySelector(`#${id} .wl`).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button")?.id === id; });
     const L = (id) => document.querySelector(`#${id} .wl`).getBoundingClientRect();
-    return { own: own.length, centred: Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 2 && Math.abs((c.top + c.bottom) / 2 - innerHeight / 2) < 2, round: getComputedStyle(document.getElementById("qcCard")).borderRadius, saveBelow: L("qcSave").top > c.bottom, cityAbove: L("toCity").bottom < c.top, boxHit: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id, now: !document.getElementById("nowCard").hidden }; });
+    return { own: own.length, centred: Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 2 && Math.abs((c.top + c.bottom) / 2 - innerHeight / 2) < 2, round: getComputedStyle(document.getElementById("qcCard")).borderRadius, saveBelow: L("qcSave").top > c.bottom, cityAbove: L("toCity").bottom < c.top, boxHit: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id, now: !!document.getElementById("nowCard") }; });
   await q.screenshot({ path: `${out}/v-r109-capture.png` });
   await q.click("#qcMarkW"); await q.waitForTimeout(150);
   const mk = await q.evaluate(() => ({ open: !document.getElementById("qcMarks").hidden, three: [...document.querySelectorAll("#qcMarks .qcpri")].map((b) => b.id) }));
@@ -738,7 +738,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
     s.add({ type: "task", title: "דבר דחוף באיחור", parent: "paperwork", due: d, effort: 1 }); s.add({ type: "task", title: "משימה שנייה להיום", parent: "home", due: d, effort: 1 }); });
   await q.waitForTimeout(400);
   // R109 · the owner chose no "Now" row on the capture screen; the Now list still orders the path (R105 logic)
-  const f0 = await q.evaluate(() => ({ hidden: document.getElementById("nowCard").hidden, first: window.__life.nowPicks()[0]?.title }));
+  const f0 = await q.evaluate(() => ({ hidden: !document.getElementById("nowCard"), first: window.__life.nowPicks()[0]?.title }));
   await q.click("#qcMenu"); await q.click('#menu [data-act="about"]'); await q.waitForTimeout(300);
   const ab = await q.evaluate(() => { const el = document.getElementById("toast"), r = el.getBoundingClientRect(), tt = el.querySelector(".tt"); return { multi: el.classList.contains("multi"), lines: tt.textContent.split("\n").length, h: Math.round(r.height), cut: tt.scrollWidth > tt.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, text: tt.textContent }; });
   await q.screenshot({ path: `${out}/v-r105-about.png` });
@@ -881,7 +881,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   const sc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem" });
   await sc.addInitScript(() => {
     const img = () => { const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d"); x.fillStyle = "#f80"; x.fillRect(0, 0, 40, 40); return c.toDataURL("image/jpeg"); };
-    window.LifeAndroid = { version: () => "0.1.999", ready() { window.__readyAt = !!window.__nowReady; window.lifeBridge.onShare(JSON.stringify({ images: [img()] })); setTimeout(() => window.lifeBridge.onShare(JSON.stringify({ failed: 1 })), 600); } };
+    window.LifeAndroid = { version: () => "0.1.999", ready() { window.__readyAt = !!window.__qcReady; window.lifeBridge.onShare(JSON.stringify({ images: [img()] })); setTimeout(() => window.lifeBridge.onShare(JSON.stringify({ failed: 1 })), 600); } };
   });
   const q = await sc.newPage(); const se = []; q.on("pageerror", (e) => se.push(e.message));
   await q.goto(base.replace("?city=3d", "?nomorning&nonow")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(1200);

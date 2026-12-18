@@ -44,7 +44,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.23.1"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.23.2"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -1660,7 +1660,7 @@ $("qcMenu").addEventListener("click", () => { $("menu").hidden = !$("menu").hidd
 function renderNav() {
   const td = todayList(store), due = td.overdue.length + td.today.length;
   $("toCityN").textContent = t("nav_today", { n: due }); $("toCityN").hidden = !due;
-  render2d(); measureHud(); renderNow();
+  render2d(); measureHud();
 }
 // ---------- R107 · the 2D board: every open item, by time or by category; drag a card to change its date or place ----------
 var bdSel = new Set(), bdDrag = null;
@@ -1896,62 +1896,10 @@ $("ptBar").addEventListener("click", (e) => {
 }
 store.on(() => { if (screen === "path" && pathW && !pathW.dragging()) renderPath(); });
 document.addEventListener("life-test-table", (e) => { if (screen === "path" && pathW) { pathTable = e.detail; pathW.mode = "stones"; renderPath(); } }); // the visual test: same as tapping a stone
-// R105 · the Now card: one next step on the capture screen (Start / Done / Later / Something else).
-let nowSkip = 0;
+// R105 · the Now list (scored next steps). Since R109 it orders the path only; the capture screen has no Now card.
 const nowLater = () => { try { return JSON.parse(localStorage.getItem("life-now-later") || "{}"); } catch (e) { return {}; } };
 const nowStarted = () => { try { return JSON.parse(localStorage.getItem("life-now-start") || "null"); } catch (e) { return null; } };
 function nowPicks() { const f = dayFocus(); return nowList(store, new Date(), { focus: f.off ? [] : f.districts, energy: hereNow().energy, later: nowLater() }); }
-function renderNow() {
-  const box = $("nowCard"); if (!box || !window.__nowReady) return; // the helpers it uses are declared further down
-  if (params.has("nonow") || box.closest("#qc")) { box.hidden = true; return; } // R109 · owner: no "Now" row on the capture screen (the Now list lives on the path)
-  const L = nowPicks(), st = nowStarted();
-  let pick = !nowBrowse && st && L.find((x) => x.id === st.id);
-  if (!pick) { if (!L.length) { box.hidden = true; return; } nowSkip = ((nowSkip % L.length) + L.length) % L.length; pick = L[nowSkip]; }
-  const w = pick.why, hm = (iso) => new Date(iso).toLocaleTimeString(lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
-  const chips = [w.urgent ? `<span class="late">${esc(t("now_urgent"))}</span>` : "", w.important ? `<span class="imp">${esc(t("now_important"))}</span>` : "", w.undated ? `<span>${esc(t("now_nodate"))}</span>` : w.late ? `<span class="late">${esc(w.late === 1 ? t("now_late1") : t("now_late", { n: w.late }))}</span>` : w.today ? `<span>${esc(w.time ? t("now_at", { t: w.time }) : t("now_today"))}</span>` : `<span>${esc(t("now_in", { n: w.inDays }))}</span>`,
-    `<span>⏱ ${esc(t("now_min", { n: pick.minutes }))}</span>`, w.goal ? `<span${w.hard ? ' class="late"' : ""}>⚑ ${esc(t("now_goal", { g: w.goal }))}</span>` : ""].join("");
-  const going = st?.id === pick.id;
-  box.classList.toggle("open", nowOpen);
-  if (!nowOpen) { // 0.19.1: folded by default into one row like "To the city"; tap opens, swipe moves to the next one
-    const when = w.undated ? t("now_nodate") : w.late ? (w.late === 1 ? t("now_late1") : t("now_late", { n: w.late })) : w.today ? (w.time ? t("now_at", { t: w.time }) : t("now_today")) : t("now_in", { n: w.inDays });
-    const tag = `<span class="${w.late || w.urgent ? "late" : "soon"}">${w.urgent ? "⚡ " : w.important ? "★ " : ""}${esc(when)}</span>`; // R47: ⚡ / ★ before the date
-    box.innerHTML = `<button type="button" class="row" data-now="expand" aria-expanded="false"><i class="${going ? "ok" : ""}"></i><b>${esc(t("now_k"))}:</b><span class="rt" dir="auto">${esc(pick.title)}</span>${tag}<span class="chev" aria-hidden="true">⌄</span></button>`;
-    box.hidden = false; return;
-  }
-  box.innerHTML = `<div class="k"><i class="${going ? "ok" : ""}"></i>${esc(going ? t("now_going", { t: hm(st.at) }) : t("now_k"))}${pick.district ? " · " + esc(title(pick.district)) : ""}<button type="button" class="shut" data-now="fold" aria-label="${esc(t("now_fold"))}">⌃</button></div>`
-    + `<button type="button" class="t" dir="auto" data-now="open" data-id="${pick.id}">${esc(pick.title)}</button><div class="why">${chips}</div>`
-    + `<div class="acts">${going ? `<button class="go" data-now="done" data-id="${pick.id}">✓ ${esc(t("now_finish"))}</button>` : `<button class="go" data-now="start" data-id="${pick.id}">▶ ${esc(t("now_start"))}</button><button data-now="done" data-id="${pick.id}">✓ ${esc(t("now_done"))}</button>`}`
-    + `<button data-now="later" data-id="${pick.id}">${esc(t("now_later"))}</button>${L.length > 1 || going ? `<button data-now="other">${esc(t("now_other"))} ↻</button>` : ""}</div>`;
-  box.querySelector(".acts").style.gridTemplateColumns = going ? "1.6fr 1fr 1fr" : "";
-  box.hidden = false;
-}
-let nowOpen = false, nowBrowse = false, nowSwipedAt = 0;
-function nowSwipe(dir) { // dir 1 = next, -1 = previous; folds the card to free the screen for typing
-  nowSkip += dir; nowBrowse = true; nowOpen = false; nowSwipedAt = Date.now(); renderNow();
-  const box = $("nowCard"); box.classList.remove("sl", "sr"); void box.offsetWidth; box.classList.add(dir > 0 ? "sl" : "sr"); navigator.vibrate?.(8);
-}
-{
-  let x0 = null, y0 = 0;
-  $("nowCard").addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; });
-  $("nowCard").addEventListener("pointerup", (e) => {
-    if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) nowSwipe((dx < 0) !== (document.documentElement.dir === "rtl") ? 1 : -1);
-  });
-  $("nowCard").addEventListener("pointercancel", () => { x0 = null; });
-}
-$("nowCard").addEventListener("click", (e) => {
-  if (Date.now() - nowSwipedAt < 450) return; // the end of a swipe is not a tap
-  const b = e.target.closest("[data-now]"); if (!b) return; const id = b.dataset.id, k = b.dataset.now;
-  if (k === "expand") { nowOpen = true; return renderNow(); }
-  if (k === "fold") { nowOpen = false; return renderNow(); }
-  if (k === "open") return openEditor(id);
-  if (k === "start") { nowBrowse = false; lsSet("life-now-start", JSON.stringify({ id, at: new Date().toISOString() })); store.input("now", "start", id); navigator.vibrate?.(12); }
-  if (k === "done") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); finish(id, b.getBoundingClientRect(), () => store.complete(id)); nowSkip = 0; }
-  if (k === "later") { if (nowStarted()?.id === id) lsSet("life-now-start", "null"); lsSet("life-now-later", JSON.stringify(snooze(nowLater(), id))); toast(t("now_laterT")); }
-  if (k === "other") { if (nowStarted()) lsSet("life-now-start", "null"); nowSkip++; }
-  renderNow();
-});
-setInterval(() => { if (screen === "qc" && !document.hidden) renderNow(); }, 60000);
 
 // Quick capture: every line is one item; ✦ marks them for Claude; voice, camera, several images, scan.
 const qcLines = () => splitCapture($("qcText").value); // R104: [{ title, notes }], an empty line starts the next
@@ -2106,7 +2054,6 @@ async function qcImages(files, how = "pick") {
   toast(t("qc_imgsSaved", { n: files.length }), () => { store.remove(pid); toast(t("undoneT")); });
 }
 window.__qcReady = true;
-window.__nowReady = true;
 qcCount(); renderNav(); renderMorning(); applyFocus();
 store.on(renderNav);
 setTimeout(autoBackup, 4000);
