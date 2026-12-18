@@ -14,7 +14,7 @@ import { isoDate, splitCapture } from "./core/capture.js";
 import { initBridge } from "./bridge.js";
 import { buildFeedback } from "./core/feedback.js";
 import { districtMood } from "./core/mood.js";
-import { applyEdit, placeChoices, stampLine, writtenShort } from "./core/edit.js";
+import { applyEdit, kindFor, placeChoices, stampLine, writtenShort } from "./core/edit.js";
 import { todayList } from "./core/today.js";
 import { focusNow, suggestHere, morningDue, planFor, PLACES, ENERGY, DEFAULT_PLAN } from "./core/dayplan.js";
 import { describeRepeat } from "./core/repeat.js";
@@ -26,7 +26,7 @@ import { categories, addCategory, renameCategory, removeCategory } from "./core/
 import { isRoutine, splitRoutine } from "./core/routine.js";
 import { createPath, MAX_STONES } from "./path.js";
 import { boardColumns, dropPatch, signMarks, marksOf } from "./core/board.js";
-import { actionsOf, stepFor } from "./core/contact.js";
+import { actionsOf, stepFor, itemActions, contentIcon } from "./core/contact.js";
 import { parseDeepLink, linkParts, urlsIn, shortUrl } from "./core/links.js";
 import { claudeInbox } from "./core/claude.js";
 import { versionLabel, newerBuild, shouldCheck } from "./core/version.js";
@@ -44,7 +44,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.23.2"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.24.0"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -255,14 +255,18 @@ const TYPE_ICON = {
 const svgIcon = (t) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:3px;color:var(--muted)"><path d="${TYPE_ICON[t] || TYPE_ICON.note}"/></svg>`;
 let sheetFor = null;
 function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
-  const lead = n.type === "task" ? `<button class="check ${n.done ? "on" : ""} ${n.id === justDone ? "pop" : ""}" data-act="toggle" data-id="${n.id}" aria-label="${n.done ? t("doneReopen") : t("markDone")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>`
+  const isItem = n.type !== "place" && n.type !== "goal"; // R111 · every item can be ticked; its icon comes from what it holds
+  const ci = contentIcon(n), CI = { tel: "📞", call: "📞", wa: "💬", mail: "✉", web: "🔗", copy: "📋", visit: "🗺", search: "🔍" };
+  const look = n.thumb ? `<img class="thumb sm" src="${n.thumb}" alt="" data-act="photo" data-id="${n.id}">` : CI[ci] ? `<span class="cic" aria-hidden="true">${CI[ci]}</span>` : "";
+  const lead = isItem ? `<button class="check ${n.done ? "on" : ""} ${n.id === justDone ? "pop" : ""}" data-act="toggle" data-id="${n.id}" aria-label="${n.done ? t("doneReopen") : t("markDone")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>${look}`
     : n.thumb ? `<img class="thumb" src="${n.thumb}" alt="" data-act="photo" data-id="${n.id}">` : svgIcon(n.type);
-  const meta = [n.type !== "task" ? t("type_" + n.type) : "", n.due ? `<span style="font-weight:700;color:${isLate(n.due) ? "var(--bad)" : "var(--soon)"}">${dueText(n.due)}${n.time ? " " + n.time : ""}${n.time && n.remind === "alarm" ? " ⏰" : ""}</span>` : "", n.repeat ? `↻ ${repeatText(n.repeat)}` : "", n.effort > 1 ? t("effortN", { n: n.effort }) : "", where ? esc(where) : "", n.tags.includes("example") ? t("example") : "", n.notes && !where ? esc(n.notes) : ""].filter(Boolean).join(" · ");
+  const meta = [n.due ? `<span style="font-weight:700;color:${isLate(n.due) ? "var(--bad)" : "var(--soon)"}">${dueText(n.due)}${n.time ? " " + n.time : ""}${n.time && n.remind === "alarm" ? " ⏰" : ""}</span>` : "", n.repeat ? `↻ ${repeatText(n.repeat)}` : "", n.effort > 1 ? t("effortN", { n: n.effort }) : "", where ? esc(where) : "", n.tags.includes("example") ? t("example") : "", n.notes && !where ? esc(n.notes) : ""].filter(Boolean).join(" · ");
   const wr = writtenShort(n.created, new Date(), lang); // R97 · when it was written down
   const steps = n.steps ? `<div class="steps">${n.steps.map((s, i) => `<button class="step ${s.done ? "on" : ""}" data-act="step" data-id="${n.id}" data-i="${i}"><i></i><span>${esc(s.title)}</span></button>`).join("")}</div>` : "";
   // R86 · addresses in the title are tappable in place; ones in the notes (and the item's own link) get a chip.
   const inTitle = new Set(urlsIn(n.title)), chips = [...new Set([n.url, ...urlsIn(n.notes)].filter((u) => u && !inTitle.has(u)))];
-  const link = chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("") + (n.done ? "" : actChips(`${n.title}\n${n.notes}`)); // R110 · 📞 ✉ 🗺 from the text
+  const link = n.done ? chips.map((u) => `<button class="chip" data-act="open" data-url="${esc(u)}">${esc(t("openLink", { u: shortUrl(u) }))}</button>`).join("")
+    : (() => { const h = itemActions(n).filter((a) => !(a.kind === "web" && inTitle.has(a.href))).slice(0, 5).map(rowAct).join(""); return h ? `<div class="arow">${h}</div>` : ""; })(); // R110/R111 · 📞 💬 ✉ 🔗 📋 🗺 🔍 from the content
   const claudeMark = n.forClaude && !n.done ? `<span class="clmark" title="${esc(t("cl_title"))}">✦</span>` : ""; // R93
   const prioMark = n.done ? "" : (n.urgent ? `<span class="pmark u" title="${esc(t("now_urgent"))}">⚡</span>` : "") + (n.important ? `<span class="pmark i" title="${esc(t("now_important"))}">★</span>` : ""); // R47
   const rMark = !n.done && isRoutine(n) ? `<span class="pmark r" title="${esc(t("routine"))}">🔁</span>` : "";
@@ -273,6 +277,17 @@ function itemHtml(n, { bag = false, where = "", goals = null } = {}) {
 }
 // R110 · buttons from the text, no AI: a phone number → 📞 the number, an address → ✉, "call…" → 📞 Call, "visit…" → 🗺 Map.
 function actLabel(a) { return a.kind === "tel" ? "📞 " + a.label : a.kind === "mail" ? "✉ " + a.label : a.kind === "call" ? `📞 ${t("ac_call")}` : `🗺 ${t("ac_visit")}`; }
+// R111 · one button per action; "copy" copies, the rest open (tel:, wa.me, mailto:, the site, a map or a search).
+function actText(a) { return a.kind === "tel" ? "📞 " + a.label : a.kind === "wa" ? "💬 " + t("ac_wa") : a.kind === "mail" ? "✉ " + a.label : a.kind === "web" ? "🔗 " + a.label : a.kind === "copy" ? "📋 " + a.label : a.kind === "search" ? "🔍 " + t("ac_search") : actLabel(a); }
+function rowAct(a) { return a.kind === "copy" ? `<button class="chip act" data-act="copy" data-copy="${esc(a.copy)}" dir="auto">${esc(actText(a))}</button>` : `<button class="chip act ${a.kind}" data-act="open" data-url="${esc(a.href)}" dir="auto">${esc(actText(a))}</button>`; }
+const AB = { tel: ["📞", "ac_call"], call: ["📞", "ac_call"], wa: ["💬", "ac_wa"], mail: ["✉", null], web: ["🔗", "ac_web"], copy: ["📋", "ac_copy"], visit: ["🗺", "ac_visit"], search: ["🔍", "ac_search"] };
+function bigAct(a) { const [ic, k] = AB[a.kind] || ["•", null], name = k ? t(k) : "Mail", attrs = a.kind === "copy" ? `data-act="copy" data-copy="${esc(a.copy)}"` : `data-act="open" data-url="${esc(a.href)}"`;
+  return `<button type="button" class="ab ${a.kind}" ${attrs}><i>${ic}</i>${esc(name)}<small dir="auto">${esc(a.label)}</small></button>`; }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0"; document.body.append(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
+  navigator.vibrate?.(10); toast(t("ac_copied", { t: text }));
+}
+document.addEventListener("click", (e) => { const b = e.target.closest('[data-act="copy"]'); if (b) { e.stopPropagation(); copyText(b.dataset.copy); } }, true);
 function actChips(text) { return actionsOf(text).map((a) => `<button class="chip act" data-act="open" data-url="${esc(a.href)}" dir="auto">${esc(actLabel(a))}</button>`).join(""); }
 // R60 · a task that serves a goal says so; red when missing it has a price.
 function goalBadges(n, goals) {
@@ -967,23 +982,24 @@ function renderSteps(list) {
 function renderEdActs() {
   const box = $("edActs"); if (!box) return; const text = `${$("edTitle").value}\n${$("edNotes").value}`, st = stepFor($("edTitle").value, lang);
   const hasStep = readSteps().some((x) => x.title.trim());
-  box.innerHTML = actChips(text) + (st && !hasStep && $("edType").value === "task" ? `<button type="button" class="chip" data-act="addactstep" data-t="${esc(st.title)}">+ ${esc(t("ac_step", { t: st.title }))}</button>` : "");
-  box.hidden = !box.innerHTML;
+  void text; const acts = itemActions({ title: $("edTitle").value, notes: $("edNotes").value, url: $("edUrl").value }, { full: true }); // R111
+  box.innerHTML = acts.map(bigAct).join("") + (st && !hasStep ? `<button type="button" class="ab step" data-act="addactstep" data-t="${esc(st.title)}">+ ${esc(t("ac_step", { t: st.title }))}</button>` : "");
+  $("edActsRow").hidden = !box.innerHTML;
 }
 function readSteps() { return [...$("edSteps").children].map((r) => ({ from: r.dataset.from === "" ? null : +r.dataset.from, title: r.querySelector("input").value, done: r.querySelector(".ck").classList.contains("on") })); }
-function editorTypeChanged() { const task = $("edType").value === "task"; for (const id of ["edDueRow", "edTimeRow", "edEffortRow", "edStepsRow", "edRepeatRow"]) $(id).hidden = !task; $("edUrlRow").hidden = $("edType").value !== "link" && !$("edUrl").value; }
+function editorTypeChanged() { for (const id of ["edDueRow", "edTimeRow", "edEffortRow", "edStepsRow", "edRepeatRow", "edUrlRow"]) $(id).hidden = false; } // R111 · every field is there for every item, all optional
 function closeEditor() { $("editor").hidden = true; editing = null; }
 $("edType").addEventListener("change", editorTypeChanged);
 $("edRemind").addEventListener("change", () => { $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind; });
 $("edEffort").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setEffort(+b.dataset.v); });
 $("edDueChips").addEventListener("click", (e) => { const b = e.target.closest("[data-days]"); if (b) $("edDue").value = b.dataset.days === "" ? "" : isoIn(+b.dataset.days); });
-$("edRoutine").addEventListener("change", () => { if ($("edRoutine").checked && $("edType").value !== "task") { $("edType").value = "task"; editorTypeChanged(); } }); // שוטף is something to do
+
 $("edActs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "open") bridge.openExternal(b.dataset.url);
   if (b.dataset.act === "addactstep") renderSteps([...readSteps().filter((x) => x.title.trim()), { from: null, title: b.dataset.t }]);
 });
-for (const id of ["edTitle", "edNotes"]) $(id).addEventListener("input", () => renderEdActs());
+for (const id of ["edTitle", "edNotes", "edUrl"]) $(id).addEventListener("input", () => renderEdActs());
 $("edSteps").addEventListener("click", (e) => {
   const sa = e.target.closest('[data-act="stepact"]'); if (sa) { bridge.openExternal(sa.dataset.url); return; }
   if (e.target.closest('[data-act="rmstep"]')) e.target.closest(".edstep").remove();
@@ -994,9 +1010,14 @@ $("edCancel").addEventListener("click", closeEditor);
 $("edClose").addEventListener("click", closeEditor);
 $("editorForm").addEventListener("submit", (e) => {
   e.preventDefault(); if (!editing) return;
-  const task = $("edType").value === "task", rp = $("edRepeat").value;
-  const form = { title: $("edTitle").value, notes: $("edNotes").value, type: $("edType").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked, routine: $("edRoutine").checked, urgent: $("edUrgent").getAttribute("aria-pressed") === "true", important: $("edImportant").getAttribute("aria-pressed") === "true" };
-  if (task) Object.assign(form, { time: $("edTime").value, remind: $("edRemind").value, due: $("edDue").value || ($("edTime").value ? isoIn(0) : ""), effort: +$("edEffort").dataset.v, steps: readSteps(), repeat: rp ? { every: +rp.split(":")[0], unit: rp.split(":")[1] } : null });
+  const rp = $("edRepeat").value, was = store.get(editing);
+  const form = { title: $("edTitle").value, notes: $("edNotes").value, parent: $("edPlace").value, url: $("edUrl").value, forClaude: $("edClaude").checked, routine: $("edRoutine").checked, urgent: $("edUrgent").getAttribute("aria-pressed") === "true", important: $("edImportant").getAttribute("aria-pressed") === "true" };
+  // R111 · the fields are sent only when they hold something (or held something), so an untouched note does not look changed
+  const time = $("edTime").value, due = $("edDue").value || (time ? isoIn(0) : ""), steps = readSteps(), eff = +$("edEffort").dataset.v;
+  if (due || was.due) form.due = due; if (time || was.time) { form.time = time; form.remind = $("edRemind").value; }
+  if (steps.some((x) => x.title.trim()) || was.steps) form.steps = steps; if (rp || was.repeat) form.repeat = rp ? { every: +rp.split(":")[0], unit: rp.split(":")[1] } : null;
+  if (eff > 1 || (was.effort || 1) > 1) form.effort = eff;
+  const kind = kindFor(was, form); if (kind !== was.type) form.type = kind;
   const r = applyEdit(store, editing, form);
   if (!r.ok) { $("edError").textContent = t(r.field === "due" ? "errDate" : r.field === "parent" ? "errPlace" : "errTitle"); $(r.field === "due" ? "edDue" : r.field === "parent" ? "edPlace" : "edTitle")?.focus(); return; }
   const moved = store.get(editing).parent, saved1 = store.get(editing); closeEditor(); toast(t("saved"));

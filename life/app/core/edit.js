@@ -12,6 +12,15 @@ export function placeChoices(store) {
   return places.sort((a, b) => rank(a) - rank(b)).map((n) => ({ id: n.id, title: n.title, kind: n.kind, parent: n.parent }));
 }
 
+// R111 · there is no kind to choose any more: an item with a date, a time, steps, a repeat or "routine" is
+// something to do (a task); anything else keeps what it was. Goals and places are not items and never change.
+export function kindFor(n, form) {
+  if (!n || n.type === "goal" || n.type === "place") return n?.type;
+  if (n.type === "task") return "task";
+  const steps = (form.steps || []).some((st) => String(st.title || "").trim());
+  return form.due || form.time || steps || form.repeat || form.routine ? "task" : n.type;
+}
+
 export function applyEdit(store, id, form) {
   const n = store.get(id); if (!n) return { ok: false, field: "id", error: "That item no longer exists." };
   const patch = {};
@@ -35,7 +44,7 @@ export function applyEdit(store, id, form) {
   }
   if ("steps" in form) {
     const old = n.steps || [];
-    const steps = (form.steps || []).map((st) => ({ title: String(st.title || "").trim(), done: typeof st.done === "boolean" ? st.done : st.from != null && !!old[st.from]?.done })) // 0.20.0: a tick in the editor counts.filter((st) => st.title);
+    const steps = (form.steps || []).map((st) => ({ title: String(st.title || "").trim(), done: typeof st.done === "boolean" ? st.done : st.from != null && !!old[st.from]?.done })) /* 0.20.0: a tick in the editor counts */.filter((st) => st.title);
     patch.steps = steps.length ? steps : null;
   }
   store.update(id, patch);

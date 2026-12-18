@@ -60,3 +60,58 @@ export function stepFor(text, lang = "he") {
   const he = lang === "he";
   return it.kind === "call" ? { title: he ? `להתקשר ל${it.who}` : `Call ${it.who}`, done: false } : { title: he ? `לבקר ב${it.who}` : `Visit ${it.who}`, done: false };
 }
+
+// R111 · one kind of item: every action an item's content allows, no AI and no "kind" to choose.
+// 📞 a number → call; 💬 an Israeli mobile → WhatsApp; ✉ an address → mail; 🔗 a web address → open;
+// 📋 a numbered code after a word like "פוליסה" / "שובר" / "code" → copy; 🗺 "visit…" → map;
+// 🔍 search when there is no number and no link (in a list only when the item says "call…/check…").
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+const CODE_RE = /(פוליסה|שובר|קוד|אסמכתא|הזמנה|מספר לקוח|מס['׳]? לקוח|תעודה|policy|voucher|code|order|ref(?:erence)?|confirmation|booking)(?:\s+(?:מספר|מס['׳]?|no\.?|number|#))?\s*[:#]?\s*([A-Za-z]{0,3}[\d][\dA-Za-z-]{2,23})/gi;
+const CHECK_RE = /(?:^|\s)(?:ל|ו)?(?:בדוק|לבדוק|תבדוק|לברר|ברר|תברר|למצוא|מצא|לחפש|חפש)(?=\s|$)|(?:^|[\n:;–-]\s*)(?:check|find|look up|search)\s/i;
+
+export function whatsappFor(dial) {
+  const d = String(dial || "").replace(/[^\d+]/g, "");
+  const m = /^(?:\+?972|0)(5\d{8})$/.exec(d);
+  return m ? "https://wa.me/972" + m[1] : null;
+}
+export function urlsInText(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(URL_RE)) { const u = /^www\./i.test(m[0]) ? "https://" + m[0] : m[0]; if (!out.includes(u)) out.push(u); }
+  return out;
+}
+export function codesIn(text) {
+  const out = [];
+  for (const m of String(text || "").replace(URL_RE, " ").matchAll(CODE_RE)) {
+    const value = m[2].replace(/-+$/, ""); if ((value.match(/\d/g) || []).length < 4) continue;
+    if (!out.some((c) => c.value === value)) out.push({ word: m[1], value });
+  }
+  return out;
+}
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+
+// n: { title, notes, url }. full = the editor (everything); otherwise a list row (fewer, most useful first).
+export function itemActions(n, { full = false } = {}) {
+  const text = `${n?.title || ""}\n${n?.notes || ""}`, out = [];
+  const phones = phonesIn(text), mails = mailsIn(text), it = intentOf(text);
+  const urls = urlsInText(text); if (n?.url && !urls.includes(n.url)) urls.unshift(/^www\./i.test(n.url) ? "https://" + n.url : n.url);
+  for (const p of phones) {
+    out.push({ kind: "tel", icon: "📞", label: p.text, href: p.href });
+    const wa = whatsappFor(p.dial); if (wa) out.push({ kind: "wa", icon: "💬", label: p.text, href: wa });
+  }
+  for (const m of mails) out.push({ kind: "mail", icon: "✉", label: m.addr, href: m.href });
+  for (const u of urls) out.push({ kind: "web", icon: "🔗", label: hostOf(u), href: u });
+  for (const c of codesIn(text)) out.push({ kind: "copy", icon: "📋", label: `${c.word} ${c.value}`, copy: c.value });
+  if (it?.kind === "call" && !phones.length) out.push({ kind: "call", icon: "📞", label: it.who, href: "tel:", who: it.who });
+  if (it?.kind === "visit") out.push({ kind: "visit", icon: "🗺", label: it.who, href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(it.who), who: it.who });
+  const q = (it?.who || String(n?.title || "")).replace(URL_RE, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  const wantsSearch = !phones.length && !urls.length && q && (full || (it?.kind === "call") || CHECK_RE.test(text));
+  if (wantsSearch) out.push({ kind: "search", icon: "🔍", label: q, href: "https://www.google.com/search?q=" + encodeURIComponent(it?.kind === "call" ? q + " טלפון" : q) });
+  return out;
+}
+
+// The small icon an item shows by what it holds (instead of a chosen kind).
+export function contentIcon(n) {
+  if (n?.thumb || (n?.images && n.images.length)) return "photo";
+  const a = itemActions(n)[0];
+  return a ? a.kind : "";
+}
