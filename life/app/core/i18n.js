@@ -4,7 +4,7 @@
 export const LANGS = { en: "English", he: "עברית" };
 
 const en = {
-  sw_city: "City", sw_path: "Path", sw_board: "2D · board", bd_aria: "Board", bd_time: "By time", bd_cat: "By category", bd_all: "All", bd_urgent: "⚡ Urgent", bd_money: "💰 Money", bd_call: "📞 Call", bd_claude: "✦ Claude",
+  img_missing: "The full picture is on another device. It comes over once sync is on there and that device has synced.", sw_city: "City", sw_path: "Path", sw_board: "2D · board", bd_aria: "Board", bd_time: "By time", bd_cat: "By category", bd_all: "All", bd_urgent: "⚡ Urgent", bd_money: "💰 Money", bd_call: "📞 Call", bd_claude: "✦ Claude",
   bd_late: "Late", bd_today: "Today", bd_tomorrow: "Tomorrow", bd_week: "This week", bd_later: "Later", bd_none: "No date", bd_sum: "{n} open · {l} late · drag a card between columns", bd_lateN: "{n} late", bd_empty: "Empty. Drag here.",
   mk_late: "🔥 {n}d late", mk_late1: "🔥 1 day late", mk_today: "⏰ today", mk_todayAt: "⏰ {t}", mk_deadline: "⏳ deadline", mk_expires: "expires in {n}d", mk_expires0: "expires today", mk_call: "📞 call", mk_link: "🔗 open", mk_mail: "✉ write", mk_visit: "🗺 visit", mk_similar: "⧉ like {n}", mk_claude: "✦ Claude", mk_min: "{n} min",
   bd_moved: "Moved: {t} → {c}", bd_selN: "{n} selected", bd_selPlace: "📍 To a category…", bd_selLink: "🔗 Link together", bd_selDone: "✓ Done", bd_selClear: "✕", bd_selToday: "📅 Today", bd_selTom: "📅 Tomorrow", bd_doneN: "{n} done", bd_placeQ: "Move {n} to…", bd_linked: "Linked: they show as similar", 
@@ -114,7 +114,7 @@ const en = {
 };
 
 const he = {
-  sw_city: "עיר", sw_path: "שביל", sw_board: "2D · לוח", bd_aria: "לוח", bd_time: "לפי זמן", bd_cat: "לפי קטגוריה", bd_all: "הכול", bd_urgent: "⚡ דחוף", bd_money: "💰 כסף", bd_call: "📞 להתקשר", bd_claude: "✦ לקלוד",
+  img_missing: "התמונה המלאה נמצאת במכשיר אחר. היא תגיע אחרי שהמכשיר ההוא יסתנכרן (כשהסנכרון פעיל).", sw_city: "עיר", sw_path: "שביל", sw_board: "2D · לוח", bd_aria: "לוח", bd_time: "לפי זמן", bd_cat: "לפי קטגוריה", bd_all: "הכול", bd_urgent: "⚡ דחוף", bd_money: "💰 כסף", bd_call: "📞 להתקשר", bd_claude: "✦ לקלוד",
   bd_late: "באיחור", bd_today: "היום", bd_tomorrow: "מחר", bd_week: "השבוע", bd_later: "אחר כך", bd_none: "בלי תאריך", bd_sum: "{n} פתוחים · {l} באיחור · גרור כרטיס בין עמודות", bd_lateN: "{n} באיחור", bd_empty: "ריק. גרור לכאן.",
   mk_late: "🔥 באיחור {n} ימ׳", mk_late1: "🔥 באיחור יום", mk_today: "⏰ היום", mk_todayAt: "⏰ {t}", mk_deadline: "⏳ מועד", mk_expires: "פג בעוד {n} ימ׳", mk_expires0: "פג היום", mk_call: "📞 חייג", mk_link: "🔗 פתח", mk_mail: "✉ שלח", mk_visit: "🗺 ניווט", mk_similar: "⧉ דומה ל-{n}", mk_claude: "✦ לקלוד", mk_min: "{n} דק׳",
   bd_moved: "הועבר: {t} ← {c}", bd_selN: "{n} נבחרו", bd_selPlace: "📍 לקטגוריה…", bd_selLink: "🔗 קשר יחד", bd_selDone: "✓ בוצע", bd_selClear: "✕", bd_selToday: "📅 היום", bd_selTom: "📅 מחר", bd_doneN: "{n} בוצעו", bd_placeQ: "להעביר {n} אל…", bd_linked: "קושרו: יופיעו כדומים", 

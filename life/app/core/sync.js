@@ -1,12 +1,12 @@
 // R53 · pairing and R54 · sync. Talks to a "remote" (the Supabase REST client in app/supa.js, or an
 // in-memory server in the tests) and keeps its keys in a "keystore" (IndexedDB in the app).
 // Everything that leaves the device is encrypted with the data key first.
-import { newDataKey, encryptJSON, decryptJSON, newDeviceKeys, wrapFor, unwrapWith, fingerprint, newRecoveryCode, lockWithRecovery, openWithRecovery } from "./crypto.js";
+import { newDataKey, encryptJSON, decryptJSON, encryptBytes, decryptBytes, fromDataUrl, toDataUrl, newDeviceKeys, wrapFor, unwrapWith, fingerprint, newRecoveryCode, lockWithRecovery, openWithRecovery } from "./crypto.js";
 
 export const SYNC_STATES = ["off", "join", "pending", "on", "revoked"];
 const maxOf = (rows, col, was) => rows.reduce((m, r) => (r[col] > (m || "") ? r[col] : m), was);
 
-export function createSync({ store, remote, keys }) {
+export function createSync({ store, remote, keys, media = null }) {
   let state = "off", vault = null, dataKey = null, me = null, started = false;
 
   async function deviceKeys() {
@@ -122,7 +122,33 @@ export function createSync({ store, remote, keys }) {
     store.syncSent(out);
 
     await keys.set(fullKey, true);
-    return { pushed: rec.length + jr.length + ir.length, pulled, state };
+    // R80 · then the full pictures this device holds and has not sent yet. A failure here never undoes the items.
+    let images = 0, imageError = null;
+    if (media && me?.can_write !== false) { try { images = await pushImages(); } catch (e) { imageError = String(e.message || e); } }
+    return { pushed: rec.length + jr.length + ir.length, pulled, state, images, imageError };
+  }
+
+  // R80 · pictures: each "idb:img_…" ref of an item is sent once, encrypted, to the images table; another device
+  // fetches it the first time it is opened there and keeps the copy. At most 12 per run, so a big backlog spreads out.
+  const imgKey = (ref) => (typeof ref === "string" && /^idb:img_[a-z0-9]{4,40}$/.test(ref) ? ref.slice(4) : null);
+  async function pushImages(limit = 12) {
+    const doneKey = "imagesUp:" + vault, sent = new Set((await keys.get(doneKey)) || []);
+    const refs = [...new Set(store.all().flatMap((n) => n.images || []))].filter((r) => imgKey(r) && !sent.has(imgKey(r)));
+    let n = 0;
+    for (const ref of refs) {
+      if (n >= limit) break;
+      const pic = fromDataUrl(await media.get(ref)); if (!pic) continue; // not on this device (taken elsewhere, or gone)
+      await remote.putImage({ vault_id: vault, id: imgKey(ref), mime: pic.mime, ...(await encryptBytes(dataKey, pic.bytes)) });
+      sent.add(imgKey(ref)); n++; await keys.set(doneKey, [...sent]);
+    }
+    return n;
+  }
+  async function fetchImage(ref) {
+    const id = imgKey(ref); if (!id || !media) return null;
+    if (!started) await start(); if (state !== "on") return null;
+    const row = await remote.getImage(vault, id); if (!row) return null;
+    let src; try { src = toDataUrl(row.mime || "image/jpeg", await decryptBytes(dataKey, row)); } catch (e) { return null; } // not readable with this key
+    await media.put(ref, src); return src;
   }
 
   // R93 stage 2 · suggestions: encrypted like everything else; any approved device (the agent too) may add one,
@@ -135,5 +161,5 @@ export function createSync({ store, remote, keys }) {
   }
   async function suggest(sg) { if (state !== "on") throw new Error("not connected"); await remote.addSuggestion({ vault_id: vault, ...(await encryptJSON(dataKey, sg)) }); }
   const answer = (sid, status) => remote.answerSuggestion(sid, status);
-  return { start, enable, requestJoin, myCode, pending, approve, reject, devices, revoke, recover, syncNow, suggestions, suggest, answer, state: () => state, vault: () => vault };
+  return { fetchImage, start, enable, requestJoin, myCode, pending, approve, reject, devices, revoke, recover, syncNow, suggestions, suggest, answer, state: () => state, vault: () => vault };
 }

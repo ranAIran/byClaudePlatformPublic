@@ -44,7 +44,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.24.0"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.24.1"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -60,7 +60,9 @@ const deviceId = (() => { try { let d = localStorage.getItem("life-device"); if 
 const store = createStore(saved, { device: deviceId });
 // R53/R54 · sync: nothing talks to the server until the owner turns sync on in "Sync & devices".
 const keyStore = await openKeyStore();
-const sync = createSync({ store, remote: createSupabaseRemote({ keys: keyStore }), keys: keyStore });
+const sync = createSync({ store, remote: createSupabaseRemote({ keys: keyStore }), keys: keyStore, media: { get: (ref) => media.getImage(ref), put: (ref, src) => media.putImageAt(ref, src) } });
+// R80 · a full picture: from this device, else fetched (encrypted) from the vault the first time it is opened here.
+async function getImg(ref) { const here = await media.getImage(ref).catch(() => null); if (here) return here; if (lsGet("life-sync") !== "on") return null; /* nothing reaches the server while sync is off */ try { return await sync.fetchImage(ref); } catch (e) { return null; } }
 // R37 · language: follows the device unless chosen in the menu.
 let lang = pickLang((() => { try { return localStorage.getItem("life-lang"); } catch (e) { return null; } })(), navigator.language);
 let t = makeT(lang);
@@ -903,7 +905,7 @@ $("sheetBody").addEventListener("click", async (e) => {
   if (b.dataset.act === "placeall") { const ids = b.dataset.ids.split(",").filter((x) => store.get(x)); for (const x of ids) store.place(x, b.dataset.to); toast(t("placedAll", { n: ids.length, place: title(b.dataset.to) }), () => toBag(ids), t("undo"), { big: true, ms: 10000 }); }
   if (b.dataset.act === "triage") openTriage();
   if (b.dataset.act === "open") bridge.openExternal(b.dataset.url);
-  if (b.dataset.act === "photo") { const src = await media.getImage(n.images[0]); if (src) showPhoto(src); }
+  if (b.dataset.act === "photo") { const src = await getImg(n.images[0]); if (src) showPhoto(src); else toast(t("img_missing")); }
   if (b.dataset.act === "edit") openEditor(id);
   if (b.dataset.act === "reopen") { store.reopen(id); toast(t("jr_back", { t: n.title })); }
   if (b.dataset.act === "openbag") openSheet("bag");
@@ -1029,7 +1031,7 @@ $("edDelete").addEventListener("click", () => { const n = store.get(editing); if
 async function renderEdPics(n) {
   const box = $("edPics"), refs = n.images || [];
   box.innerHTML = refs.map((r, i) => `<img data-pic="${i}" alt="" src="${esc(i === 0 && n.thumb ? n.thumb : "")}">`).join("") + `<button type="button" class="addpic" id="edAddPic">${esc(t("e_addPic"))}<br><small>${esc(t("e_picHint"))}</small></button>`;
-  refs.forEach(async (r, i) => { const src = await media.getImage(r).catch(() => null); const im = box.querySelector(`[data-pic="${i}"]`); if (im && src) im.src = src; else if (im && !im.src) im.remove(); });
+  refs.forEach(async (r, i) => { const src = await getImg(r); const im = box.querySelector(`[data-pic="${i}"]`); if (im && src) im.src = src; else if (im && !im.src) im.remove(); });
 }
 async function addEdPics(files) {
   const n = editing && store.get(editing); if (!n || !files.length) return;
@@ -1038,7 +1040,7 @@ async function addEdPics(files) {
 }
 $("edPics").addEventListener("click", async (e) => {
   if (e.target.closest("#edAddPic")) { $("edPicInput").click(); return; }
-  const im = e.target.closest("[data-pic]"); if (!im) return; const n = store.get(editing); const src = await media.getImage(n?.images?.[+im.dataset.pic]); if (src) showPhoto(src);
+  const im = e.target.closest("[data-pic]"); if (!im) return; const n = store.get(editing); const src = await getImg(n?.images?.[+im.dataset.pic]); if (src) showPhoto(src);
 });
 $("edPicInput").addEventListener("change", () => { const f = [...$("edPicInput").files]; $("edPicInput").value = ""; addEdPics(f); });
 $("editor").addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith("image/")); if (f.length) { e.preventDefault(); addEdPics(f); } });

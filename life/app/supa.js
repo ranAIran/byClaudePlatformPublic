@@ -49,6 +49,8 @@ export function createSupabaseRemote({ url = SUPABASE.url, key = SUPABASE.key, k
     addSuggestion: (row) => rest("suggestions", { method: "POST", body: row, prefer: "return=minimal" }), // R93
     suggestions: (v) => rest(`suggestions?vault_id=eq.${q(v)}&status=eq.open&select=*&order=created_at`),
     answerSuggestion: async (id, status) => { const r = await rest(`suggestions?id=eq.${q(id)}`, { method: "PATCH", body: { status, answered_at: new Date().toISOString() }, prefer: "return=representation" }); if (!r?.length) throw new Error("not allowed"); },
+    putImage: (row) => rest("images", { method: "POST", body: row, prefer: "resolution=ignore-duplicates,return=minimal" }), // R80 · encrypted bytes, never changed
+    getImage: async (v, id) => one(await rest(`images?vault_id=eq.${q(v)}&id=eq.${q(id)}&select=id,mime,iv,ciphertext`)),
     recoveryBlob: async () => one(await rpc("recovery_blob")),
     recoverDevice: ({ proof, name, kind, public_key, wrapped_key }) => rpc("recover_device", { proof, device_name: name, device_kind: kind, device_public_key: public_key, device_wrapped_key: wrapped_key }),
     async upsert(table, rows) {

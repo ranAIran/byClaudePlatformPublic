@@ -24,6 +24,17 @@ export async function decryptJSON(key, { iv, ciphertext }) {
   return JSON.parse(dec.decode(pt));
 }
 
+// R80 · a picture: the raw bytes are encrypted (not a JSON string of base64), so the server copy is only ~1.33× the JPEG.
+export async function encryptBytes(key, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await subtle().encrypt({ name: "AES-GCM", iv }, key, bytes);
+  return { iv: b64(iv), ciphertext: b64(ct) };
+}
+export async function decryptBytes(key, { iv, ciphertext }) { return new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: unb64(iv) }, key, unb64(ciphertext))); }
+// data:image/jpeg;base64,… ⇄ { mime, bytes }
+export function fromDataUrl(src) { const m = /^data:(image\/(?:jpeg|png|webp));base64,(.*)$/s.exec(String(src || "")); return m ? { mime: m[1], bytes: unb64(m[2]) } : null; }
+export const toDataUrl = (mime, bytes) => `data:${mime};base64,${b64(bytes)}`;
+
 // ---------- device keys ----------
 const RSA = { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
 export async function newDeviceKeys() {

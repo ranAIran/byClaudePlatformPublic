@@ -6,7 +6,7 @@ import { createSync } from "../app/core/sync.js";
 import { newDataKey, encryptJSON, decryptJSON, newDeviceKeys, wrapFor, unwrapWith, fingerprint, newRecoveryCode, lockWithRecovery, openWithRecovery, sha256hex, normalizeCode } from "../app/core/crypto.js";
 
 function fakeServer() {
-  const t = { vaults: [], devices: [], pairing: [], records: new Map(), journal: [], inputs: [], suggestions: [] };
+  const t = { vaults: [], devices: [], pairing: [], records: new Map(), journal: [], inputs: [], suggestions: [], images: [] };
   let clock = 0, users = 0;
   const now = () => new Date(Date.UTC(2026, 10, 28, 0, 0, 0, ++clock)).toISOString();
   const client = () => {
@@ -36,6 +36,8 @@ function fakeServer() {
       addSuggestion: async (row) => { if (!member(row.vault_id)) deny(); t.suggestions.push({ id: "sg-" + t.suggestions.length, device: uid, status: "open", created_at: now(), ...row }); },
       suggestions: async (v) => (member(v) ? t.suggestions.filter((x) => x.vault_id === v && x.status === "open").map((x) => ({ ...x })) : []),
       answerSuggestion: async (id, status) => { const x = t.suggestions.find((y) => y.id === id); if (!manager(x.vault_id)) deny(); x.status = status; },
+      putImage: async (row) => { if (!member(row.vault_id, true)) deny(); if (!t.images.some((x) => x.vault_id === row.vault_id && x.id === row.id)) t.images.push({ device: uid, ...row }); }, // R80
+      getImage: async (v, id) => { if (!member(v)) deny(); const x = t.images.find((y) => y.vault_id === v && y.id === id); return x ? { ...x } : null; },
       upsert: async (table, rows) => {
         for (const r of rows) {
           if (!member(r.vault_id, true)) deny();
@@ -54,7 +56,10 @@ function fakeServer() {
 }
 const memKeys = () => { const m = new Map(); return { get: async (k) => m.get(k) ?? null, set: async (k, v) => { m.set(k, v); } }; };
 let tick = 0; const clock = () => new Date(Date.UTC(2026, 10, 28, 8, 0, 0) + 1000 * ++tick);
-const device = (server, name) => { const store = createStore(memoryBackend(), { now: clock, device: name }); const sync = createSync({ store, remote: server.client(), keys: memKeys() }); return { store, sync }; };
+const memMedia = () => { const m = new Map(); return { m, get: async (ref) => m.get(ref) ?? null, put: async (ref, src) => { m.set(ref, src); } }; }; // R80 · stands in for IndexedDB
+const device = (server, name, { failImages = false } = {}) => { const store = createStore(memoryBackend(), { now: clock, device: name }), media = memMedia(); const remote = server.client();
+  if (failImages) remote.putImage = async () => { throw new Error("network down"); };
+  const sync = createSync({ store, remote, keys: memKeys(), media }); return { store, sync, media }; };
 
 describe("R53 · encryption on the device", () => {
   it("encrypts and decrypts records; a wrong key cannot open them", async () => {
@@ -245,3 +250,48 @@ describe("R53/R54 · pairing and sync between the phone and the computer", () =>
     expect(fresh.sync.state()).toBe("on"); expect(fresh.store.get(id).title).toBe("Renew passport");
   });
 });
+
+// R80 · the full pictures follow the items: encrypted on the device, kept on the server, fetched when opened.
+const JPEG = "data:image/jpeg;base64," + Buffer.from("FAKE-JPEG-BYTES:receipt from the supermarket 128.40").toString("base64");
+async function pair(server, owner, other, opts) { await other.sync.requestJoin({ name: other === owner ? "x" : "other", kind: opts?.agent ? "agent" : "web" }); const [r] = await owner.sync.pending(); await owner.sync.approve(r, opts); await other.sync.start(); }
+describe("R80 · photos sync between devices, encrypted", () => {
+  it("the phone uploads the full picture once; the computer fetches it when opened and keeps a copy", async () => {
+    const server = fakeServer(), phone = device(server, "phone-1"), pc = device(server, "web-1");
+    await phone.sync.start(); await phone.sync.enable({ name: "phone", kind: "phone" });
+    await phone.media.put("idb:img_abc123", JPEG);
+    const id = phone.store.add({ type: "photo", title: "Receipt", parent: "bag", images: ["idb:img_abc123"], thumb: "data:image/jpeg;base64,AAAA" });
+    const r1 = await phone.sync.syncNow();
+    expect(r1.images).toBe(1); expect(server.t.images).toHaveLength(1);
+    expect(server.t.images[0]).toMatchObject({ vault_id: "vault-1", id: "img_abc123", mime: "image/jpeg" });
+    expect(JSON.stringify(server.t.images)).not.toMatch(/receipt|128\.40|FAKE-JPEG/i); // only ciphertext leaves the phone
+    expect((await phone.sync.syncNow()).images).toBe(0); expect(server.t.images).toHaveLength(1); // never twice
+    await pair(server, phone, pc); await pc.sync.syncNow();
+    expect(pc.store.get(id).images).toEqual(["idb:img_abc123"]);
+    expect(await pc.media.get("idb:img_abc123")).toBe(null);
+    expect(await pc.sync.fetchImage("idb:img_abc123")).toBe(JPEG);
+    expect(await pc.media.get("idb:img_abc123")).toBe(JPEG); // kept: the next open needs no network
+  });
+  it("a picture taken on the computer reaches the phone too; a missing one is simply not there", async () => {
+    const server = fakeServer(), phone = device(server, "phone-1"), pc = device(server, "web-1");
+    await phone.sync.start(); await phone.sync.enable({ name: "phone", kind: "phone" }); await pair(server, phone, pc);
+    await pc.media.put("idb:img_pc0001", JPEG); pc.store.add({ type: "photo", title: "Screenshot", parent: "bag", images: ["idb:img_pc0001", "idb:img_gone01"] });
+    expect((await pc.sync.syncNow()).images).toBe(1); // the second ref has no picture on this device: nothing to send
+    await phone.sync.syncNow();
+    expect(await phone.sync.fetchImage("idb:img_pc0001")).toBe(JPEG);
+    expect(await phone.sync.fetchImage("idb:img_gone01")).toBe(null);
+    expect(await phone.sync.fetchImage("data:image/png;base64,AA")).toBe(null); // only idb: refs travel
+  });
+  it("the read-only agent can look at a picture but never uploads; a failed upload does not stop the items", async () => {
+    const server = fakeServer(), phone = device(server, "phone-1", { failImages: true });
+    await phone.sync.start(); await phone.sync.enable({ name: "phone", kind: "phone" });
+    await phone.media.put("idb:img_abc123", JPEG); const id = phone.store.add({ type: "photo", title: "Receipt", parent: "bag", images: ["idb:img_abc123"] });
+    const r = await phone.sync.syncNow(); expect(r.images).toBe(0); expect(r.imageError).toMatch(/network/);
+    expect([...server.t.records.values()].some((x) => x.id === id)).toBe(true); // the item itself went up
+    const agent = device(server, "claude"); await pair(server, phone, agent, { agent: true }); await agent.sync.syncNow();
+    await agent.media.put("idb:img_agent1", JPEG); agent.store.add({ type: "photo", title: "x", parent: "bag", images: ["idb:img_agent1"] });
+    expect(server.t.images).toHaveLength(0);
+    server.t.images.push({ vault_id: "vault-1", id: "img_zz0001", device: "u1", mime: "image/jpeg", ...(await encryptJSON(await newDataKey(), "x")) }); // a row it cannot open
+    expect(await agent.sync.fetchImage("idb:img_zz0001")).toBe(null);
+  });
+});
+
