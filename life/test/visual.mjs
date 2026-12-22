@@ -520,7 +520,7 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
 // R94 · where I am and today's focus (clock fixed to Friday 09:40 in Israel): morning card, focus in the 2D city, place/energy, template editor, day off.
 {
   const fc = await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1, timezoneId: "Asia/Jerusalem", locale: "he-IL" });
-  await fc.clock.setFixedTime(new Date("2026-12-11T09:40:00+02:00")); await fc.addInitScript(() => { if (!sessionStorage.getItem("r94")) { sessionStorage.setItem("r94", "1"); localStorage.setItem("life-city", "2d"); } });
+  await fc.clock.setFixedTime(new Date("2026-12-11T09:40:00+02:00")); await fc.addInitScript(() => { if (!sessionStorage.getItem("r94")) { sessionStorage.setItem("r94", "1"); localStorage.setItem("life-city", "2d"); localStorage.setItem("life-morning-card", "on"); } });
   const q = await fc.newPage(); q.on("pageerror", (e) => errs.push("R94 " + e.message));
   await q.goto(base.replace("?city=3d", "")); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 }); await q.waitForTimeout(300);
   const m = await q.evaluate(() => ({ shown: !document.getElementById("morning").hidden, text: document.getElementById("morning").textContent }));
@@ -537,12 +537,15 @@ check(opened.startsWith("https://github.com/ranAIran/byClaudePlatformPublic/issu
   await q.evaluate(() => { localStorage.removeItem("life-morning"); window.__life.showScreen("qc"); }); await q.reload(); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
   await q.click('#morning [data-mo="off"]'); await q.waitForTimeout(200);
   const off = await q.evaluate(() => ({ f: window.__life.focus(), card: !document.getElementById("morning").hidden }));
+  await q.evaluate(() => { localStorage.removeItem("life-morning"); localStorage.removeItem("life-morning-card"); window.__life.showScreen("qc"); }); await q.reload(); await q.waitForFunction(() => window.__life?.ready, null, { timeout: 120000 });
+  const dflt = await q.evaluate(() => document.getElementById("morning").hidden);
   await fc.close();
   check(m.shown && /סידורים/.test(m.text), `R94 the morning card shows Friday's plan from the template (${m.shown})`);
   check(["paperwork", "money", "shopping"].every((id) => c1[id] === "focus") && ["work", "health", "family", "studies", "home"].every((id) => c1[id] === "sink"), `R94 09:40 Friday: errands districts in focus, the others sink (${JSON.stringify(c1)})`);
   check(here.energy === "tired" && !here.guessed, `R94 place and energy picked in two taps (${JSON.stringify(here)})`);
   check(saved === "09:30" && c2.health === "focus" && c2.paperwork === "sink", `R94 the template editor moves the block: at 09:40 it is rest time now (${JSON.stringify(c2)})`);
   check(off.f.off && off.f.districts.length === 0 && !off.card, `R94 "Day off" from the morning card clears the focus for today (${JSON.stringify(off.f.districts)})`);
+  check(dflt, `0.24.2 the morning card is off by default (owner 21.12); hidden: ${dflt}`);
 }
 // R95 · the app opens on quick capture with no GPU; lines become items; ✦ marks them for Claude; the 2D city never asks for the GPU.
 {

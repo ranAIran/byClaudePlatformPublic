@@ -44,7 +44,7 @@ import { makeWalker } from "./core/walk.js";
 import { createPhysics } from "./core/physics.js";
 import * as media from "./media.js";
 
-export const VERSION = "0.24.1"; // the feature version; what people see is appVer (R101)
+export const VERSION = "0.24.2"; // the feature version; what people see is appVer (R101)
 const $ = (id) => document.getElementById(id);
 // R101 · the shown version: the CI build number, the same on the web ("0.1.N · web") and on the phone ("0.1.N").
 let appVer = VERSION;
@@ -1570,9 +1570,11 @@ $("herePop").addEventListener("click", (e) => {
 $("hereChip").addEventListener("click", openHere);
 $("planOpen").addEventListener("click", () => openPlan());
 // The morning card: once a day, from the template; Fits / Change for today / Day off.
+// 0.24.2: off by default (the owner, 21.12: "not needed"); localStorage life-morning-card = "on" brings it back.
+// "Change for today" and "Day off" stay in My days… (2D city header).
 function renderMorning() {
-  let ans = null; try { ans = localStorage.getItem("life-morning"); } catch (e) { /* ignore */ }
-  const el = $("morning"); if (!morningDue(ans) || params.has("nomorning")) { el.hidden = true; return; }
+  let ans = null, on = false; try { ans = localStorage.getItem("life-morning"); on = localStorage.getItem("life-morning-card") === "on"; } catch (e) { /* ignore */ }
+  const el = $("morning"); if (!on || !morningDue(ans) || params.has("nomorning")) { el.hidden = true; return; }
   const today = planFor(store.profile().dayPlan, null, new Date()), late = todayList(store).overdue;
   const plan = today.length ? today.map((b) => `<b style="color:${blockColor(b)}">${b.from.slice(0, 2)}–${b.to.slice(0, 2)} ${esc(blockName(b))}</b>`).join(", ") : esc(t("dp_none"));
   el.innerHTML = `<b>☀️ ${esc(t("mo_hi", { d: t("wd_" + new Date().getDay()) }))}</b><p>${plan}${late.length ? " · " + esc(t("nOverdue", { n: late.length })) : ""}</p>
