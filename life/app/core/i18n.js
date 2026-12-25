@@ -30,7 +30,7 @@ const en = {
   bagEmpty: "Your bag is empty. Type, speak or snap a photo below; it waits here until you place it.", placeEmpty: "Nothing here yet. Add a task, item or note below.",
   addTo: "Add to {place}… (try “change filter by 20/11”)", add: "Add", addedTo: "Added to {place}", placedIn: "Placed in {place}", wholeHome: "Whole home",
   markDone: "Mark as done", doneReopen: "Done. Tap to reopen", edit: "Edit", editX: "Edit {t}", effortN: "effort {n}", example: "example", openLink: "Open {u}",
-  type_task: "task", type_note: "note", type_item: "thing", type_link: "link", type_person: "person", type_pet: "pet", type_document: "document", type_photo: "photo",
+  
   repeatEvery_day: "every day", repeatEvery_week: "every week", repeatEvery_month: "every month", repeatEvery_year: "every year",
   repeatEveryN_day: "every {n} days", repeatEveryN_week: "every {n} weeks", repeatEveryN_month: "every {n} months", repeatEveryN_year: "every {n} years",
   backAgain: "↻ Back {d}", districtClear: "{place} is all clear. The lights are up!",
@@ -140,7 +140,7 @@ const he = {
   bagEmpty: "התיק ריק. הקלד, דבר או צלם למטה; זה יחכה כאן עד שתסדר.", placeEmpty: "עוד אין כאן כלום. הוסף משימה, פריט או הערה למטה.",
   addTo: "הוספה ל{place}… (נסה “להחליף פילטר עד 20/11”)", add: "הוסף", addedTo: "נוסף ל{place}", placedIn: "סודר ב{place}", wholeHome: "כל הבית",
   markDone: "סמן כבוצע", doneReopen: "בוצע. הקש כדי לפתוח שוב", edit: "עריכה", editX: "עריכת {t}", effortN: "מאמץ {n}", example: "דוגמה", openLink: "פתיחת {u}",
-  type_task: "משימה", type_note: "הערה", type_item: "חפץ", type_link: "קישור", type_person: "אדם", type_pet: "חיית מחמד", type_document: "מסמך", type_photo: "תמונה",
+  
   repeatEvery_day: "כל יום", repeatEvery_week: "כל שבוע", repeatEvery_month: "כל חודש", repeatEvery_year: "כל שנה",
   repeatEveryN_day: "כל {n} ימים", repeatEveryN_week: "כל {n} שבועות", repeatEveryN_month: "כל {n} חודשים", repeatEveryN_year: "כל {n} שנים",
   backAgain: "↻ חוזרת {d}", districtClear: "ב{place} הכול נעשה. האורות דולקים!",
