@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>כספת ששת המנעולים</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2a3fd6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a3fd6'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23c3ccf7'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%2310164a'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ffd534'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1138);--ink:light-dark(#10164a,#eef0ff);--soft:light-dark(#eceffe,#192158);--line:light-dark(#c9d0f7,#36408c);--mute:light-dark(#4d5588,#b3bbee);--blue:#2a3fd6;--deep:#1a2a9e;--sun:#ffd534;--ok:light-dark(#0b7a45,#5be3a0);--no:light-dark(#c4214b,#ff8fa9);--link:light-dark(#2a3fd6,#aab6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Secular One",Rubik,Arial,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,8vw,50px)}h2{font-size:clamp(25px,5vw,32px)}h3{font-size:20px}p{margin:0 0 10px}ul,ol{margin:0 0 12px;padding-inline-start:22px}
+.wrap{max-width:1000px;margin:auto;padding-inline:16px}.band{padding-block:30px}.band+.band{border-top:2px solid var(--line)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border:0;border-radius:12px;background:var(--soft);padding:8px 16px}
+button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px solid var(--sun);outline-offset:3px;box-shadow:0 0 0 3px #10164a}
+.go{background:var(--sun);color:#10164a;font-weight:700}.pri{background:var(--blue);color:#fff;font-weight:700}.txt{background:none;color:var(--link);text-decoration:underline;padding-inline:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}small,.mute{color:var(--mute);font-size:15px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="home">
+<style>
+.top{background:var(--blue);color:#fff;overflow:hidden}.top .wrap{display:grid;gap:18px;padding-block:26px 30px;align-items:center}
+.top p{max-width:34ch;font-size:18px;margin:12px 0 18px}#door{display:block;width:100%;max-width:440px;margin:auto}
+@media(min-width:760px){.top .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+#door .wg{cursor:pointer}#door .wg text{font:400 17px "Secular One",Rubik,Arial;fill:#fff;paint-order:stroke;stroke:#10164a;stroke-width:5px;stroke-linejoin:round;pointer-events:none}#door .wg:hover path:first-child{fill:#3a50ea}
+#dial{transition:transform .8s}
+.stats{display:flex;gap:22px}.stats b{display:block;font:400 30px/1 "Secular One",Rubik,Arial,sans-serif}
+</style>
+<header class="top"><div class="wrap"><div><h1>כספת ששת המנעולים</h1><p>כל מנעול הוא פרק במבחן. לומדים את השיטה, פותרים, והמנעול נפתח.</p><div class="row"><button class="go" id="next">המשך מכאן</button><div class="stats" id="stats"></div></div></div>
+<svg id="door" viewBox="0 0 400 400" role="group" aria-label="דלת הכספת: שישה מנעולים"></svg></div></header>
+<style>
+.tabs{display:flex;gap:8px;margin:14px 0}.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
+.task{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.task .ck{width:46px;padding:0;font-size:22px;border:2px solid var(--line);background:none}.ck[aria-pressed=true]{background:var(--ok)!important;border-color:var(--ok)!important;color:var(--bg)}@media(max-width:600px){.task{grid-template-columns:46px minmax(0,1fr)}.task>.row{grid-column:2}}.task.dn h3{text-decoration:line-through;opacity:.65}
+</style>
+<section class="band"><div class="wrap"><h2>התוכנית ליומיים</h2><div class="tabs" id="days"></div><div id="tasks"></div></div></section>
+<section class="band"><div class="wrap"><h2>הדגשים שלי</h2><p class="mute" id="fnote" style="margin-top:8px"></p><div class="row" id="flist"></div><div class="row" style="margin-top:14px" id="fgo"></div></div></section>
+<style>.sims{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:14px}.sims button{text-align:start;padding:16px;background:var(--blue);color:#fff}.sims b{display:block;font:400 21px/1.2 "Secular One",Rubik,Arial,sans-serif}.sims button:nth-child(3){background:var(--deep)}
+.pace{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;margin:9px 0}.pace div{background:var(--soft);border-radius:8px}.pace.res{grid-template-columns:104px minmax(0,1fr) 112px}.pace.res i{min-height:32px}.pace i{display:block;font-style:normal;font-weight:700;color:#10164a;border-radius:8px;padding:6px 10px;white-space:nowrap}</style>
+<section class="band"><div class="wrap"><h2>סימולציה עם שעון</h2><p style="margin-top:8px">כמו במבחן: בלי רמזים, אפשר לדלג, לסמן בדגל ולחזור. בסוף רואים מה כדאי לחזק.</p><div class="sims" id="sims"></div><div id="simlog" style="margin-top:14px"></div></div></section>
+<section class="band"><div class="wrap"><h2>כמה זמן יש לשאלה?</h2><p style="margin-top:8px">המבחן כולו נמשך כ־90 דקות. הזמן לכל פרק <b>לא פורסם</b>, ולכן מתאמנים לפי 15 דקות לפרק. האורך כאן הוא הזמן לשאלה אחת, לפי מספר השאלות במבחן הדוגמה:</p><div id="pace"></div><p class="mute">כלל אצבע: עברו שתי דקות ואין כיוון? מסמנים בדגל וממשיכים. השאלות כאן חדשות, באותן שיטות של מבחן הדוגמה, ואינן שאלות רשמיות.</p></div></section>
+</main>
+
+<main id="sec" hidden>
+<style>
+.bar{background:var(--blue);color:#fff}.bar .wrap{padding-block:14px 20px}.bar .txt{color:#fff}.bar small{color:#dfe4ff}
+.sk{padding:18px 0;border-bottom:2px solid var(--line)}.sk ol{margin-top:10px}.trap{background:var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.tg{border:2px solid var(--line);background:none}.tg[aria-pressed=true].d{background:var(--ok);border-color:var(--ok);color:var(--bg);font-weight:700}.tg[aria-pressed=true].f{background:#ff5fa2;border-color:#ff5fa2;color:#10164a;font-weight:700}
+.pg{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;width:110px}.pg i{display:block;height:100%}
+.ex{border:2px dashed var(--line);border-radius:14px;padding:14px;margin:12px 0}
+</style>
+<div class="bar"><div class="wrap"><button class="txt" data-home>→ לכספת</button><h1 id="sname"></h1><small id="sinfo"></small></div></div>
+<div class="wrap" id="skills" style="padding-bottom:50px"></div></main>
+
+<main id="play" hidden>
+<style>
+#play .bar .wrap{padding-block:8px}.dots{display:flex;gap:6px;flex-wrap:wrap}.dots i{width:13px;height:13px;border-radius:50%;background:#5c6df0}.dots i.y{background:var(--sun)}.dots i.n{background:#ff5fa2}.dots i.c{outline:3px solid #fff}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:19px}#clock.late{color:var(--sun)}
+.q{padding:20px 0 12px;font-size:19px}.big{font-size:21px;font-weight:500}.blank{display:inline-block;width:3.2em;border-bottom:3px solid var(--link);margin-inline:3px}.pair{font:400 32px "Secular One",Rubik,Arial,sans-serif;text-align:center;margin:12px 0}.hl{color:var(--link);font-size:1.15em}.eq{font-size:27px;font-weight:700;text-align:center;font-family:Rubik,Arial}
+.opts{display:grid;gap:10px}.opts button{display:flex;align-items:center;gap:12px;text-align:start;border:2px solid var(--line);background:none;font-size:18px;min-height:54px}.opts button>span:first-child{flex:none;width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:15px;font-weight:700}
+.opts.fig2{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.fig2 button{flex-direction:column;justify-content:center;padding:12px 6px}@media(min-width:700px){.opts.fig2{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.opts .sel{border-color:var(--link);background:var(--soft)}.opts .good{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}.opts .bad{border-color:var(--no);opacity:.55;text-decoration:line-through}
+.seq{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:10px 0 14px}.seq b{min-width:44px;min-height:44px;padding:4px 8px;display:grid;place-items:center;border-radius:10px;background:var(--soft);font-size:20px}.seq .q,.grid3 .q{background:var(--sun);color:#10164a;padding:4px 8px}.seq i{font-style:normal;font-size:15px;color:var(--link);font-weight:700}
+.fr{display:inline-grid;text-align:center;line-height:1.15;vertical-align:middle;margin-inline:3px}.seq .fr b{background:none;min-width:0;min-height:0;padding:0 4px;border-radius:0;font-size:18px}.fr b:first-child,.seq .fr b:first-child{border-bottom:2px solid currentColor}
+.grid3{margin:8px auto 16px;border-collapse:collapse}.grid3 td{border:2px solid var(--line);width:78px;height:52px;text-align:center;font-size:21px;font-weight:700}
+.iobox{margin:0 auto 14px;max-width:230px}.io{display:grid;grid-template-columns:1fr 50px 1fr;text-align:center;font-size:22px;padding:3px 0}.io span{color:var(--link);font-weight:700}
+.guess{display:flex;gap:5px;align-items:center;margin:7px 0}.guess small{width:72px}.guess b,.mini{width:42px;height:42px;display:grid;place-items:center;background:var(--soft);border-radius:8px}.guess em{font-style:normal;font-weight:700;margin-inline-start:8px}b.hit{background:#ff5fa2;color:#10164a;box-shadow:inset 0 -5px 0 #a3104f}.mini{display:inline-block;width:auto;height:auto;padding:0 8px}
+.lamps{display:flex;gap:10px}.lamps i{width:34px;height:34px;border-radius:50%;border:4px solid var(--c);background:none}.lamps i.on{background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent)}.lamps i:not(.on){background:linear-gradient(45deg,transparent 45%,var(--c) 45% 55%,transparent 55%)}
+.fig,.tile,.cells,.iso{display:block;margin:auto;height:auto;max-width:100%}.fig{width:100%}.tbg{fill:#fff;stroke:#8f9be8;stroke-width:3}.tq{fill:#10164a;font:900 50px Rubik,Arial}.thin{fill:none;stroke:#c9d0f7;stroke-width:3}.glyph{fill:#10164a;font:700 58px Arial,sans-serif}
+.mrow{display:flex;gap:8px;justify-content:center;margin:6px 0}.mrow svg{margin:0}.one{margin:8px 0 18px}.pieces{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:8px 0 16px}.pieces svg{margin:0}
+.cells rect{stroke:#10164a;stroke-width:2}.c0{fill:#ffd534}.c1{fill:#ff5fa2}.p0{fill:#ffd534}.p1{fill:#ff5fa2}.p2{fill:#5fc9ff}.p3{fill:#6fe0a8}.cx{fill:#fff}
+.iso polygon{stroke:#10164a;stroke-width:1.4;stroke-linejoin:round}.i1{fill:#ffe98a}.i2{fill:#ffc21a}.i3{fill:#d99500}
+.ring{fill:var(--soft);stroke:var(--link);stroke-width:2.5}.ring.q{fill:var(--sun)}.rt{font:700 17px Rubik,Arial;fill:var(--ink)}.ring.q+.rt{fill:#10164a}.al{stroke:var(--ink);stroke-width:2}.ink{fill:var(--ink)}
+.wood{fill:#f3cf98;stroke:#7a4a12;stroke-width:2}.cut{fill:#ffd534;stroke:#7a4a12;stroke-width:1.5}.cut2{fill:#ff5fa2;stroke:#7a4a12;stroke-width:1.5}
+.mir{display:flex;gap:6px;align-items:center;justify-content:center;margin:10px 0 16px}.mir svg{margin:0}.mir.bottom{flex-direction:column}.mir.top{flex-direction:column-reverse}.mir.left{flex-direction:row-reverse}.mirror{background:linear-gradient(120deg,#8fe0ff 40%,#e2f8ff 40% 55%,#8fe0ff 55%);border:3px solid #10164a;border-radius:6px;flex:none}.bottom .mirror,.top .mirror{width:110px;height:20px}.left .mirror,.right .mirror{width:20px;height:110px}
+.num{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}.num label{display:grid;gap:4px;font-size:16px}.num input{width:92px;height:54px;font:700 24px Rubik,Arial;text-align:center;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.tray{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}.tray button,.slot{border:2px solid var(--line);background:var(--bg);min-width:68px;min-height:58px;font-weight:700}.tray .sel{background:var(--sun);color:#10164a}.ico{width:40px;display:block;margin:auto;fill:currentColor}
+.tower{display:grid;gap:4px;width:110px;margin:0 auto 14px}.slot{border-style:dashed;padding:4px}.slot.full{border-style:solid;background:var(--soft)}
+.circle{display:grid;grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,60px);justify-content:center;gap:6px;margin-bottom:14px;background:radial-gradient(circle closest-side,var(--soft) 62%,transparent 63%)}
+.say{border-radius:14px;padding:14px 16px;margin:14px 0;background:var(--soft)}.say ol{margin:6px 0 0}.say.y{box-shadow:inset 0 0 0 3px var(--ok)}.say.n{box-shadow:inset 0 0 0 3px var(--no)}
+.grid{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.grid button{min-width:44px;min-height:44px;padding:4px;border:2px solid var(--line);background:none}.grid .an{background:var(--soft);font-weight:700}.grid .fl{box-shadow:inset 0 -6px 0 #ff5fa2}.grid .cu{border-color:var(--link);outline:2px solid var(--link)}
+.scroll{overflow-x:auto;display:flex;gap:8px}.scroll button{flex:none}
+.foot{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 50px}
+</style>
+<div class="bar"><div class="wrap row sp"><button class="txt" id="quit">→ יציאה</button><div class="dots" id="dots"></div><span id="clock" dir="ltr"></span></div></div>
+<div class="wrap" id="stage" aria-live="polite"></div></main>
+
+<script src="engine.js"></script>
+<script>
+{
+const {SECTIONS,SKILL,BANK,FULL,HALF,make}=ENGINE,$=i=>document.getElementById(i),AB=['א','ב','ג','ד'],ROUND=3;
+const PLAN={1:[['p11','הקשר מילולי ואנלוגיות','6 סוגים, 28 דקות',['verbal','analog']],['p12','סדרות וצורות','10 סוגים, 46 דקות. עוצרים באמצע ל־5 דקות',['series','shapes']],['p13','היגיון','7 סוגים, 32 דקות',['logic']]],
+ 2:[['p21','בעיות בחשבון','9 סוגים, 42 דקות',['math']],['p22','חצי מבחן עם שעון','35 שאלות, 45 דקות',null,'half'],['p23','דגשים וטעויות','25 דקות, רק מה שסימנת ומה שטעית בו',null,'focus'],['p24','ערב לפני: סוגרים את הכספת','לא לומדים. עט, שתייה, ולישון מוקדם',null]]};
+const fresh=()=>({v:1,t:0,k:{},flag:[],wrong:[],plan:{},day:1,sims:[],cur:null});
+let st=fresh(),run=null,q=null,timer=0,curSec=null,touched=false;
+try{st=Object.assign(fresh(),JSON.parse(localStorage.getItem('safe6')||'{}'))}catch(e){}
+const K=id=>st.k[id]||(st.k[id]={done:false,focus:false,ok:0,all:0,n:0});
+/* שמירה: במכשיר, ואם אפשר גם בחשבון */
+let ref=null,ready=false,busy=false,dirty=false;
+const push=async()=>{if(!ref||!ready)return;if(busy){dirty=true;return}busy=true;try{await ref.set({t:st.t,s:JSON.stringify(st)})}catch(e){}busy=false;if(dirty){dirty=false;push()}};
+let pt=0;const save=()=>{st.t=Date.now();touched=true;try{localStorage.setItem('safe6',JSON.stringify(st))}catch(e){}clearTimeout(pt);pt=setTimeout(push,1200)};
+(async()=>{try{const db=await window.claude?.use?.('db');if(!db)return;ref=db.doc('progress/main');const s=await ref.get();if(s.metadata&&s.metadata.fromCache)return;ready=true;
+ if(s.exists){const d=Object.assign(fresh(),JSON.parse(s.data().s||'{}'));if(d.t>st.t&&!touched)st=d;else for(const i in d.k){const a=K(i),b=d.k[i];a.ok=Math.max(a.ok,b.ok);a.all=Math.max(a.all,b.all);a.n=Math.max(a.n,b.n);a.done=a.done||b.done;if(!touched)a.focus=a.focus||b.focus}}
+ if(!run){try{localStorage.setItem('safe6',JSON.stringify(st))}catch(e){}route()}}catch(e){}})();
+
+const prog=id=>K(id).done?1:Math.min(K(id).ok,3)/4,secP=s=>s.skills.reduce((a,k)=>a+prog(k.id),0)/s.skills.length;
+const show=v=>{for(const m of ['home','sec','play'])$(m).hidden=m!==v;scrollTo(0,0)};
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const pace=s=>Math.round(900/s.demo);
+const pushItem=(arr,id,seed,max)=>{if(!arr.some(x=>x[0]===id&&x[1]===seed)){arr.push([id,seed]);if(arr.length>max)arr.shift()}},drop=(arr,id,seed)=>{const i=arr.findIndex(x=>x[0]===id&&x[1]===seed);if(i>=0)arr.splice(i,1)};
+
+function door(){
+ const c=200,P=(r,a)=>[c+r*Math.cos(a),c+r*Math.sin(a)].map(x=>x.toFixed(1)).join(' '),W=(r0,r1,a,b)=>`M${P(r0,a)}L${P(r1,a)}A${r1} ${r1} 0 0 1 ${P(r1,b)}L${P(r0,b)}A${r0} ${r0} 0 0 0 ${P(r0,a)}Z`;
+ const tot=SECTIONS.reduce((a,s)=>a+secP(s),0)/6;
+ let h=`<circle cx="200" cy="204" r="194" fill="#1a2a9e"/><circle cx="200" cy="198" r="192" fill="#c3ccf7"/><path d="M200 6a192 192 0 0 1 0 384a200 200 0 0 0 0-384" fill="#98a5ea"/><circle cx="200" cy="198" r="172" fill="#10164a"/>`;
+ for(let i=0;i<12;i++){const a=(i+.5)*Math.PI/6;h+=`<circle cx="${(200+182*Math.cos(a)).toFixed(1)}" cy="${(198+182*Math.sin(a)).toFixed(1)}" r="5" fill="#5866c4"/>`}
+ h+='<g transform="translate(0 -2)">';
+ SECTIONS.forEach((s,i)=>{const a=-Math.PI/2+(5-i)*Math.PI/3+.03,b=a+Math.PI/3-.06,m=(a+b)/2,p=secP(s),n=s.name==='הקשר מילולי'?['הקשר','מילולי']:s.name==='בעיות בחשבון'?['בעיות','בחשבון']:[s.name],[x,y]=P(114,m).split(' ');
+  h+=`<g class="wg" role="button" tabindex="0" data-sec="${s.id}" aria-label="${s.name}, ${Math.round(p*100)} אחוז"><path d="${W(58,166,a,b)}" fill="#2a3fd6"/>${p>0?`<path d="${W(58,58+108*p,a,b)}" fill="${s.color}"/>`:''}${n.map((t,j)=>`<text x="${x}" y="${+y+j*19-(n.length-1)*9+6}" text-anchor="middle">${t}</text>`).join('')}</g>`});
+ h+=`<g id="dial" style="transform:rotate(${Math.round(tot*300)}deg);transform-origin:200px 200px"><g fill="#c3ccf7"><rect x="192" y="146" width="16" height="108" rx="8"/><rect x="192" y="146" width="16" height="108" rx="8" transform="rotate(60 200 200)"/><rect x="192" y="146" width="16" height="108" rx="8" transform="rotate(120 200 200)"/></g></g><circle cx="200" cy="200" r="35" fill="#ffd534"/><path d="M200 165a35 35 0 0 1 0 70a44 44 0 0 0 0-70" fill="#e8b400"/><text x="200" y="208" text-anchor="middle" style="font:700 21px Rubik,Arial;fill:#10164a" direction="ltr">${Math.round(tot*100)}%</text></g>`;
+ $('door').innerHTML=h;
+}
+function home(){
+ show('home');door();const all=Object.values(st.k).reduce((a,k)=>[a[0]+k.ok,a[1]+k.all,a[2]+(k.done?1:0)],[0,0,0]);
+ $('stats').innerHTML=`<span><b>${all[2]}/32</b>סוגים שסיימתי</span><span><b>${all[0]}</b>תשובות נכונות</span>`;
+ $('days').innerHTML=[1,2].map(d=>`<button data-day="${d}" aria-pressed="${st.day===d}">יום ${d===1?'ראשון':'שני'}</button>`).join('');
+ $('tasks').innerHTML=PLAN[st.day].map(([id,t,s,secs,act])=>{const on=!!st.plan[id];return `<div class="task ${on?'dn':''}"><button class="ck" data-plan="${id}" aria-pressed="${on}" aria-label="סימון: ${t}">${on?'✓':''}</button><div><h3>${t}</h3><small>${s}</small></div><div class="row">${(secs||[]).map(x=>`<button data-sec="${x}">${SECTIONS.find(z=>z.id===x).name}</button>`).join('')}${act==='half'?'<button data-sim="half">התחל</button>':act==='focus'?'<button data-focus>התחל</button>':''}</div></div>`}).join('')+'<p class="mute" style="margin-top:12px">בכל סוג: קוראים את השיטה ופותרים 3 שאלות. ברור לך? סמן "עשיתי" ודלג הלאה.</p>';
+ const F=Object.keys(st.k).filter(i=>st.k[i].focus&&SKILL[i]);
+ $('fnote').textContent=F.length||st.flag.length||st.wrong.length?'לחיצה על סוג פותחת את השיטה שלו.':'עוד לא סימנת כלום. סמן "רוצה דגש" ליד סוג שאלה או ליד שאלה אחת, והכול יחכה לך כאן.';
+ $('flist').innerHTML=F.map(i=>`<button class="tg f" aria-pressed="true" data-sec="${SKILL[i].sec.id}" data-to="${i}">${SKILL[i].name}</button>`).join('');
+ $('fgo').innerHTML=(F.length?'<button class="pri" data-focus>תרגל את הדגשים</button>':'')+(st.flag.length?`<button data-list="flag">שאלות שסימנתי (${st.flag.length})</button>`:'')+(st.wrong.length?`<button data-list="wrong">טעויות לתיקון (${st.wrong.length})</button>`:'');
+ $('sims').innerHTML=(st.cur?`<button data-sim="resume" style="background:#ff5fa2;color:#10164a"><b>המשך את הסימולציה</b>השעון עדיין רץ</button>`:'')+'<button data-sim="pick"><b>פרק אחד</b>15 דקות, לבחירתך</button><button data-sim="half"><b>חצי מבחן</b>35 שאלות, 45 דקות</button><button data-sim="full"><b>מבחן מלא</b>67 שאלות, 90 דקות</button>';
+ $('simlog').innerHTML=st.sims.length?'<h3 style="margin-bottom:6px">תוצאות קודמות</h3>'+st.sims.slice(-4).reverse().map(s=>`<div>${s.name}: <b>${s.ok} מתוך ${s.n}</b> <small>ב־${Math.round(s.sec/60)} דקות</small></div>`).join(''):'';
+ $('pace').innerHTML=SECTIONS.map(s=>`<div class="pace"><span>${s.name}</span><div><i style="width:${pace(s)}%;background:${s.color}">${pace(s)} שניות</i></div></div>`).join('');
+}
+function section(id,to){
+ const s=SECTIONS.find(x=>x.id===id);curSec=s;show('sec');$('sname').textContent=s.name;$('sinfo').textContent=`${s.demo} שאלות במבחן הדוגמה. קצב מומלץ: ${pace(s)} שניות לשאלה.`;
+ $('skills').innerHTML=s.skills.map(k=>{const p=K(k.id);return `<section class="sk" id="k-${k.id}"><div class="row sp"><h2>${k.name}</h2><span class="row"><small>${p.all?`${p.ok} נכונות מתוך ${p.all}`:'עוד לא תרגלת'}</small><span class="pg"><i style="width:${prog(k.id)*100}%;background:${s.color}"></i></span></span></div><ol>${k.steps.map(x=>`<li>${x}</li>`).join('')}</ol><div class="trap"><b>מלכודת:</b> ${k.trap}</div><div class="ex" id="ex-${k.id}" hidden></div><div class="row"><button class="go" data-round="${k.id}">פתור 3 שאלות</button><button data-ex="${k.id}">דוגמה פתורה</button><button class="tg d" data-done="${k.id}" aria-pressed="${p.done}">✓ עשיתי</button><button class="tg f" data-foc="${k.id}" aria-pressed="${p.focus}">★ רוצה דגש</button></div></section>`}).join('');
+ if(to&&$('k-'+to))$('k-'+to).scrollIntoView();
+}
+function route(){const h=location.hash.slice(1),s=SECTIONS.find(x=>x.id===h);if(run)return;s?section(h):home()}
+const goto=(h,to)=>{stop();run=null;if((location.hash.slice(1)||'home')===(h||'home'))(h?section(h,to):home());else{pend=to;location.hash=h||'home'}};let pend=null;
+addEventListener('hashchange',()=>{if(run&&run.sim)pause();stop();run=null;const h=location.hash.slice(1);SECTIONS.some(x=>x.id===h)?section(h,pend):home();pend=null});
+
+/* ---------- ציור שאלה ותשובה ---------- */
+const body=q=>`<div class="q">${q.html}</div>`;
+function answerUI(q,a,o={}){ // a = תשובה נוכחית
+ if(q.kind==='mc')return `<div class="opts ${q.fig?'fig2':''}">${q.opts.map((x,i)=>`<button data-opt="${i}" class="${o.good===i?'good':''} ${(o.bad||[]).includes(i)?'bad':''} ${a===i?'sel':''}" ${o.lock||(o.bad||[]).includes(i)?'disabled':''}><span>${AB[i]}</span><span>${x}</span></button>`).join('')}</div>`;
+ if(q.kind==='num')return `<div class="num">${q.fields.map((f,i)=>`<label>${f[0]}<input id="nf${i}" inputmode="numeric" autocomplete="off" value="${a&&a[i]!=null&&a[i]!==''?+a[i]:''}" ${o.lock?'disabled':''}></label>`).join('')}</div>`;
+ const v=a||q.items.map(()=>null),lab=x=>(q.items.find(z=>z[0]===x)||[])[1]||'',sl=(i,s='')=>`<button class="slot ${v[i]?'full':''}" data-slot="${i}" style="${s}" ${o.lock?'disabled':''} aria-label="מקום ${i+1}">${v[i]?lab(v[i]):''}</button>`;
+ const tray=`<div class="tray">${q.items.filter(z=>!v.includes(z[0])).map(z=>`<button data-item="${z[0]}" class="${o.pick===z[0]?'sel':''}" ${o.lock?'disabled':''}>${z[1]}</button>`).join('')}</div>`;
+ return tray+(q.layout==='tower'?`<div class="tower">${v.map((_,i)=>sl(i)).join('')}</div>`:`<div class="circle"><b class="slot full" style="grid-area:1/2;display:grid;place-items:center;border-radius:12px">${q.fixed[0]}</b>${sl(0,'grid-area:2/3')}${sl(1,'grid-area:3/2')}${sl(2,'grid-area:2/1')}</div>`);
+}
+const full=(q,a)=>q.kind==='mc'?a!=null:!!a&&a.length&&a.every(x=>x!=null&&x!=='');
+const right=(q,a)=>{if(!full(q,a))return false;if(q.kind==='mc')return a===q.a;if(q.kind==='num')return q.check?q.check(a.map(Number)):q.fields.every((f,i)=>Number(a[i])===f[1]);return q.check(a)};
+const solve=q=>`<ol>${q.sol.map(x=>`<li>${x}</li>`).join('')}</ol>`+(q.kind==='num'?`<p>התשובה: <b>${q.fields.map(f=>f[0]+' '+`<bdi dir="ltr">${f[1]}</bdi>`).join(', ')}</b></p>`:'');
+const readNum=q=>q.fields.map((_,i)=>$('nf'+i).value.trim().replace('−','-'));
+
+/* ---------- תרגול ---------- */
+const nextSeed=id=>{const k=K(id);return k.n++};
+function start(items,name,back,mode){if(!items.length)return;run={items,i:0,res:[],name,back,mode};save();load()}
+const round=id=>start([...Array(ROUND)].map(()=>[id,nextSeed(id)]),SKILL[id].name,SKILL[id].sec.id,'skill');
+function focusRound(){const F=Object.keys(st.k).filter(i=>st.k[i].focus&&SKILL[i]),n=F.length>4?1:F.length>2?2:3,it=[...st.flag.slice(-3),...st.wrong.slice(-3)];for(const i of F)for(let j=0;j<n;j++)it.push([i,nextSeed(i)]);const u=it.filter((x,i)=>it.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i).slice(0,14);
+ if(!u.length){$('fnote').textContent='אין עדיין דגשים או טעויות. סמן "רוצה דגש" ליד סוג שאלה, ואז חזור לכאן.';$('fnote').scrollIntoView({block:'center'});return}start(u,'הדגשים שלי','','focus')}
+function load(){const [id,seed]=run.items[run.i];q=make(id,seed);Object.assign(run,{a:null,pick:null,bad:[],tries:0,over:false,hint:false,t0:Date.now()});show('play');tick();clearInterval(timer);timer=setInterval(tick,1000);draw()}
+const stop=()=>clearInterval(timer);
+function tick(){if(!run)return;const c=$('clock');if(run.sim){const l=(run.end-Date.now())/1000;c.textContent=fmt(l);c.className=l<300?'late':'';if(l<=0)finishSim()}else if(!run.over&&!run.sum){const s=(Date.now()-run.t0)/1000;c.textContent=fmt(s);c.className=s>pace(SKILL[q.id].sec)?'late':''}}
+function draw(){
+ $('quit').textContent='→ יציאה';$('dots').innerHTML=run.items.map((_,i)=>`<i class="${run.res[i]===true?'y':run.res[i]===false?'n':''} ${i===run.i?'c':''}"></i>`).join('');
+ const k=SKILL[q.id],fl=st.flag.some(x=>x[0]===q.id&&x[1]===q.seed),ok=run.res[run.i];
+ $('stage').innerHTML=`<div style="padding-top:14px"><small>${k.sec.name} · ${k.name}</small></div>${body(q)}${answerUI(q,run.a,{lock:run.over,good:run.over&&q.kind==='mc'?q.a:-1,bad:run.bad,pick:run.pick})}`
+ +(run.hint&&!run.over?`<div class="say"><b>${run.tries?'עוד לא. ':''}רמז:</b> ${q.hint}</div>`:'')+(run.over?`<div class="say ${ok?'y':'n'}"><b>${ok?'נכון!':run.fixed?'הצלחת בניסיון השני. כך עובדת השיטה:':'כך פותרים:'}</b>${solve(q)}</div>`:'')
+ +`<div class="foot">${run.over?`<button class="go" id="nx">${run.i+1<run.items.length?'השאלה הבאה':'סיום הסיבוב'}</button>`:(q.kind!=='mc'?'<button class="go" id="chk">בדיקה</button>':'')+`${run.hint?'':'<button id="hnt">רמז</button>'}<button id="giv">הראה לי איך</button>`}<button class="tg f" id="flg" aria-pressed="${fl}">★ דגש על השאלה הזו</button></div>`;
+}
+function submit(){if(!full(q,run.a))return;const r=right(q,run.a);
+ if(!r&&run.tries===0){run.tries=1;run.hint=true;if(q.kind==='mc')run.bad.push(run.a);run.a=q.kind==='mc'?null:run.a;draw();return}
+ finish(r&&run.tries===0,r&&run.tries===1)}
+function finish(ok,fixed){run.over=true;run.fixed=fixed;run.res[run.i]=ok;const k=K(q.id);k.all++;if(ok){k.ok++;drop(st.wrong,q.id,q.seed)}else pushItem(st.wrong,q.id,q.seed,40);save();draw()}
+function summary(){stop();run.sum=true;const n=run.res.filter(Boolean).length,id=run.items[0][0],one=run.mode==='skill';$('clock').textContent='';
+ const s=one?SKILL[id].sec:null,i=s?s.skills.findIndex(x=>x.id===id):0,nx=s&&s.skills[i+1];if(one&&n===run.items.length&&!K(id).done){K(id).done=true;save()}
+ $('dots').innerHTML='';$('stage').innerHTML=`<div style="padding:34px 0"><h1>${n} מתוך ${run.items.length} בניסיון הראשון</h1><p style="margin-top:12px;font-size:19px">${n===run.items.length?'השיטה יושבת. סימנתי לך "עשיתי".'.replace(one?'':' סימנתי לך "עשיתי".',''):n?'קרוב. קרא שוב את הצעדים ונסה סיבוב נוסף.':'זה סוג קשה. תסתכל בדוגמה הפתורה ותחזור לסיבוב נוסף.'}</p>${one?`<div class="row" style="margin:18px 0"><button class="tg d" data-done="${id}" aria-pressed="${K(id).done}">✓ עשיתי</button><button class="tg f" data-foc="${id}" aria-pressed="${K(id).focus}">★ רוצה דגש</button></div>`:''}<div class="row">${one?`<button class="go" data-round="${id}">עוד סיבוב</button>${nx?`<button class="pri" data-go="${s.id}" data-to="${nx.id}">הסוג הבא: ${nx.name}</button>`:''}`:''}<button data-go="${run.back||''}">${run.back?'חזרה לפרק':'חזרה לכספת'}</button></div></div>`;
+}
+
+/* ---------- סימולציה ---------- */
+function startSim(mode,sec){
+ const src=mode==='half'?HALF:FULL,secs=mode==='sec'?[SECTIONS.find(s=>s.id===sec)]:SECTIONS,items=[];
+ for(const s of secs)for(const id of src[s.id].split(' '))items.push([id,nextSeed(id)]);
+ const min=mode==='sec'?15:mode==='half'?45:90;st.cur={name:mode==='sec'?s1(sec):mode==='half'?'חצי מבחן':'מבחן מלא',items,ans:items.map(()=>null),flag:items.map(()=>false),used:items.map(()=>0),i:0,start:Date.now(),end:Date.now()+min*6e4};save();resume();
+}
+const s1=id=>'פרק '+SECTIONS.find(s=>s.id===id).name;
+function resume(){const c=st.cur;if(!c)return;run={sim:true,end:c.end};if(Date.now()>c.end)return finishSim();show('play');clearInterval(timer);timer=setInterval(tick,1000);simQ(c.i)}
+function pause(){if(run&&run.sim&&st.cur&&run.t0){st.cur.used[st.cur.i]+=(Date.now()-run.t0)/1000;run.t0=Date.now();save()}}
+function simQ(i){const c=st.cur;pause();c.i=i;q=make(...c.items[i]);run.t0=Date.now();run.pick=null;run.ask=false;save();tick();drawSim();scrollTo(0,0)}
+function drawSim(){const c=st.cur,sid=SKILL[q.id].sec.id,left=c.ans.filter((a,i)=>!full(make(...c.items[i]),a)).length;run.left=left;
+ const secs=SECTIONS.filter(s=>c.items.some(x=>SKILL[x[0]].sec===s));$('dots').innerHTML=`<b>${c.name}</b>`;
+ $('stage').innerHTML=(secs.length>1?`<div class="scroll" style="padding-top:12px">${secs.map(s=>`<button data-jump="${c.items.findIndex(x=>SKILL[x[0]].sec===s)}" class="${s.id===sid?'pri':''}">${s.name}</button>`).join('')}</div>`:'')
+ +`<div class="grid">${c.items.map((x,i)=>SKILL[x[0]].sec.id===sid?`<button data-jump="${i}" class="${c.ans[i]!=null?'an':''} ${c.flag[i]?'fl':''} ${i===c.i?'cu':''}" aria-label="שאלה ${i+1}${c.flag[i]?', מסומנת':''}">${i+1}</button>`:'').join('')}</div>${body(q)}${answerUI(q,c.ans[c.i],{pick:run.pick})}`
+ +(run.ask?`<div class="say"><b>לסיים עכשיו?</b> ${left?`נשארו ${left} שאלות בלי תשובה.`:'ענית על הכול.'}<div class="row" style="margin-top:10px"><button class="pri" id="sfin">כן, לסיים</button><button id="sno">להמשיך</button></div></div>`:'')
+ +`<div class="foot">${c.i?'<button id="spv">הקודם</button>':''}${c.i+1<c.items.length?'<button class="go" id="snx">הבא</button>':''}<button class="tg f" id="sfl" aria-pressed="${c.flag[c.i]}">⚑ לחזור אליה</button><button id="send">סיום</button></div>`}
+function finishSim(){stop();pause();const c=st.cur;if(!c){run=null;return home()}const by={},W=[];let ok=0;
+ c.items.forEach(([id,seed],i)=>{const x=make(id,seed),r=right(x,c.ans[i]),s=SKILL[id].sec.id;by[s]=by[s]||[0,0,0];by[s][1]++;by[s][2]+=c.used[i];const k=K(id);k.all++;if(r){ok++;by[s][0]++;k.ok++}else{pushItem(st.wrong,id,seed,40);W.push([id,seed,c.ans[i]])}});
+ const tot=Math.min((Date.now()-c.start),c.end-c.start)/1000;st.sims.push({name:c.name,ok,n:c.items.length,sec:tot,by,d:Date.now()});st.sims=st.sims.slice(-10);st.cur=null;save();
+ run={sum:true,W};q=null;show('play');$('clock').textContent='';$('dots').innerHTML='';const weak=[...new Set(W.map(w=>w[0]))];
+ $('stage').innerHTML=`<div style="padding:28px 0"><h1>${ok} מתוך ${c.items.length}</h1><p style="margin:10px 0 18px">${fmt(tot)} דקות. ככה זה נראה לפי פרקים:</p>${Object.entries(by).map(([id,b])=>{const s=SECTIONS.find(z=>z.id===id);return `<div class="pace res"><span>${s.name}</span><div><i style="width:${b[0]/b[1]*100}%;padding-inline:0;background:${s.color}"></i></div><small><b style="color:var(--ink)">${b[0]} מ־${b[1]}</b><br>${Math.round(b[2]/b[1])} שנ׳ לשאלה</small></div>`}).join('')}
+ <div class="row" style="margin:20px 0">${weak.length?`<button class="go" id="mark">סמן לדגש את ${weak.length===1?'הסוג שטעיתי בו':`${weak.length} הסוגים שטעיתי בהם`}</button>`:''}<button data-go="">חזרה לכספת</button></div>${W.length?'<h2 style="margin-bottom:8px">איך פותרים את מה שלא הצליח</h2>':''}${W.map(([id,seed,a])=>{const x=make(id,seed);return `<div class="sk"><small>${SKILL[id].sec.name} · ${SKILL[id].name}</small>${body(x)}${x.kind==='mc'?answerUI(x,null,{lock:true,good:x.a,bad:a==null?[]:[a]}):''}<div class="say">${solve(x)}</div></div>`}).join('')}</div>`;run.weak=weak}
+
+/* ---------- לחיצות ---------- */
+const place=(a,q,s)=>{const v=a?a.slice():q.items.map(()=>null);if(run.pick){v[s]=run.pick;run.pick=null}else v[s]=null;return v.every(x=>!x)?null:v};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,[role=button]');if(!b)return;const d=b.dataset;
+ if('home' in d)return goto('');if('go' in d)return goto(d.go,d.to);
+ if(d.sec&&d.simsec===undefined&&!$('home').hidden)return goto(d.sec,d.to);
+ if(d.day){st.day=+d.day;save();return home()}
+ if(d.plan){st.plan[d.plan]=!st.plan[d.plan];save();const y=scrollY;home();scrollTo(0,y);return}
+ if(d.done){const k=K(d.done);k.done=!k.done;b.setAttribute('aria-pressed',k.done);save();const g=$('k-'+d.done);if(g&&!$('sec').hidden)g.querySelector('.pg i').style.width=prog(d.done)*100+'%';return}
+ if(d.foc){const k=K(d.foc);k.focus=!k.focus;b.setAttribute('aria-pressed',k.focus);save();return}
+ if(d.ex){const x=$('ex-'+d.ex);x.hidden=!x.hidden;if(!x.hidden){const q=make(d.ex,900+(d.exn=+(d.exn||0)+1));x.innerHTML=body(q)+(q.kind==='mc'?answerUI(q,null,{lock:true,good:q.a}):'')+`<div class="say">${solve(q)}</div>`}b.textContent=x.hidden?'עוד דוגמה פתורה':'סגור דוגמה';return}
+ if(d.round)return round(d.round);
+ if('focus' in d)return focusRound();
+ if(d.list)return start(st[d.list].slice(-8).reverse(),d.list==='flag'?'שאלות שסימנתי':'טעויות לתיקון','','list');
+ if(d.sim==='resume')return resume();
+ if(d.sim==='pick'){$('sims').innerHTML=SECTIONS.map(s=>`<button data-simsec="${s.id}"><b>${s.name}</b>${s.demo} שאלות, 15 דקות</button>`).join('');return}
+ if(d.simsec)return startSim('sec',d.simsec);if(d.sim)return startSim(d.sim);
+ if(b.id==='next'){if(st.cur)return resume();for(const day of [1,2])for(const p of PLAN[day]){if(st.plan[p[0]])continue;if(p[3]){for(const x of p[3]){const s=SECTIONS.find(z=>z.id===x),k=s.skills.find(z=>!K(z.id).done);if(k)return goto(x,k.id)}continue}if(p[4]==='half'&&!st.sims.length)return startSim('half');if(p[4]==='focus')return focusRound()}return focusRound()}
+ if(b.id==='quit'){const back=run&&run.back;if(run&&run.sim)pause();return goto(back||'')}
+ if(b.id==='mark'){run.weak.forEach(i=>K(i).focus=true);save();b.textContent='סומן. מחכה לך ב"הדגשים שלי"';b.disabled=true;return}
+ if(!run||!q)return;const c=st.cur;
+ if(run.sim){
+  if(d.jump)return simQ(+d.jump);if(d.opt){c.ans[c.i]=c.ans[c.i]===+d.opt?null:+d.opt;save();return drawSim()}
+  if(d.item){run.pick=run.pick===d.item?null:d.item;return drawSim()}if(d.slot){c.ans[c.i]=place(c.ans[c.i],q,+d.slot);save();return drawSim()}
+  if(b.id==='snx')return simQ(c.i+1);if(b.id==='spv')return simQ(c.i-1);if(b.id==='sfl'){c.flag[c.i]=!c.flag[c.i];save();return drawSim()}
+  if(b.id==='send'){run.ask=true;drawSim();$('sfin').scrollIntoView({block:'center'});return}if(b.id==='sno'){run.ask=false;return drawSim()}if(b.id==='sfin')return finishSim();return}
+ if(b.id==='flg'){const on=st.flag.some(x=>x[0]===q.id&&x[1]===q.seed);on?drop(st.flag,q.id,q.seed):pushItem(st.flag,q.id,q.seed,40);b.setAttribute('aria-pressed',!on);save();return}
+ if(b.id==='nx'){run.i++;return run.i<run.items.length?load():summary()}
+ if(run.over)return;
+ if(d.opt){run.a=+d.opt;return submit()}
+ if(d.item){run.pick=run.pick===d.item?null:d.item;return draw()}if(d.slot){run.a=place(run.a,q,+d.slot);return draw()}
+ if(b.id==='chk'){if(q.kind==='num')run.a=readNum(q);return submit()}
+ if(b.id==='hnt'){if(q.kind==='num')run.a=readNum(q);run.hint=true;return draw()}if(b.id==='giv')return finish(false,false);
+});
+document.addEventListener('input',e=>{if(/^nf/.test(e.target.id)&&run&&run.sim&&st.cur){const v=readNum(q);st.cur.ans[st.cur.i]=v.some(Boolean)?v:null;save()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.matches&&t.matches('g[role=button]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goto(t.dataset.sec)}if(e.key==='Enter'&&/^nf/.test(t.id||'')&&$('chk'))$('chk').click()});
+/* גרסה חדשה של הדף לא מוחקת סיבוב באמצע */
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({r:run&&!run.sim&&!run.sum?{items:run.items,i:run.i,res:run.res,name:run.name,back:run.back,mode:run.mode}:null}));
+const boot=d=>{if(d&&d.r){run=d.r;load()}else route()};hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data);if(!hot)route();
+}
+</script></body></html>
