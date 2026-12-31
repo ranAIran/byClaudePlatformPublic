@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Archipelago · cinematic graphics study</title>
+<script type="importmap">
+{ "imports": {
+  "three": "../../quest/vendor/three.webgpu.min.js",
+  "three/webgpu": "../../quest/vendor/three.webgpu.min.js",
+  "three/tsl": "../../quest/vendor/three.webgpu.min.js"
+} }
+</script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+#stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#tag{position:fixed;left:14px;bottom:12px;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:8px;direction:rtl}
+#tag:empty{display:none}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="tag"></div>
+<script type="module" src="./cine.js"></script>
+</body>
+</html>
