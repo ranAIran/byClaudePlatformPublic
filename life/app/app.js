@@ -954,7 +954,6 @@ function openEditor(id) {
   const n = store.get(id); if (!n) return; editing = id;
   const opts = placeChoices(store).map((p) => `<option value="${p.id}" ${p.id === n.parent ? "selected" : ""}>${p.kind === "room" ? esc(t("homeSep")) : ""}${esc(title(p.id))}</option>`).join("");
   $("edTitle").value = n.title; $("edDue").value = n.due || ""; $("edNotes").value = n.notes || ""; $("edUrl").value = n.url || ""; $("edPlace").innerHTML = opts;
-  $("edType").value = ["task", "note", "item", "link", "person", "pet", "document", "photo"].includes(n.type) ? n.type : "note";
   setEffort(n.effort || 1); renderSteps((n.steps || []).map((st, i) => ({ from: i, title: st.title, done: st.done })));
   const rv = n.repeat ? `${n.repeat.every}:${n.repeat.unit}` : "";
   if (rv && ![...$("edRepeat").options].some((o) => o.value === rv)) $("edRepeat").add(new Option(repeatText(n.repeat), rv));
@@ -991,7 +990,6 @@ function renderEdActs() {
 function readSteps() { return [...$("edSteps").children].map((r) => ({ from: r.dataset.from === "" ? null : +r.dataset.from, title: r.querySelector("input").value, done: r.querySelector(".ck").classList.contains("on") })); }
 function editorTypeChanged() { for (const id of ["edDueRow", "edTimeRow", "edEffortRow", "edStepsRow", "edRepeatRow", "edUrlRow"]) $(id).hidden = false; } // R111 · every field is there for every item, all optional
 function closeEditor() { $("editor").hidden = true; editing = null; }
-$("edType").addEventListener("change", editorTypeChanged);
 $("edRemind").addEventListener("change", () => { $("edAlarmHelp").hidden = $("edRemind").value !== "alarm" || !!bridge.canRemind; });
 $("edEffort").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setEffort(+b.dataset.v); });
 $("edDueChips").addEventListener("click", (e) => { const b = e.target.closest("[data-days]"); if (b) $("edDue").value = b.dataset.days === "" ? "" : isoIn(+b.dataset.days); });
